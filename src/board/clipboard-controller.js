@@ -1,4 +1,4 @@
-import mermaid from "../mermaid-renderer.js";
+import mermaid, { prepareSvg } from "../mermaid-renderer.js";
 import { parse, serialize, nextId } from "../model.js";
 import { setMarkup } from "../markup.js";
 import { snapValue } from "../connector-routing.js";
@@ -153,15 +153,16 @@ export function createClipboardController({
         setMarkup(holder, result.svg);
         root.append(holder);
         try {
-          const svg = holder.querySelector("svg"),
-            l = createLayout(
-              svg,
-              incoming,
-              (el) =>
-                incoming.nodes.find((n) => el.id.includes(`flowchart-${n.id}-`))
-                  ?.id,
-              { preserveMermaidLayout: !!originalFlowchart },
-            );
+          const svg = holder.querySelector("svg");
+          prepareSvg(svg, incoming, result.engine);
+          const l = createLayout(
+            svg,
+            incoming,
+            (el) =>
+              incoming.nodes.find((n) => el.id.includes(`flowchart-${n.id}-`))
+                ?.id,
+            { preserveMermaidLayout: !!originalFlowchart },
+          );
           if (originalFlowchart) routeImportedFrames(incoming, l.nodes);
           positions = l.positions();
           for (const n of incoming.nodes) {
