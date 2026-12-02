@@ -26,6 +26,10 @@ Built primarily for learning—connecting concepts, tracing mechanisms, and expl
 - Numbered/bullet list tools, selection wrapping with brackets/parentheses, text undo/redo and per-paragraph left/center/right/justify alignment. Select text or place the caret in a paragraph, then use the floating text toolbar; changes display immediately.
 - Double-click a selected shape border/handle to fit text. Overflow keeps the full source and shows an ellipsis; the editing chevron expands the field. Frame titles edit from the header; double-click empty interior space to add a member.
 
+## Rendering and editing
+
+AtlasWeave uses [Pele](https://pele.run/) for diagram parsing and seed rendering, with a Mermaid compatibility fallback for syntax Pele rejects. The editor then projects its own rich text, frames, connector routes and saved geometry over editable boards. Native Obsidian rendering and AtlasWeave solve different jobs: viewing a diagram versus visually authoring and revising it. Source-only previews follow the board theme. Saved Mermaid and Board layout metadata remain unchanged by the renderer adapter.
+
 ## Install
 
 This repository is independently downloadable. **Publication on GitHub does not mean the plugin has passed Obsidian Community review or is listed in the in-app directory.**

@@ -51,6 +51,10 @@ try {
   );
   await page.goto(process.env.REA_BOARD_TEST_URL || "http://127.0.0.1:5178");
   await page.locator(".node").first().waitFor();
+  assert.equal(
+    await page.locator(".rea-diagram svg").getAttribute("data-renderer"),
+    "pele",
+  );
   assert.equal(await page.locator("header,.rea-panel,aside").count(), 0);
   await apply(
     'flowchart LR\n  a["First"]\n  b["Second"]\n  %% board-layout: {"version":1,"nodes":{"a":{"x":150,"y":150},"b":{"x":500,"y":250}}}',
@@ -229,7 +233,7 @@ try {
   assert.equal(await page.locator(".rea-presenter").isVisible(), false);
   const savedBeforeTypeSwitch = await stored();
   await apply("sequenceDiagram\nAlice->>Bob: Hello");
-  await page.locator(".actor").first().waitFor();
+  await page.locator(".pele-actor").first().waitFor();
   await page.getByRole("button", { name: "Shapes", exact: true }).click();
   await page
     .getByRole("button", { name: "Add rectangle (R)", exact: true })

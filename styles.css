@@ -1750,3 +1750,18 @@
   content: "MRMD";
   font-size: 10px;
 }
+
+/* Pele previews share the board theme; editable nodes retain AtlasWeave geometry. */
+.rea .pele {
+  --pele-bg: var(--paper);
+  --pele-fg: var(--ink);
+  --pele-fg-on-light: var(--on-light-shape);
+  --pele-fg-on-dark: var(--on-dark-shape);
+  --pele-line: var(--muted);
+  --pele-muted: var(--muted);
+  --pele-surface: var(--surface);
+  --pele-surface-alt: var(--active);
+  --pele-border: var(--line);
+  --pele-accent: var(--purple);
+  --pele-font: system-ui, sans-serif;
+}

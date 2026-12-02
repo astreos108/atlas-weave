@@ -1,6 +1,6 @@
 {
   "name": "atlas-weave",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -26,6 +26,7 @@
     "@modelcontextprotocol/sdk": "1.32.2",
     "dompurify": "3.5.0",
     "mermaid": "12.3.0",
+    "pele": "1.13.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -42,7 +43,7 @@
     "vite": "8.3.8"
   },
   "overrides": {
-    "minimatch": "11.0.5"
+    "minimatch": "11.0.10"
   },
   "license": "MIT",
   "description": "A visual thinking and learning board for Obsidian, built on editable Mermaid diagrams.",

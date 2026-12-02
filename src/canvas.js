@@ -19,7 +19,7 @@ import {
   removeNodes,
 } from "./domain/board-actions.js";
 import { createSaveQueue } from "./workflows/save-queue.js";
-import mermaid from "./mermaid-renderer.js";
+import mermaid, { prepareSvg } from "./mermaid-renderer.js";
 import { createLayout } from "./layout.js";
 import { INITIAL, parse, serialize, nextId } from "./model.js";
 
@@ -330,6 +330,7 @@ export function mount(root, options) {
       if (disposed || ticket !== epoch) return;
       setMarkup(diagram, result.svg);
       const svg = diagram.querySelector("svg");
+      prepareSvg(svg, model, result.engine);
       const box = svg.viewBox.baseVal;
       svg.setAttribute("width", box.width);
       svg.setAttribute("height", box.height);

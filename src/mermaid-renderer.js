@@ -1,28 +1,10 @@
 import { parse as parseBoard } from "./model.js";
-import mermaid from "mermaid";
-mermaid.initialize({
-  startOnLoad: false,
-  securityLevel: "strict",
-  maxTextSize: 200000,
-  maxEdges: 1000,
-  secure: ["securityLevel", "startOnLoad", "maxTextSize", "maxEdges", "secure"],
-  theme: "base",
-  themeVariables: {
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
-    fontSize: "16px",
-    primaryTextColor: "#353344",
-    lineColor: "#9b96aa",
-    edgeLabelBackground: "#faf9fc",
-  },
-  flowchart: {
-    htmlLabels: false,
-    curve: "basis",
-    nodeSpacing: 65,
-    rankSpacing: 90,
-    padding: 24,
-  },
-  suppressErrorRendering: true,
-});
+import { parse as parsePele, render as renderPele } from "pele";
+
+const limits = { limit: 200000, maxEdges: 1000 };
+const legacy = async () =>
+  (await import("./legacy-mermaid-renderer.js")).default;
+
 export function checkSource(source) {
   if (typeof source !== "string" || !source.trim() || source.length > 200000)
     throw new Error("Mermaid source must contain 1–200000 characters");
@@ -31,20 +13,70 @@ export function checkSource(source) {
   )
     throw new Error("Remote/image assets are not supported in Board diagrams");
 }
-export default {
-  async parse(source) {
-    checkSource(source);
-    return mermaid.parse(source);
-  },
-  async render(id, source) {
-    checkSource(source);
-    // Editable Board labels are projected again by createLayout with native
-    // Obsidian MathJax. Prevent Mermaid's KaTeX pass from interpreting encoded
-    // label newlines (#10;) as TeX. This seed-layout string is never persisted.
-    const layoutSource =
-      source.includes("$$") && parseBoard(source)
-        ? source.replaceAll("$$", "＄＄")
-        : source;
-    return mermaid.render(id, layoutSource);
-  },
-};
+
+/** Adapt renderer identity at the SVG boundary; never rewrite saved Board source. */
+export function prepareSvg(svg, model, engine) {
+  svg.setAttribute("data-renderer", engine);
+  if (engine !== "pele" || !model) return;
+  const ids = new Set(model.nodes.map((n) => n.id));
+  for (const el of svg.querySelectorAll(".pele-node[data-id]")) {
+    const id = el.getAttribute("data-id");
+    if (!ids.has(id)) continue;
+    el.id = `flowchart-${id}-pele`;
+    el.classList.add("node");
+  }
+  for (const [selector, name] of [
+    [".pele-edges", "edgePaths"],
+    [".pele-edge-label", "edgeLabels"],
+    [".pele-cluster,.pele-cluster-label", "cluster"],
+  ])
+    for (const el of svg.querySelectorAll(selector)) el.classList.add(name);
+}
+
+export function createDiagramRenderer({
+  parsePrimary = parsePele,
+  renderPrimary = renderPele,
+  loadFallback = legacy,
+} = {}) {
+  return {
+    async parse(source) {
+      checkSource(source);
+      try {
+        return parsePrimary(source, limits);
+      } catch {
+        return (await loadFallback()).parse(source);
+      }
+    },
+    async render(id, source) {
+      checkSource(source);
+      // AtlasWeave reprojects editable labels with its own rich text and MathJax.
+      // Keep the layout seed from interpreting encoded line breaks as TeX.
+      const layoutSource =
+        source.includes("$$") && parseBoard(source)
+          ? source.replaceAll("$$", "＄＄")
+          : source;
+      try {
+        return {
+          ...renderPrimary(layoutSource, {
+            ...limits,
+            idPrefix: id,
+            responsive: false,
+            autoDirection: false,
+            images: false,
+            links: false,
+            fontFamily: "system-ui, sans-serif",
+            fontSize: 16,
+          }),
+          engine: "pele",
+        };
+      } catch {
+        return {
+          ...(await (await loadFallback()).render(id, layoutSource)),
+          engine: "mermaid",
+        };
+      }
+    },
+  };
+}
+
+export default createDiagramRenderer();
