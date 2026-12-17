@@ -65,14 +65,122 @@ try {
   assert.equal(await code.inputValue(), "  one\n  two");
   await code.press("Shift+Tab");
   assert.equal(await code.inputValue(), "one\ntwo");
+  await code.fill("do {");
+  await code.press("End");
+  await code.press("Enter");
+  assert.equal(await code.inputValue(), "do {\n  ");
   await page
     .getByRole("textbox", { name: "Code (js) source" })
     .fill("  const x = 4;\n");
+  await page.getByLabel("Code font size").selectOption("20");
   await canvas.dblclick({ position: { x: 1150, y: 130 } });
   await page
     .locator(".atlasweave-content-card")
     .getByText("const x = 4;")
     .waitFor();
+  assert.equal(
+    await page
+      .locator(".atlasweave-card-code .atlasweave-code-keyword")
+      .count(),
+    1,
+  );
+  const codeCard = page.locator(".atlasweave-card-code");
+  await codeCard.click();
+  const codeBeforeResize = (await saved()).nodes.find(
+    (n) => n.card?.type === "code",
+  );
+  const eastHandle = page.locator(".atlasweave-resizers [data-resize=e]");
+  await eastHandle.waitFor({ state: "visible" });
+  for (const [edge, cursor] of [
+    ["n", "ns-resize"],
+    ["e", "ew-resize"],
+    ["nw", "nwse-resize"],
+    ["ne", "nesw-resize"],
+  ])
+    assert.equal(
+      await page
+        .locator(`.atlasweave-resizers [data-resize=${edge}]`)
+        .evaluate((element) => getComputedStyle(element).cursor),
+      cursor,
+    );
+  const grip = await eastHandle.boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + 24);
+  await page.mouse.down();
+  assert.equal(
+    await canvas.evaluate((element) => getComputedStyle(element).cursor),
+    "ew-resize",
+  );
+  await page.mouse.move(grip.x + grip.width / 2 - 100, grip.y + 24);
+  await page.waitForTimeout(100);
+  await page.mouse.up();
+  let codeAfterResize;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    codeAfterResize = (await saved()).nodes.find(
+      (n) => n.card?.type === "code",
+    );
+    if (codeAfterResize.size.width < codeBeforeResize.size.width) break;
+    await page.waitForTimeout(50);
+  }
+  assert.ok(codeAfterResize.size.width < codeBeforeResize.size.width);
+  const renderedCodeWidth = () =>
+    page
+      .locator(".atlasweave-card-code")
+      .evaluate((element) =>
+        Number(element.parentElement.getAttribute("width")),
+      );
+  assert.equal(await renderedCodeWidth(), codeAfterResize.size.width);
+  await page.reload();
+  await page.locator(".atlasweave-card-code").waitFor();
+  assert.equal(await renderedCodeWidth(), codeAfterResize.size.width);
+  assert.equal(
+    await codeCard
+      .locator("pre")
+      .evaluate((el) => getComputedStyle(el).fontSize),
+    "20px",
+  );
+  await codeCard.click();
+  const southHandle = page.locator(".atlasweave-resizers [data-resize=s]");
+  const codeBottomGrip = await southHandle.boundingBox();
+  await page.mouse.move(
+    codeBottomGrip.x + 24,
+    codeBottomGrip.y + codeBottomGrip.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(
+    codeBottomGrip.x + 24,
+    codeBottomGrip.y + codeBottomGrip.height / 2 - 320,
+  );
+  await page.waitForTimeout(100);
+  await page.mouse.up();
+  const overflowCue = page.locator(".atlasweave-code-overflow");
+  await overflowCue.waitFor({ state: "visible" });
+  const scrollBefore = await codeCard.evaluate((element) => element.scrollTop);
+  await codeCard.evaluate((element) =>
+    element.dispatchEvent(
+      new WheelEvent("wheel", { deltaY: 40, bubbles: true, cancelable: true }),
+    ),
+  );
+  assert.ok(
+    (await codeCard.evaluate((element) => element.scrollTop)) > scrollBefore,
+  );
+  await codeCard.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await overflowCue.waitFor({ state: "hidden" });
+  const panBefore = await page
+    .locator(".atlasweave-transform")
+    .evaluate((element) => element.style.transform);
+  await codeCard.evaluate((element) =>
+    element.dispatchEvent(
+      new WheelEvent("wheel", { deltaY: 40, bubbles: true, cancelable: true }),
+    ),
+  );
+  assert.notEqual(
+    await page
+      .locator(".atlasweave-transform")
+      .evaluate((element) => element.style.transform),
+    panBefore,
+  );
   await paste("|tex\n\\frac{1}{2}\n|");
   await page.getByRole("button", { name: "Edit LaTeX", exact: true }).waitFor();
   await page

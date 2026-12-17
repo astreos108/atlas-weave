@@ -2,7 +2,7 @@
   --ink: #353344;
   --on-light-shape: #353344;
   --on-dark-shape: #f8f6ff;
-  --focus: #a78bfa;
+  --focus: #e65b28;
   --on-accent: #ffffff;
   --error: #9c3926;
   --error-border: #c44f62;
@@ -14,12 +14,12 @@
   --swatch-border: #c9c9bf;
   --alert-border: #f5d0c2;
   --muted: #9691a2;
-  --purple: #7956d9;
+  --purple: #d94d1f;
   --line: #eae7ef;
-  --paper: #fffdf5;
+  --paper: #f4f2eb;
   --surface: #ffffff;
-  --hover: #f2eefb;
-  --active: #ede7fa;
+  --hover: #f3e9df;
+  --active: #fae1d4;
   --connector-label-ink: #353344;
   --connector-label-paper: #faf9fc;
   --grid: #e3ddce;
@@ -41,7 +41,7 @@
 }
 .atlasweave[data-theme="dark"] {
   --ink: #eeeaf5;
-  --focus: #c39bff;
+  --focus: #ff9a64;
   --on-accent: #211733;
   --error: #ffab9a;
   --error-border: #ff888f;
@@ -52,7 +52,7 @@
   --swatch-border: #71618e;
   --alert-border: #ad665d;
   --muted: #b1a9c0;
-  --purple: #b397ff;
+  --purple: #ff9a64;
   --line: #41404e;
   --paper: #1e1e26;
   --surface: #2b2a36;
@@ -62,6 +62,90 @@
   --connector-label-paper: #21212b;
   --grid: #3c394a;
   color-scheme: dark;
+}
+.atlasweave[data-palette="studio"][data-theme="light"] {
+  --ink: #252624;
+  --muted: #686864;
+  --purple: #c9430d;
+  --surface: #fffffc;
+  --line: #e1e0da;
+  --hover: #f2f1eb;
+  --active: #fde3d6;
+  --focus: var(--purple);
+  --hover-border: var(--purple);
+  --connector-label-paper: var(--surface);
+  --connector-label-ink: var(--ink);
+  --on-accent: #fff;
+}
+.atlasweave[data-palette="bucks"][data-theme="light"] {
+  --ink: #25272a;
+  --muted: #60646a;
+  --purple: #b00022;
+  --surface: #ffffff;
+  --line: #dcdde0;
+  --hover: #f2f2f4;
+  --active: #fbe1e5;
+  --focus: var(--purple);
+  --hover-border: var(--purple);
+  --connector-label-paper: var(--surface);
+  --connector-label-ink: var(--ink);
+  --on-accent: #fff;
+}
+.atlasweave[data-palette="michigan"][data-theme="light"] {
+  --ink: #00274c;
+  --muted: #53677a;
+  --purple: #003d73;
+  --surface: #ffffff;
+  --line: #d7e0e7;
+  --hover: #eef4fa;
+  --active: #ffdf61;
+  --focus: var(--purple);
+  --hover-border: var(--purple);
+  --connector-label-paper: var(--surface);
+  --connector-label-ink: var(--ink);
+  --on-accent: #fff;
+}
+.atlasweave[data-palette="studio"][data-theme="dark"] {
+  --ink: #f4f3ee;
+  --muted: #b6b6af;
+  --purple: #ff864d;
+  --surface: #292a28;
+  --line: #494a46;
+  --hover: #353633;
+  --active: #4a3024;
+  --focus: var(--purple);
+  --hover-border: var(--purple);
+  --connector-label-paper: var(--surface);
+  --connector-label-ink: var(--ink);
+  --on-accent: #151617;
+}
+.atlasweave[data-palette="bucks"][data-theme="dark"] {
+  --ink: #f5f4f5;
+  --muted: #c3c2c6;
+  --purple: #ff818d;
+  --surface: #29292c;
+  --line: #49494e;
+  --hover: #37373c;
+  --active: #50252f;
+  --focus: var(--purple);
+  --hover-border: var(--purple);
+  --connector-label-paper: var(--surface);
+  --connector-label-ink: var(--ink);
+  --on-accent: #151617;
+}
+.atlasweave[data-palette="michigan"][data-theme="dark"] {
+  --ink: #f3f7ff;
+  --muted: #b2c6dd;
+  --purple: #ffcb05;
+  --surface: #092c4c;
+  --line: #365574;
+  --hover: #163d60;
+  --active: #173e66;
+  --focus: var(--purple);
+  --hover-border: var(--purple);
+  --connector-label-paper: var(--surface);
+  --connector-label-ink: var(--ink);
+  --on-accent: #151617;
 }
 .atlasweave * {
   box-sizing: border-box;
@@ -287,6 +371,31 @@
   background: var(--surface);
   padding: 2px 4px;
   box-shadow: none;
+  color: var(--ink);
+  min-width: 0;
+  margin: 0;
+}
+.atlasweave .atlasweave-context select.atlasweave-presentation-order {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 98px;
+  min-width: 98px;
+  height: 30px;
+  padding: 3px 8px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: none;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.atlasweave
+  .atlasweave-context
+  select.atlasweave-presentation-order:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
 .atlasweave-palette {
   position: absolute;
@@ -620,6 +729,22 @@
 }
 .atlasweave-resize[data-resize="ne"],
 .atlasweave-resize[data-resize="sw"] {
+  cursor: nesw-resize;
+}
+.atlasweave-canvas[data-resize-cursor="n"],
+.atlasweave-canvas[data-resize-cursor="s"] {
+  cursor: ns-resize;
+}
+.atlasweave-canvas[data-resize-cursor="e"],
+.atlasweave-canvas[data-resize-cursor="w"] {
+  cursor: ew-resize;
+}
+.atlasweave-canvas[data-resize-cursor="nw"],
+.atlasweave-canvas[data-resize-cursor="se"] {
+  cursor: nwse-resize;
+}
+.atlasweave-canvas[data-resize-cursor="ne"],
+.atlasweave-canvas[data-resize-cursor="sw"] {
   cursor: nesw-resize;
 }
 .atlasweave-selection-bounds {
@@ -1553,6 +1678,15 @@
   font: 13px/1.55 var(--font-monospace, monospace);
   tab-size: 2;
 }
+.atlasweave .atlasweave-edit-code textarea {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent calc(2ch - 1px),
+    color-mix(in srgb, var(--muted) 20%, transparent) calc(2ch - 1px),
+    color-mix(in srgb, var(--muted) 20%, transparent) 2ch
+  );
+}
 .atlasweave .atlasweave-card-equation-preview {
   display: grid;
   place-items: center;
@@ -1596,10 +1730,69 @@
   background-color: var(--hover);
 }
 .atlasweave .atlasweave-card-code {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
   padding: 12px 15px;
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--surface);
+}
+.atlasweave .atlasweave-code-overflow {
+  position: absolute;
+  inset: auto 1px 1px;
+  height: 42px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 10px 5px;
+  color: var(--muted);
+  font: 600 11px/1.2 var(--font-interface, system-ui);
+  background: linear-gradient(transparent, var(--surface) 65%);
+  pointer-events: none;
+}
+.atlasweave .atlasweave-highlighted-code {
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent calc(2ch - 1px),
+    color-mix(in srgb, var(--muted) 20%, transparent) calc(2ch - 1px),
+    color-mix(in srgb, var(--muted) 20%, transparent) 2ch
+  );
+}
+.atlasweave .atlasweave-code-keyword {
+  color: #b94723;
+  font-weight: 600;
+}
+.atlasweave .atlasweave-code-string {
+  color: #27654f;
+}
+.atlasweave .atlasweave-code-number {
+  color: #7650a0;
+}
+.atlasweave .atlasweave-code-comment {
+  color: #6d7772;
+}
+.atlasweave .atlasweave-code-preprocessor {
+  color: #8b5c16;
+}
+.atlasweave[data-theme="dark"] .atlasweave-code-keyword {
+  color: #ff9a64;
+}
+.atlasweave[data-theme="dark"] .atlasweave-code-string {
+  color: #8fd7ac;
+}
+.atlasweave[data-theme="dark"] .atlasweave-code-number {
+  color: #c9a6f2;
+}
+.atlasweave[data-theme="dark"] .atlasweave-code-comment {
+  color: #a0aaa7;
+}
+.atlasweave[data-theme="dark"] .atlasweave-code-preprocessor {
+  color: #e7bf72;
 }
 .atlasweave .atlasweave-card-latex {
   display: grid;

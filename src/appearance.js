@@ -1,5 +1,10 @@
-const PRESETS = { ivory: "#fffdf5", ice: "#f5fbff", sage: "#f5faf3" };
-export const DEFAULT_BOARD_PAPER = PRESETS.ivory;
+const PRESETS = {
+  ivory: "#fffdf5",
+  studio: "#f4f2eb",
+  ice: "#f5fbff",
+  sage: "#f5faf3",
+};
+export const DEFAULT_BOARD_PAPER = PRESETS.studio;
 export function backgroundHex(value) {
   const text = PRESETS[value] || String(value || "").trim();
   const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text);
@@ -11,7 +16,7 @@ export function backgroundHex(value) {
   );
 }
 export function paperColors(value, theme = "light") {
-  let paper = backgroundHex(value) || PRESETS.ivory;
+  let paper = backgroundHex(value) || DEFAULT_BOARD_PAPER;
   const channels = paper
     .slice(1)
     .match(/../g)
@@ -50,10 +55,20 @@ export function applyConnectorColor(element, color = "#9b96aa") {
   );
 }
 
-export const DEFAULT_THOUGHT_COLOR = { fill: "#ede9fe", stroke: "#a78bfa" };
+export const DEFAULT_THOUGHT_COLOR = { fill: "#f7f4ed", stroke: "#e65b28" };
+export function thoughtColor(fill) {
+  return SHAPE_COLORS.find(([candidate]) => candidate === fill)
+    ? {
+        fill,
+        stroke: SHAPE_COLORS.find(([candidate]) => candidate === fill)[1],
+      }
+    : DEFAULT_THOUGHT_COLOR;
+}
 export const SHAPE_COLORS = [
-  ["#ffffff", "#cbd5e1"],
+  ["#ffffff", "#b8b7b1"],
   [DEFAULT_THOUGHT_COLOR.fill, DEFAULT_THOUGHT_COLOR.stroke],
+  ["#e8ebea", "#8b9797"],
+  ["#fae1d4", "#e65b28"],
   ["#d1fae5", "#6ee7b7"],
   ["#fef3c7", "#fbbf24"],
   ["#ffe4e6", "#fda4af"],

@@ -18,6 +18,7 @@ export function createConnectorInteractions({
   context,
   on,
   preferences,
+  getDefaultBoxColor,
   snapped,
   finishText,
   hideMenus,
@@ -48,7 +49,6 @@ export function createConnectorInteractions({
     )
       return;
     finishText();
-    const parent = board.model.nodes.find((n) => n.id === from);
     const { x, y, width, height } = box || thoughtPosition(from, side);
     const id = nextId(board.model);
     change(
@@ -57,8 +57,7 @@ export function createConnectorInteractions({
           id,
           label: "A new thought",
           shape: "rect",
-          fill: parent.fill,
-          stroke: parent.stroke,
+          ...getDefaultBoxColor(),
           size: { width, height },
           position: { x, y },
         });
@@ -93,12 +92,12 @@ export function createConnectorInteractions({
       const side = button?.dataset.quickAdd;
       if (side && e.detail === 0 && !board.suppressClick) {
         $(".atlasweave-preview").setAttribute("hidden", "");
-        child(side, board.hoveredNode || board.selected);
+        child(side, button.dataset.owner);
       }
     });
     on(handles, "pointerover", (e) => {
       const button = e.target.closest("[data-port],[data-quick-add]");
-      const from = board.hoveredNode || board.selected;
+      const from = button?.dataset.owner;
       if (
         !button?.dataset.quickAdd ||
         !from ||
@@ -182,7 +181,7 @@ export function createConnectorInteractions({
     on(handles, "pointerdown", (e) => {
       if (e.button !== 0) return;
       const port = e.target.closest("[data-port],[data-quick-add]");
-      const from = board.hoveredNode || board.selected;
+      const from = port?.dataset.owner;
       if (port && from && !board.externalEditing) {
         e.preventDefault();
         e.stopPropagation();

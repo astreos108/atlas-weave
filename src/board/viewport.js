@@ -1,4 +1,5 @@
 import { gridLayers } from "../grid.js";
+import { orderedPresentationNodes } from "../domain/presentation-order.js";
 export function createViewport({
   board,
   $,
@@ -118,11 +119,12 @@ export function createViewport({
     board.presenting = true;
     root.classList.add("atlasweave-presenting");
     $(".atlasweave-presenter").hidden = false;
+    const ordered = orderedPresentationNodes(board.model);
     board.presentIndex = Math.max(
       0,
-      Math.min(board.model.nodes.length - 1, board.presentIndex + delta),
+      Math.min(ordered.length - 1, board.presentIndex + delta),
     );
-    focusIdea(board.model.nodes[board.presentIndex].id);
+    focusIdea(ordered[board.presentIndex].id);
     canvas.focus();
   }
   function exitPresent() {
@@ -165,9 +167,22 @@ export function createViewport({
           );
         } else {
           finishText();
-          board.pan.x -= e.deltaX;
-          board.pan.y -= e.deltaY;
-          view();
+          let dx = e.deltaX,
+            dy = e.deltaY;
+          const code = e.target.closest(".atlasweave-card-code");
+          if (code) {
+            const x = code.scrollLeft,
+              y = code.scrollTop;
+            code.scrollLeft += dx;
+            code.scrollTop += dy;
+            dx -= code.scrollLeft - x;
+            dy -= code.scrollTop - y;
+          }
+          if (dx || dy) {
+            board.pan.x -= dx;
+            board.pan.y -= dy;
+            view();
+          }
         }
       },
       { passive: false },

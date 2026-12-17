@@ -1,4 +1,5 @@
 import { PluginSettingTab, Platform } from "obsidian";
+import { DEFAULT_THOUGHT_COLOR, SHAPE_COLORS } from "./appearance.js";
 export class BoardSettings extends PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
@@ -17,6 +18,20 @@ export class BoardSettings extends PluginSettingTab {
         control: { type: "text", key: "characterTarget", defaultValue: "280" },
       },
       {
+        name: "Color palette",
+        desc: "Styles board controls and selections in both modes. Box and background choices stay independent.",
+        control: {
+          type: "dropdown",
+          key: "palette",
+          defaultValue: "studio",
+          options: {
+            studio: "Teenage Engineering",
+            bucks: "OSU Bucks",
+            michigan: "Michigan",
+          },
+        },
+      },
+      {
         name: "Board theme",
         control: {
           type: "dropdown",
@@ -28,6 +43,30 @@ export class BoardSettings extends PluginSettingTab {
       {
         name: "Snap to grid",
         control: { type: "toggle", key: "snap", defaultValue: true },
+      },
+      {
+        name: "Default box color",
+        desc: "Used for new boxes and new connected ideas. Existing boxes keep their colors.",
+        control: {
+          type: "dropdown",
+          key: "defaultBoxColor",
+          defaultValue: DEFAULT_THOUGHT_COLOR.fill,
+          options: Object.fromEntries(
+            SHAPE_COLORS.map(([fill], index) => [
+              fill,
+              [
+                "White",
+                "Warm white",
+                "Gray",
+                "Orange",
+                "Mint",
+                "Yellow",
+                "Pink",
+                "Blue",
+              ][index],
+            ]),
+          ),
+        },
       },
       {
         name: "Dark background",
@@ -52,13 +91,14 @@ export class BoardSettings extends PluginSettingTab {
           options: {
             [this.plugin.settings.background]:
               "Custom (" + this.plugin.settings.background + ")",
+            "#f4f2eb": "Warm white",
             "#fffdf5": "Ivory",
             "#f5fbff": "Ice",
             "#f5faf3": "Sage",
             "#ffffff": "White",
           },
           key: "background",
-          defaultValue: "#fffdf5",
+          defaultValue: "#f4f2eb",
         },
       },
       {
@@ -121,8 +161,10 @@ export class BoardSettings extends PluginSettingTab {
       await this.plugin.setTextPreferences({ [key]: value });
       return;
     }
+    if (key === "palette") return this.plugin.setAppearance({ palette: value });
     if (key === "theme") return this.plugin.setTheme(value);
     if (key === "snap") return this.plugin.setSnap(value);
+    if (key === "defaultBoxColor") return this.plugin.setDefaultBoxColor(value);
     if (key === "darkBackground")
       return this.plugin.setAppearance({ darkBackground: value });
     if (key === "background") {

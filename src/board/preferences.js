@@ -47,6 +47,7 @@ export function createBoardPreferences({
   }
   setTheme(options.theme || "light", false);
   function setAppearance(patch, save = true) {
+    if (patch.palette) root.dataset.palette = patch.palette;
     if (patch.darkBackground)
       dark = backgroundHex(patch.darkBackground) || dark;
     if (patch.background) light = backgroundHex(patch.background) || light;
@@ -73,6 +74,7 @@ export function createBoardPreferences({
   }
   setAppearance(
     {
+      palette: options.palette || "studio",
       background: options.background || "ivory",
       showGrid: options.showGrid !== false,
     },

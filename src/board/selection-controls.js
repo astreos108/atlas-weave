@@ -6,6 +6,10 @@ import {
   SHAPE_COLORS,
 } from "../appearance.js";
 import { arrangeNodes, reverseConnector } from "../domain/board-actions.js";
+import {
+  orderedPresentationNodes,
+  setPresentationPosition,
+} from "../domain/presentation-order.js";
 import { cardNode, clipboardCard, validCard } from "../content-card.js";
 export function createSelectionControls({
   board,
@@ -23,7 +27,7 @@ export function createSelectionControls({
   isCardEditing,
   startText,
   change,
-  frameSelection,
+
   duplicate,
   removeSelection,
 }) {
@@ -90,9 +94,11 @@ export function createSelectionControls({
     })) {
       const p = toLocal(point);
       const b = handles.querySelector(`[data-port=${side}]`);
+      b.dataset.owner = n.id;
       b.style.left = `${p.x}px`;
       b.style.top = `${p.y}px`;
       const q = handles.querySelector(`[data-quick-add=${side}]`);
+      q.dataset.owner = n.id;
       q.style.left = `${p.x + ({ left: -28, right: 28 }[side] || 0)}px`;
       q.style.top = `${p.y + ({ top: -28, bottom: 28 }[side] || 0)}px`;
     }
@@ -117,7 +123,7 @@ export function createSelectionControls({
       box = selectionBox();
     let anchor, belowEdge;
     placePorts();
-    resizers.hidden = !n || !!n.card;
+    resizers.hidden = !n || (!!n.card && n.card.type !== "code");
     frame.hidden = !box;
     if (box) {
       const topLeft = toLocal({ x: box.x, y: box.y }),
@@ -220,13 +226,29 @@ export function createSelectionControls({
       n?.card
         ? `${n.card.type === "table" ? '<button aria-label="Table color" title="Table color" data-selection="color"><span class="atlasweave-color-dot"></span></button>' : ""}${button("text", "Edit card content", 'data-selection="text"')}${button("duplicate", "Duplicate card (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete card", 'data-selection="delete"')}`
         : n
-          ? `${button("text", "Edit text", 'data-selection="text"')}<button aria-label="Shape color" title="Shape color" data-selection="color"><span class="atlasweave-color-dot"></span></button><select aria-label="Shape type" class="atlasweave-shape-type"><option value="rect">▢</option><option value="round">▱</option><option value="diamond">◇</option></select><i></i>${button("duplicate", "Duplicate shape (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete shape", 'data-selection="delete"')}`
+          ? `${button("text", "Edit text", 'data-selection="text"')}<button aria-label="Shape color" title="Shape color" data-selection="color"><span class="atlasweave-color-dot"></span></button><select aria-label="Shape type" class="atlasweave-shape-type"><option value="rect">▢</option><option value="round">▱</option><option value="diamond">◇</option></select>${button("duplicate", "Duplicate shape (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete shape", 'data-selection="delete"')}`
           : board.selectedEdge !== null
             ? `${button("text", "Edit connection label", 'data-selection="edge-text"')}<button aria-label="Connection color" title="Connection color" data-selection="color"><span class="atlasweave-color-dot"></span></button><select aria-label="Connector direction" class="atlasweave-edge-direction"><option value="one">One-way</option><option value="both">Two-way</option></select>${button("reverse", "Reverse connector", 'data-selection="reverse-edge"')}<select aria-label="Connector routing" class="atlasweave-edge-routing"><option value="auto">Auto</option><option value="straight">Straight</option><option value="orthogonal">Right angle</option></select><select aria-label="Connection label width" class="atlasweave-edge-width" title="Label width"><option value="0">Auto width</option><option value="100">Narrow</option><option value="160">Medium</option><option value="240">Wide</option><option value="320">Extra wide</option></select><select aria-label="Connection text size" class="atlasweave-edge-font"><option value="13">13 px</option><option value="16">16 px</option><option value="20">20 px</option><option value="24">24 px</option><option value="32">32 px</option></select>${button("arrange", "Reset connector route", 'data-selection="reset-route"')}${button("trash", "Delete connection", 'data-selection="delete"')}`
             : board.selection.size > 1
-              ? `<span class="atlasweave-selection-count">${board.selection.size} shapes</span><button aria-label="Shape color" title="Shape color" data-selection="color"><span class="atlasweave-color-dot"></span></button>${button("duplicate", "Duplicate shapes (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete shapes", 'data-selection="delete"')}${button("frame", "Frame selection", 'data-selection="frame"')}<select class="atlasweave-arrangement" aria-label="Arrange selection"><option value="">Arrange…</option><option value="left">Align left</option><option value="center">Align centers</option><option value="right">Align right</option><option value="top">Align top</option><option value="middle">Align middles</option><option value="bottom">Align bottom</option><option value="distribute-x">Distribute horizontally</option><option value="distribute-y">Distribute vertically</option></select>`
+              ? `<span class="atlasweave-selection-count">${board.selection.size} shapes</span><button aria-label="Shape color" title="Shape color" data-selection="color"><span class="atlasweave-color-dot"></span></button>${button("duplicate", "Duplicate shapes (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete shapes", 'data-selection="delete"')}<select class="atlasweave-arrangement" aria-label="Arrange selection"><option value="">Arrange…</option><option value="left">Align left</option><option value="center">Align centers</option><option value="right">Align right</option><option value="top">Align top</option><option value="middle">Align middles</option><option value="bottom">Align bottom</option><option value="distribute-x">Distribute horizontally</option><option value="distribute-y">Distribute vertically</option></select>`
               : "",
     );
+    if (n) {
+      const order = orderedPresentationNodes(board.model);
+      const position = order.findIndex((item) => item.id === n.id) + 1;
+      const picker = doc.createElement("select");
+      picker.className = "atlasweave-presentation-order";
+      picker.setAttribute("aria-label", "Presentation order");
+      picker.title = "Presentation order";
+      for (let index = 1; index <= order.length; index++) {
+        const option = doc.createElement("option");
+        option.value = String(index);
+        option.textContent = `Present ${index}`;
+        picker.append(option);
+      }
+      picker.value = String(position);
+      context.append(picker);
+    }
     if (n && !n.card && ["frame", "text", "line"].includes(n.shape)) {
       const type = context.querySelector(".atlasweave-shape-type");
       setMarkup(type, `<option value="${n.shape}">${n.shape}</option>`);
@@ -378,9 +400,15 @@ export function createSelectionControls({
   }
 
   function bindSelectionActions() {
+    on(context, "change", (event) => {
+      if (!event.target.matches(".atlasweave-presentation-order")) return;
+      const id = board.selected;
+      const position = Number(event.target.value);
+      change((model) => setPresentationPosition(model, id, position));
+    });
     on(context, "click", (e) => {
       const action = e.target.closest("[data-selection]")?.dataset.selection;
-      if (action === "frame") frameSelection();
+
       if (action === "text") startText(board.selected);
       if (action === "convert-card")
         change((next) => {

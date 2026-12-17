@@ -1,4 +1,8 @@
-import { backgroundHex } from "./appearance.js";
+import {
+  backgroundHex,
+  DEFAULT_THOUGHT_COLOR,
+  thoughtColor,
+} from "./appearance.js";
 import {
   Plugin,
   FileView,
@@ -67,12 +71,18 @@ class BoardView extends FileView {
       source,
       theme: this.plugin.settings.theme,
       managedSettings: true,
+      palette: this.plugin.settings.palette,
       darkBackground: this.plugin.settings.darkBackground,
       snap: this.plugin.settings.snap,
       background: this.plugin.settings.background,
       showGrid: this.plugin.settings.showGrid,
       counterEnabled: this.plugin.settings.counterEnabled,
       characterTarget: this.plugin.settings.characterTarget,
+      defaultBoxColor: this.plugin.settings.defaultBoxColor,
+      openSettings: () => {
+        this.app.setting.open();
+        this.app.setting.openTabById(this.plugin.manifest.id);
+      },
       setTextPreferences: (patch) => this.plugin.setTextPreferences(patch),
       editorSession: this.plugin.editorSessions.get(file.path),
       renderMath: (source, display) => {
@@ -144,6 +154,13 @@ class BoardView extends FileView {
   }
 }
 export default class AtlasWeave extends Plugin {
+  async setDefaultBoxColor(fill) {
+    if (thoughtColor(fill).fill !== fill) throw new Error("Unknown box color");
+    this.settings.defaultBoxColor = fill;
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW))
+      leaf.view.board?.setDefaultBoxColor(fill);
+    await this.saveSettings();
+  }
   async setTextPreferences(patch) {
     if (patch.counterEnabled !== undefined)
       this.settings.counterEnabled = !!patch.counterEnabled;
@@ -166,6 +183,7 @@ export default class AtlasWeave extends Plugin {
       if (!dark) throw new Error("Invalid dark background");
       this.settings.darkBackground = dark;
     }
+    if (patch.palette) this.settings.palette = patch.palette;
     if (patch.showGrid !== undefined) this.settings.showGrid = !!patch.showGrid;
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW))
       leaf.view.board?.setAppearance(patch);
@@ -187,13 +205,15 @@ export default class AtlasWeave extends Plugin {
     this.editorSessions = new Map();
     const stored = (await this.loadData()) || {};
     this.settings = {
+      palette: "studio",
       theme: "system",
       darkBackground: "#1c1c1e",
-      background: "#fffdf5",
+      background: "#f4f2eb",
       showGrid: true,
       counterEnabled: false,
       characterTarget: 280,
       snap: true,
+      defaultBoxColor: DEFAULT_THOUGHT_COLOR.fill,
       bridgeEnabled: false,
       bridgeReadNotes: false,
       ...stored.settings,
@@ -202,7 +222,10 @@ export default class AtlasWeave extends Plugin {
         : {}),
     };
     this.settings.background =
-      backgroundHex(this.settings.background) || "#fffdf5";
+      backgroundHex(this.settings.background) || "#f4f2eb";
+    this.settings.defaultBoxColor = thoughtColor(
+      this.settings.defaultBoxColor,
+    ).fill;
     this.recovery = stored.recovery || {};
     this.disposed = false;
     this.addSettingTab(new BoardSettings(this.app, this));
