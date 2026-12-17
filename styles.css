@@ -647,6 +647,22 @@
 .atlasweave-resize[data-resize="sw"] {
   cursor: nesw-resize;
 }
+.atlasweave-canvas[data-resize-cursor="n"],
+.atlasweave-canvas[data-resize-cursor="s"] {
+  cursor: ns-resize;
+}
+.atlasweave-canvas[data-resize-cursor="e"],
+.atlasweave-canvas[data-resize-cursor="w"] {
+  cursor: ew-resize;
+}
+.atlasweave-canvas[data-resize-cursor="nw"],
+.atlasweave-canvas[data-resize-cursor="se"] {
+  cursor: nwse-resize;
+}
+.atlasweave-canvas[data-resize-cursor="ne"],
+.atlasweave-canvas[data-resize-cursor="sw"] {
+  cursor: nesw-resize;
+}
 .atlasweave-selection-bounds {
   position: absolute;
   border: 1px dashed var(--focus);

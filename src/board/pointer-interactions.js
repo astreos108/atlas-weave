@@ -64,6 +64,7 @@ export function createPointerInteractions({
       positions: board.layout.positions(),
       moved: false,
     };
+    canvas.dataset.resizeCursor = corner;
     canvas.setPointerCapture(e.pointerId);
   }
 
@@ -465,6 +466,7 @@ export function createPointerInteractions({
     drawGuides([]);
     const done = board.drag;
     board.drag = null;
+    delete canvas.dataset.resizeCursor;
     canvas.classList.remove("panning", "atlasweave-dragging");
     $(".atlasweave-preview").setAttribute("hidden", "");
     $(".atlasweave-marquee").hidden = true;

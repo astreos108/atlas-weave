@@ -90,9 +90,25 @@ try {
   );
   const eastHandle = page.locator(".atlasweave-resizers [data-resize=e]");
   await eastHandle.waitFor({ state: "visible" });
+  for (const [edge, cursor] of [
+    ["n", "ns-resize"],
+    ["e", "ew-resize"],
+    ["nw", "nwse-resize"],
+    ["ne", "nesw-resize"],
+  ])
+    assert.equal(
+      await page
+        .locator(`.atlasweave-resizers [data-resize=${edge}]`)
+        .evaluate((element) => getComputedStyle(element).cursor),
+      cursor,
+    );
   const grip = await eastHandle.boundingBox();
   await page.mouse.move(grip.x + grip.width / 2, grip.y + 24);
   await page.mouse.down();
+  assert.equal(
+    await canvas.evaluate((element) => getComputedStyle(element).cursor),
+    "ew-resize",
+  );
   await page.mouse.move(grip.x + grip.width / 2 - 100, grip.y + 24);
   await page.waitForTimeout(100);
   await page.mouse.up();
