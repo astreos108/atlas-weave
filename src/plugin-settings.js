@@ -18,6 +18,20 @@ export class BoardSettings extends PluginSettingTab {
         control: { type: "text", key: "characterTarget", defaultValue: "280" },
       },
       {
+        name: "Color palette",
+        desc: "Styles board controls and selections in both modes. Box and background choices stay independent.",
+        control: {
+          type: "dropdown",
+          key: "palette",
+          defaultValue: "studio",
+          options: {
+            studio: "Teenage Engineering",
+            bucks: "OSU Bucks",
+            michigan: "Michigan",
+          },
+        },
+      },
+      {
         name: "Board theme",
         control: {
           type: "dropdown",
@@ -147,6 +161,7 @@ export class BoardSettings extends PluginSettingTab {
       await this.plugin.setTextPreferences({ [key]: value });
       return;
     }
+    if (key === "palette") return this.plugin.setAppearance({ palette: value });
     if (key === "theme") return this.plugin.setTheme(value);
     if (key === "snap") return this.plugin.setSnap(value);
     if (key === "defaultBoxColor") return this.plugin.setDefaultBoxColor(value);

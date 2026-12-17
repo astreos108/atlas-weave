@@ -128,7 +128,7 @@ try {
   const titleColor = await frameTitle.evaluate(
     (el) => getComputedStyle(el).fill,
   );
-  assert.equal(titleColor, "rgb(238, 234, 245)");
+  assert.equal(titleColor, "rgb(244, 243, 238)");
   await frameTitle.dblclick({ force: true });
   assert.equal(
     await editor.evaluate((el) => getComputedStyle(el).color),

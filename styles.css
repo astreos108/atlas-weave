@@ -63,6 +63,90 @@
   --grid: #3c394a;
   color-scheme: dark;
 }
+.atlasweave[data-palette="studio"][data-theme="light"] {
+  --ink: #252624;
+  --muted: #686864;
+  --purple: #c9430d;
+  --surface: #fffffc;
+  --line: #e1e0da;
+  --hover: #f2f1eb;
+  --active: #fde3d6;
+  --focus: var(--purple);
+  --hover-border: var(--purple);
+  --connector-label-paper: var(--surface);
+  --connector-label-ink: var(--ink);
+  --on-accent: #fff;
+}
+.atlasweave[data-palette="bucks"][data-theme="light"] {
+  --ink: #25272a;
+  --muted: #60646a;
+  --purple: #b00022;
+  --surface: #ffffff;
+  --line: #dcdde0;
+  --hover: #f2f2f4;
+  --active: #fbe1e5;
+  --focus: var(--purple);
+  --hover-border: var(--purple);
+  --connector-label-paper: var(--surface);
+  --connector-label-ink: var(--ink);
+  --on-accent: #fff;
+}
+.atlasweave[data-palette="michigan"][data-theme="light"] {
+  --ink: #00274c;
+  --muted: #53677a;
+  --purple: #003d73;
+  --surface: #ffffff;
+  --line: #d7e0e7;
+  --hover: #eef4fa;
+  --active: #ffdf61;
+  --focus: var(--purple);
+  --hover-border: var(--purple);
+  --connector-label-paper: var(--surface);
+  --connector-label-ink: var(--ink);
+  --on-accent: #fff;
+}
+.atlasweave[data-palette="studio"][data-theme="dark"] {
+  --ink: #f4f3ee;
+  --muted: #b6b6af;
+  --purple: #ff864d;
+  --surface: #292a28;
+  --line: #494a46;
+  --hover: #353633;
+  --active: #4a3024;
+  --focus: var(--purple);
+  --hover-border: var(--purple);
+  --connector-label-paper: var(--surface);
+  --connector-label-ink: var(--ink);
+  --on-accent: #151617;
+}
+.atlasweave[data-palette="bucks"][data-theme="dark"] {
+  --ink: #f5f4f5;
+  --muted: #c3c2c6;
+  --purple: #ff818d;
+  --surface: #29292c;
+  --line: #49494e;
+  --hover: #37373c;
+  --active: #50252f;
+  --focus: var(--purple);
+  --hover-border: var(--purple);
+  --connector-label-paper: var(--surface);
+  --connector-label-ink: var(--ink);
+  --on-accent: #151617;
+}
+.atlasweave[data-palette="michigan"][data-theme="dark"] {
+  --ink: #f3f7ff;
+  --muted: #b2c6dd;
+  --purple: #ffcb05;
+  --surface: #092c4c;
+  --line: #365574;
+  --hover: #163d60;
+  --active: #173e66;
+  --focus: var(--purple);
+  --hover-border: var(--purple);
+  --connector-label-paper: var(--surface);
+  --connector-label-ink: var(--ink);
+  --on-accent: #151617;
+}
 .atlasweave * {
   box-sizing: border-box;
 }

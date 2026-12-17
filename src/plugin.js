@@ -71,6 +71,7 @@ class BoardView extends FileView {
       source,
       theme: this.plugin.settings.theme,
       managedSettings: true,
+      palette: this.plugin.settings.palette,
       darkBackground: this.plugin.settings.darkBackground,
       snap: this.plugin.settings.snap,
       background: this.plugin.settings.background,
@@ -182,6 +183,7 @@ export default class AtlasWeave extends Plugin {
       if (!dark) throw new Error("Invalid dark background");
       this.settings.darkBackground = dark;
     }
+    if (patch.palette) this.settings.palette = patch.palette;
     if (patch.showGrid !== undefined) this.settings.showGrid = !!patch.showGrid;
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW))
       leaf.view.board?.setAppearance(patch);
@@ -203,6 +205,7 @@ export default class AtlasWeave extends Plugin {
     this.editorSessions = new Map();
     const stored = (await this.loadData()) || {};
     this.settings = {
+      palette: "studio",
       theme: "system",
       darkBackground: "#1c1c1e",
       background: "#f4f2eb",
