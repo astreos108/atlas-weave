@@ -1,6 +1,7 @@
 import { inlineRuns } from "./text-format.js";
 import { highlightedCode } from "./code-highlight.js";
 
+export const codeSizes = [10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48];
 export function validCard(card) {
   if (card?.type === "table") {
     const columns = card.rows?.[0]?.length;
@@ -27,6 +28,8 @@ export function validCard(card) {
   }
   return (
     ["code", "latex"].includes(card?.type) &&
+    (card.fontSize === undefined ||
+      (card.type === "code" && codeSizes.includes(card.fontSize))) &&
     typeof card.source === "string" &&
     card.source.length <= 100000 &&
     typeof card.language === "string" &&
@@ -216,7 +219,11 @@ export function cardContent(doc, card, renderMath, editable = false) {
       // Keep the source visible when the renderer rejects a draft.
     }
   }
-  if (card.type === "code") return highlightedCode(doc, card.source);
+  if (card.type === "code") {
+    const pre = highlightedCode(doc, card.source);
+    if (card.fontSize) pre.style.fontSize = card.fontSize + "px";
+    return pre;
+  }
   const pre = doc.createElement("pre");
   pre.textContent = card.source;
   return pre;

@@ -72,6 +72,7 @@ try {
   await page
     .getByRole("textbox", { name: "Code (js) source" })
     .fill("  const x = 4;\n");
+  await page.getByLabel("Code font size").selectOption("20");
   await canvas.dblclick({ position: { x: 1150, y: 130 } });
   await page
     .locator(".atlasweave-content-card")
@@ -131,6 +132,12 @@ try {
   await page.reload();
   await page.locator(".atlasweave-card-code").waitFor();
   assert.equal(await renderedCodeWidth(), codeAfterResize.size.width);
+  assert.equal(
+    await codeCard
+      .locator("pre")
+      .evaluate((el) => getComputedStyle(el).fontSize),
+    "20px",
+  );
   await codeCard.click();
   const southHandle = page.locator(".atlasweave-resizers [data-resize=s]");
   const codeBottomGrip = await southHandle.boundingBox();

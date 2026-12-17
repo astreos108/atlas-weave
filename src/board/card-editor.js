@@ -2,6 +2,7 @@ import { icon } from "../icons.js";
 import { setMarkup } from "../markup.js";
 import {
   appendTableField,
+  codeSizes,
   cardContent,
   cardNode,
   cardTitle,
@@ -422,6 +423,18 @@ export function createCardEditor({
           }),
         );
 
+        const size = doc.createElement("select");
+        size.setAttribute("aria-label", "Code font size");
+        for (const px of codeSizes)
+          size.add(new win.Option(px + " px", String(px)));
+        size.value = String(draft.fontSize ?? 14);
+        content.style.fontSize = size.value + "px";
+        size.addEventListener("change", () => {
+          draft.fontSize = Number(size.value);
+          content.style.fontSize = size.value + "px";
+          fitCode();
+        });
+        toolbar.insertBefore(size, title.nextSibling);
         toolbar.insertBefore(language, title.nextSibling);
       }
       if (draft.type === "latex" && renderMath) {
