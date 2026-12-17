@@ -56,36 +56,38 @@ export function createClipboardController({
   async function pasteText(
     text,
     html = "",
-    card = clipboardCard(text, html, doc),
+    card = clipboardMermaid(text) ? null : clipboardCard(text, html, doc),
   ) {
     finishText();
     const before = board.source;
     try {
       if (card && !validCard(card))
         throw new Error("Card exceeds the supported size.");
-      let decoded = card
-        ? {
-            model: {
-              direction: "LR",
-              edges: [],
-              nodes: [
-                { id: "card", ...cardNode(card), position: { x: 0, y: 0 } },
-              ],
-            },
-          }
-        : /<svg[\s>]/i.test(text)
-          ? svgClipboardModel(text, doc)
-          : /<svg[\s>]/i.test(html) &&
-              !/^\s*(?:flowchart|graph|[[{])/.test(text)
-            ? svgClipboardModel(
-                html.slice(html.indexOf("<svg"), html.indexOf("</svg>") + 6),
-                doc,
-              )
-            : decodeClipboard(
-                text ||
-                  new win.DOMParser().parseFromString(html, "text/html").body
-                    .textContent,
-              );
+      let decoded = clipboardMermaid(text)
+        ? decodeClipboard(text)
+        : card
+          ? {
+              model: {
+                direction: "LR",
+                edges: [],
+                nodes: [
+                  { id: "card", ...cardNode(card), position: { x: 0, y: 0 } },
+                ],
+              },
+            }
+          : /<svg[\s>]/i.test(text)
+            ? svgClipboardModel(text, doc)
+            : /<svg[\s>]/i.test(html) &&
+                !/^\s*(?:flowchart|graph|[[{])/.test(text)
+              ? svgClipboardModel(
+                  html.slice(html.indexOf("<svg"), html.indexOf("</svg>") + 6),
+                  doc,
+                )
+              : decodeClipboard(
+                  text ||
+                    new win.DOMParser().parseFromString(html, "text/html").body
+                      .textContent,
+                );
       if (decoded.source) await mermaid.parse(decoded.source);
       if (board.source !== before)
         throw new Error(
@@ -145,11 +147,11 @@ export function createClipboardController({
         if (originalFlowchart)
           for (const edge of incoming.edges) edge.routing ??= "auto";
         const result = await mermaid.render(
-            `rea-paste-${uid}-${++board.epoch}`,
+            `atlasweave-paste-${uid}-${++board.epoch}`,
             originalFlowchart ? decoded.source : serialize(incoming),
           ),
           holder = doc.createElement("div");
-        holder.className = "rea-offscreen-measure";
+        holder.className = "atlasweave-offscreen-measure";
         setMarkup(holder, result.svg);
         root.append(holder);
         try {
@@ -272,7 +274,9 @@ export function createClipboardController({
           data.getData("application/x-excalidraw") ||
           data.getData("text/plain");
         const html = data.getData("text/html");
-        const card = clipboardCard(text, html, doc);
+        const card = clipboardMermaid(text)
+          ? null
+          : clipboardCard(text, html, doc);
         const inShapeEditor =
           board.editing?.id &&
           board.layout.nodes.get(board.editing.id)?.shape !== "frame" &&
@@ -383,7 +387,7 @@ export function createClipboardController({
         edge = e.target.closest("[data-edge]");
       if (id && !board.selection.has(id)) selectNode(id);
       if (edge) selectEdge(Number(edge.dataset.edge));
-      const menu = $(".rea-paste-menu");
+      const menu = $(".atlasweave-paste-menu");
       setMarkup(
         menu,
         '<button data-action="paste">Paste</button><button data-action="copy-png">Copy as PNG · ⌘⇧C</button><button data-action="copy-svg">Copy as SVG</button><button data-action="fit">Zoom to content</button>',

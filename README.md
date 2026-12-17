@@ -1,6 +1,6 @@
 # AtlasWeave
 
-A visual thinking and learning board for Obsidian. Connect concepts, explain mechanisms, and organize ideas through editable Mermaid diagrams.
+Build connected diagrams visually inside Obsidian. Link ideas to your notes and source passages, and keep the underlying graph as editable Mermaid text.
 
 [Support development on Ko-fi](https://ko-fi.com/theprasanjitsahoo) · [Releases](https://github.com/astreos108/atlas-weave/releases) · [Report a problem](https://github.com/astreos108/atlas-weave/issues)
 
@@ -8,7 +8,9 @@ A visual thinking and learning board for Obsidian. Connect concepts, explain mec
 
 Inspired by visual tools, including Whimsical, Miro, and others. AtlasWeave is an independent project, unaffiliated with those products or with Obsidian.
 
-Built primarily for learning—connecting concepts, tracing mechanisms, and explaining ideas—with room for planning, brainstorming, and other visual thinking.
+Map a project, explain a process, or organize connected ideas alongside the notes behind them. Add a branch, move a thought with its connector, and follow an inline link back to the source.
+
+[Try AtlasWeave in Obsidian](https://github.com/astreos108/atlas-weave/releases) · [Manual install guide](#install)
 
 ## What it does
 
@@ -47,12 +49,13 @@ Existing Markdown notes with a Mermaid block can open through **Open current not
 | Action | Control |
 |---|---|
 | Move / select | Drag a shape; Shift-click adds/removes from selection; drag blank canvas for a box selection |
-| Edit | Double-click shape/label; Enter commits; Shift+Enter adds a line; Escape cancels |
+| Edit | Double-click shape/label; click away or press Enter to save, Shift+Enter adds a line; Escape cancels |
 | Connect | Drag a centered port onto a shape; drop on blank canvas to add a connected shape |
 | Route | Select connector, then drag endpoints, bend/segment handles or label |
 | Resize | Corner or side grips; opposite edge stays fixed |
 | Frame | Select shapes → Frame selection; move the frame by its title area |
 | Arrange | Multi-select → Arrange dropdown |
+| Duplicate selection | Cmd+D or Ctrl+D |
 | Quick add | Plus controls around a selected shape or Tab |
 | Copy PNG | Cmd/Ctrl+Shift+C; only selection, or all content when nothing is selected |
 | Copy SVG | Right-click / More → Copy as SVG; Cmd/Ctrl+Alt+Shift+C also works |
@@ -62,6 +65,8 @@ Existing Markdown notes with a Mermaid block can open through **Open current not
 | Recovery | Zoom to content appears when you pan away |
 
 Board shortcuts apply inside the Board surface; no global default hotkeys are registered. PNG copying uses up to 2× resolution, capped at 8192 pixels on the longest side. SVG includes styles/markers and excludes editing handles; target applications differ in their vector clipboard support.
+
+Choose System, Light or Dark and individual paper colors under Settings → AtlasWeave. For tables, select the table and use Table color. Right-click a row or column handle to delete it.
 
 ## Mermaid ownership and compatibility
 
@@ -126,17 +131,17 @@ npm run verify:reproducible
 
 `verify:reproducible` installs and builds in two separate temporary directories and compares release bytes. CI repeats the check. Release workflows pin GitHub Actions by commit and generate GitHub build attestations and SHA-256 checksums. Build-time license discovery retains bundled dependency notices. Fresh dependency scans are CI gates; an audit reports known advisories, not proof of absence of vulnerabilities.
 
-Live MCP tests require your own test vault and explicit `REA_BOARD_BRIDGE_FILE`. They create a unique separate test board. `REA_BOARD_TEST_NOTE` optionally exercises note targets when note reading is enabled. Never point integration tests at valuable user boards.
+Live MCP tests require your own test vault and explicit `ATLASWEAVE_BRIDGE_FILE`. They create a unique separate test board. `ATLASWEAVE_TEST_NOTE` optionally exercises note targets when note reading is enabled. Never point integration tests at valuable user boards.
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [release readiness](docs/RELEASE_READINESS.md). A preview scan/approval from Obsidian remains an external review, not something local tests can certify.
 
 ## Sustainable support
 
-Core editing, recovery, export and local MCP remain free. A small heart in More and the native preferences page link to optional Ko-fi support. No payment unlocks features. [Funding research and future options](docs/SUSTAINABILITY.md).
+Core editing, recovery, export and local MCP remain free. AtlasWeave settings link to optional Ko-fi support. No payment unlocks features. [Funding research and future options](docs/SUSTAINABILITY.md).
 
 ## Credits and license
 
-MIT © 2026 Prasanjit Sahoo. Mermaid, DOMPurify and the MCP SDK retain their upstream licenses; bundled notices are generated in `THIRD_PARTY_NOTICES.txt` and release assets. REA was used earlier for public-page interface research; its code is not bundled or copied into this original plugin. Whimsical's public releases informed feature prioritization, not implementation recovery.
+MIT © 2026 Prasanjit Sahoo. Mermaid, DOMPurify and the MCP SDK retain their upstream licenses; bundled notices are generated in `THIRD_PARTY_NOTICES.txt` and release assets.
 
 ### Writing details
 

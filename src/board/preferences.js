@@ -14,36 +14,51 @@ export function createBoardPreferences({
   status,
 }) {
   let snapping = options.snap !== false;
-  function setTheme(theme, save = true) {
+  const system = root.ownerDocument.defaultView.matchMedia(
+    "(prefers-color-scheme: dark)",
+  );
+  let mode = options.theme || "light",
+    light = backgroundHex(options.background) || DEFAULT_BOARD_PAPER,
+    dark = backgroundHex(options.darkBackground) || "#1c1c1e";
+  system.addEventListener(
+    "change",
+    () => {
+      if (mode === "system") setTheme(mode, false);
+    },
+    { signal },
+  );
+  function setTheme(choice, save = true) {
+    mode = choice;
+    const theme =
+      mode === "system" ? (system.matches ? "dark" : "light") : mode;
     root.dataset.theme = theme;
     for (const mode of ["light", "dark"])
       root
         .querySelector(`[data-action=${mode}]`)
         .setAttribute("aria-pressed", String(mode === theme));
     if (root.dataset.background) {
-      const colors = paperColors(root.dataset.background, theme);
-      root.style.setProperty("--paper", colors.paper);
-      root.style.setProperty("--grid", colors.grid);
+      setAppearance({}, false);
     }
     refreshView();
     if (save)
-      Promise.resolve(options.setTheme?.(theme)).catch(() =>
+      Promise.resolve(options.setTheme?.(mode)).catch(() =>
         status("Could not save theme preference.", true),
       );
   }
   setTheme(options.theme || "light", false);
   function setAppearance(patch, save = true) {
+    if (patch.darkBackground)
+      dark = backgroundHex(patch.darkBackground) || dark;
+    if (patch.background) light = backgroundHex(patch.background) || light;
     const background =
-        backgroundHex(patch.background) ||
-        root.dataset.background ||
-        DEFAULT_BOARD_PAPER,
+        options.managedSettings && root.dataset.theme === "dark" ? dark : light,
       showGrid = patch.showGrid ?? root.dataset.grid !== "false";
     root.dataset.background = background;
     root.dataset.grid = String(showGrid);
     const colors = paperColors(background, root.dataset.theme);
     root.style.setProperty("--paper", colors.paper);
     root.style.setProperty("--grid", colors.grid);
-    $(".rea-background-hex").value = background;
+    $(".atlasweave-background-hex").value = background;
     for (const button of root.querySelectorAll("button[data-background]")) {
       const swatch = backgroundHex(button.dataset.background);
       button.style.setProperty("--swatch", swatch);
@@ -65,7 +80,7 @@ export function createBoardPreferences({
   );
   onBackgroundInput();
   function onBackgroundInput() {
-    const input = $(".rea-background-hex");
+    const input = $(".atlasweave-background-hex");
     input.addEventListener(
       "change",
       () => {
@@ -103,8 +118,8 @@ export function createBoardPreferences({
       "aria-pressed",
       String(textPreferences.counterEnabled),
     );
-    $(".rea-character-target").value = textPreferences.characterTarget;
-    $(".rea-character-target").hidden = !textPreferences.counterEnabled;
+    $(".atlasweave-character-target").value = textPreferences.characterTarget;
+    $(".atlasweave-character-target").hidden = !textPreferences.counterEnabled;
     refreshEditor();
     if (save)
       Promise.resolve(options.setTextPreferences?.(textPreferences)).catch(() =>
@@ -112,7 +127,7 @@ export function createBoardPreferences({
       );
   }
   setTextPreferences({}, false);
-  $(".rea-character-target").addEventListener(
+  $(".atlasweave-character-target").addEventListener(
     "change",
     (e) => setTextPreferences({ characterTarget: e.target.value }),
     { signal },

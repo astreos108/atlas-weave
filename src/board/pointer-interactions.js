@@ -86,7 +86,7 @@ export function createPointerInteractions({
         if (e.button !== 1 && !board.spacePan && board.tool !== "hand") return;
         if (
           !e.target.closest(
-            ".rea-canvas,.rea-context,.rea-handles,.rea-resizers,.rea-edge-controls",
+            ".atlasweave-canvas,.atlasweave-context,.atlasweave-handles,.atlasweave-resizers,.atlasweave-edge-controls",
           )
         )
           return;
@@ -112,6 +112,7 @@ export function createPointerInteractions({
       if (board.externalEditing || cardEditor.active || e.button !== 0) return;
       if (e.target.closest("[data-text-link]")) return;
       finishText();
+      canvas.focus({ preventScroll: true });
       hideMenus();
       const node = e.target.closest(".node"),
         id = nodeId(node),
@@ -129,7 +130,9 @@ export function createPointerInteractions({
       }
       if (
         edge &&
-        e.target.closest(".rea-wire-label,.rea-edge-label-bg,.rea-math-label")
+        e.target.closest(
+          ".atlasweave-wire-label,.atlasweave-edge-label-bg,.atlasweave-math-label",
+        )
       ) {
         selectEdge(Number(edge.dataset.edge));
         startEdgeDrag(e, "label");
@@ -205,11 +208,21 @@ export function createPointerInteractions({
         !board.layout ||
         board.externalEditing ||
         board.editing ||
-        e.target.closest(".rea-handles")
+        e.target.closest(".atlasweave-handles")
       )
         return;
       const next =
         board.tool === "select" ? hitNode(e.clientX, e.clientY) : null;
+      if (!next && board.hoveredNode) {
+        const node = board.layout.nodes.get(board.hoveredNode);
+        const p = toWorld(e.clientX, e.clientY);
+        if (
+          node &&
+          Math.abs(p.x - node.x) <= node.width / 2 + 39 / board.zoom &&
+          Math.abs(p.y - node.y) <= node.height / 2 + 39 / board.zoom
+        )
+          return;
+      }
       if (next !== board.hoveredNode) {
         board.hoveredNode = next;
         placePorts();
@@ -264,7 +277,7 @@ export function createPointerInteractions({
         top = Math.min(board.drag.y, e.clientY),
         right = Math.max(board.drag.x, e.clientX),
         bottom = Math.max(board.drag.y, e.clientY);
-      const box = $(".rea-marquee");
+      const box = $(".atlasweave-marquee");
       box.hidden = false;
       for (const [key, v] of Object.entries({
         left: left - r.left,
@@ -357,7 +370,7 @@ export function createPointerInteractions({
       return;
     board.drag.moved = true;
     canvas.setPointerCapture(e.pointerId);
-    canvas.classList.add("rea-dragging");
+    canvas.classList.add("atlasweave-dragging");
     const p = toWorld(e.clientX, e.clientY),
       primary = board.drag.positions[board.drag.id],
       target = snapped(
@@ -452,9 +465,9 @@ export function createPointerInteractions({
     drawGuides([]);
     const done = board.drag;
     board.drag = null;
-    canvas.classList.remove("panning", "rea-dragging");
-    $(".rea-preview").setAttribute("hidden", "");
-    $(".rea-marquee").hidden = true;
+    canvas.classList.remove("panning", "atlasweave-dragging");
+    $(".atlasweave-preview").setAttribute("hidden", "");
+    $(".atlasweave-marquee").hidden = true;
     highlight();
     if (!done) return;
     if (done.kind === "line") {
@@ -581,7 +594,7 @@ export function createPointerInteractions({
       if (e.relatedTarget && handles.contains(e.relatedTarget)) return;
       board.hoveredNode = null;
       if (!board.drag) {
-        $(".rea-preview").setAttribute("hidden", "");
+        $(".atlasweave-preview").setAttribute("hidden", "");
         placePorts();
       }
     });

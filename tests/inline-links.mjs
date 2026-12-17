@@ -11,7 +11,7 @@ try {
   await page.goto(
     new URL(
       "/session.html",
-      process.env.REA_BOARD_TEST_URL || "http://127.0.0.1:5199",
+      process.env.ATLASWEAVE_TEST_URL || "http://127.0.0.1:5199",
     ).href,
   );
   await page.evaluate(async () => {
@@ -65,7 +65,7 @@ try {
   });
   await page
     .getByRole("button", { name: "Edit Read", exact: true })
-    .locator(".rea-shape-body")
+    .locator(".atlasweave-shape-body")
     .dblclick();
   const editor = page.getByRole("textbox", { name: "Shape text", exact: true });
   await editor.press("ControlOrMeta+End");
@@ -117,7 +117,7 @@ try {
   await page
     .getByRole("img", { name: "Contains links", exact: true })
     .waitFor();
-  await page.locator('.rea-inline-link[data-text-link*="#^"]').click();
+  await page.locator('.atlasweave-inline-link[data-text-link*="#^"]').click();
   assert.match(
     await page.evaluate(() => window.openedTarget),
     /^Drafts\/Scratchpad#\^atlas-/,
@@ -137,21 +137,25 @@ try {
     });
     return target;
   });
-  const reopenedLink = page.locator('.rea-inline-link[data-text-link*="#^"]');
+  const reopenedLink = page.locator(
+    '.atlasweave-inline-link[data-text-link*="#^"]',
+  );
   await reopenedLink.click();
   assert.equal(await page.evaluate(() => window.openedTarget), target);
   await page.evaluate(() => (window.openedTarget = null));
   await reopenedLink.press("Enter");
   assert.equal(await page.evaluate(() => window.openedTarget), target);
-  await page.locator('.rea-inline-link[data-text-link="@shape:b"]').click();
+  await page
+    .locator('.atlasweave-inline-link[data-text-link="@shape:b"]')
+    .click();
   await page
     .getByRole("button", { name: "Edit Other thought", exact: true })
-    .locator(".rea-shape-body")
+    .locator(".atlasweave-shape-body")
     .waitFor();
   assert.ok(
     await page
       .getByRole("button", { name: "Edit Other thought", exact: true })
-      .evaluate((el) => el.classList.contains("rea-selected")),
+      .evaluate((el) => el.classList.contains("atlasweave-selected")),
   );
   console.log(
     "PASS: inline heading, paragraph anchor with alias, shape navigation, and Markdown web links coexist.",

@@ -5,10 +5,10 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { resolve, dirname } from "node:path";
 const project = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const bridgeFile = process.env.REA_BOARD_BRIDGE_FILE;
+const bridgeFile = process.env.ATLASWEAVE_BRIDGE_FILE;
 if (!bridgeFile) {
   process.stderr.write(
-    "Set REA_BOARD_BRIDGE_FILE to the credential path shown by your vault configuration. Enable MCP in AtlasWeave first.\n",
+    "Set ATLASWEAVE_BRIDGE_FILE to the credential path shown by your vault configuration. Enable MCP in AtlasWeave first.\n",
   );
   process.exit(1);
 }
@@ -20,7 +20,10 @@ if (!name) {
 const args = JSON.parse(
     raw.startsWith("@") ? await readFile(raw.slice(1), "utf8") : raw,
   ),
-  client = new Client({ name: "rea-board-local-client", version: "0.9.2" }),
+  client = new Client({
+    name: "atlasweave-board-local-client",
+    version: "0.9.2",
+  }),
   transport = new StdioClientTransport({
     command: process.execPath,
     args: [resolve(project, "mcp/server.mjs"), "--bridge-file", bridgeFile],

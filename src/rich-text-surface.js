@@ -6,7 +6,7 @@ export function createRichSurface(
 ) {
   const input = doc.createElement("div");
   input.contentEditable = "true";
-  input.className = "rea-live-surface";
+  input.className = "atlasweave-live-surface";
   input.setAttribute("role", "textbox");
   input.setAttribute("aria-multiline", "true");
   input.spellcheck = true;

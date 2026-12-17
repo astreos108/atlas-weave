@@ -1,4 +1,4 @@
-.rea {
+.atlasweave {
   --ink: #353344;
   --on-light-shape: #353344;
   --on-dark-shape: #f8f6ff;
@@ -39,7 +39,7 @@
   background: var(--paper);
   color-scheme: light;
 }
-.rea[data-theme="dark"] {
+.atlasweave[data-theme="dark"] {
   --ink: #eeeaf5;
   --focus: #c39bff;
   --on-accent: #211733;
@@ -63,20 +63,20 @@
   --grid: #3c394a;
   color-scheme: dark;
 }
-.rea * {
+.atlasweave * {
   box-sizing: border-box;
 }
-.rea [hidden] {
+.atlasweave [hidden] {
   display: none !important;
 }
-.rea button,
-.rea input,
-.rea textarea,
-.rea select {
+.atlasweave button,
+.atlasweave input,
+.atlasweave textarea,
+.atlasweave select {
   font: inherit;
   color: var(--ink);
 }
-.rea button {
+.atlasweave button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -90,27 +90,27 @@
   height: 36px;
   line-height: 1.3;
 }
-.rea button:hover {
+.atlasweave button:hover {
   background: var(--hover);
   border-color: var(--hover-border);
 }
-.rea button:focus-visible,
-.rea input:focus-visible,
-.rea textarea:focus-visible,
-.rea select:focus-visible {
+.atlasweave button:focus-visible,
+.atlasweave input:focus-visible,
+.atlasweave textarea:focus-visible,
+.atlasweave select:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.rea button svg {
+.atlasweave button svg {
   display: block;
   pointer-events: none;
 }
-.rea-workspace {
+.atlasweave-workspace {
   position: absolute;
   inset: 0;
   overflow: hidden;
 }
-.rea-canvas {
+.atlasweave-canvas {
   position: absolute;
   inset: 0;
   background-color: var(--paper);
@@ -123,58 +123,58 @@
   touch-action: none;
   cursor: grab;
 }
-.rea-canvas.panning {
+.atlasweave-canvas.panning {
   cursor: grabbing;
 }
-.rea-transform {
+.atlasweave-transform {
   position: absolute;
   left: 0;
   top: 0;
   transform-origin: 0 0;
 }
-.rea-diagram svg {
+.atlasweave-diagram svg {
   overflow: visible;
   display: block;
 }
-.rea-diagram .node {
+.atlasweave-diagram .node {
   cursor: grab;
   outline: none;
   touch-action: none;
 }
-.rea-diagram .node rect {
+.atlasweave-diagram .node rect {
   rx: 10px;
   ry: 10px;
 }
-.rea-diagram .node.rea-selected > rect,
-.rea-diagram .node.rea-selected > polygon,
-.rea-diagram .node.rea-selected > path,
-.rea-diagram .node:focus-visible > rect {
+.atlasweave-diagram .node.atlasweave-selected > rect,
+.atlasweave-diagram .node.atlasweave-selected > polygon,
+.atlasweave-diagram .node.atlasweave-selected > path,
+.atlasweave-diagram .node:focus-visible > rect {
   stroke: var(--purple) !important;
   stroke-width: 2px !important;
   filter: drop-shadow(
     0 3px 8px color-mix(in srgb, var(--purple) 8%, transparent)
   );
 }
-.rea-diagram .node.rea-target > rect,
-.rea-diagram .node.rea-target > polygon,
-.rea-diagram .node.rea-target > path {
+.atlasweave-diagram .node.atlasweave-target > rect,
+.atlasweave-diagram .node.atlasweave-target > polygon,
+.atlasweave-diagram .node.atlasweave-target > path {
   stroke: var(--purple) !important;
   stroke-width: 3px !important;
   filter: drop-shadow(
     0 0 8px color-mix(in srgb, var(--purple) 31%, transparent)
   );
 }
-.rea-diagram .rea-editing .label {
+.atlasweave-diagram .atlasweave-editing .label {
   visibility: hidden;
 }
-.rea-canvas.rea-dragging,
-.rea-canvas.rea-dragging .node {
+.atlasweave-canvas.atlasweave-dragging,
+.atlasweave-canvas.atlasweave-dragging .node {
   cursor: grabbing;
 }
-.rea-canvas.rea-connect-tool .node {
+.atlasweave-canvas.atlasweave-connect-tool .node {
   cursor: crosshair;
 }
-.rea-toolbar {
+.atlasweave-toolbar {
   position: absolute;
   left: 18px;
   top: 50%;
@@ -189,33 +189,33 @@
   border-radius: 13px;
   z-index: 5;
 }
-.rea-toolbar button {
+.atlasweave-toolbar button {
   border: 0;
   width: 36px;
   height: 36px;
   padding: 7px;
   color: var(--muted);
 }
-.rea-toolbar button.active {
+.atlasweave-toolbar button.active {
   background: var(--active);
   color: var(--purple);
 }
-.rea-toolbar i,
-.rea-context i {
+.atlasweave-toolbar i,
+.atlasweave-context i {
   background: var(--line);
 }
-.rea-toolbar i {
+.atlasweave-toolbar i {
   height: 1px;
   margin: 3px 6px;
 }
-.rea-popover {
+.atlasweave-popover {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: 0 6px 30px color-mix(in srgb, var(--shadow) 7%, transparent);
   color: var(--ink);
 }
-.rea-more {
+.atlasweave-more {
   position: absolute;
   left: 80px;
   top: 50%;
@@ -224,7 +224,7 @@
   transform: translateY(-20%);
   z-index: 10;
 }
-.rea-board-name {
+.atlasweave-board-name {
   font-weight: 600;
   font-size: 13px;
   overflow: hidden;
@@ -232,22 +232,22 @@
   white-space: nowrap;
   margin: 0 0 14px;
 }
-.rea-menu-actions {
+.atlasweave-menu-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-.rea-menu-actions button {
+.atlasweave-menu-actions button {
   border: 0;
   background: var(--paper);
 }
-.rea-more p {
+.atlasweave-more p {
   font-size: 10px;
   line-height: 1.9;
   color: var(--muted);
   margin: 14px 0 0;
 }
-.rea-context {
+.atlasweave-context {
   position: absolute;
   display: flex;
   align-items: center;
@@ -257,29 +257,29 @@
   z-index: 6;
   white-space: nowrap;
 }
-.rea-context button {
+.atlasweave-context button {
   border: 0;
   width: 30px;
   height: 30px;
   padding: 6px;
 }
-.rea-context button svg {
+.atlasweave-context button svg {
   width: 17px;
   height: 17px;
 }
-.rea-context i {
+.atlasweave-context i {
   width: 1px;
   height: 20px;
   margin: 0 3px;
 }
-.rea-color-dot {
+.atlasweave-color-dot {
   display: block;
   width: 18px;
   height: 18px;
   border: 1px solid var(--line);
   border-radius: 50%;
 }
-.rea select.rea-shape-type {
+.atlasweave select.atlasweave-shape-type {
   height: 30px;
   width: 44px;
   font-size: 19px;
@@ -288,7 +288,7 @@
   padding: 2px 4px;
   box-shadow: none;
 }
-.rea-palette {
+.atlasweave-palette {
   position: absolute;
   display: flex;
   padding: 10px;
@@ -296,20 +296,20 @@
   transform: translateX(-50%);
   z-index: 7;
 }
-.rea-palette button {
+.atlasweave-palette button {
   width: 25px;
   height: 25px;
   border-radius: 50%;
   border-width: 1px;
   padding: 0;
 }
-.rea-handles {
+.atlasweave-handles {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 4;
 }
-.rea button.rea-port {
+.atlasweave button.atlasweave-port {
   position: absolute;
   width: 14px;
   height: 14px;
@@ -323,12 +323,12 @@
   touch-action: none;
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--paper) 47%, transparent);
 }
-.rea button.rea-port:hover {
+.atlasweave button.atlasweave-port:hover {
   background: var(--purple);
   border-color: var(--purple);
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--purple) 13%, transparent);
 }
-.rea-preview {
+.atlasweave-preview {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -337,38 +337,38 @@
   overflow: visible;
   z-index: 3;
 }
-.rea-preview-arrow {
+.atlasweave-preview-arrow {
   fill: var(--purple);
 }
-.rea-thought-ghost {
+.atlasweave-thought-ghost {
   fill: var(--active);
   fill-opacity: 0.65;
   stroke: var(--purple);
   stroke-dasharray: 5 4;
 }
-.rea-preview-line {
+.atlasweave-preview-line {
   stroke: var(--purple);
   stroke-width: 2;
   fill: none;
   stroke-dasharray: 5 4;
 }
-.rea-wires {
+.atlasweave-wires {
   pointer-events: none;
 }
-.rea-wires [data-edge] {
+.atlasweave-wires [data-edge] {
   pointer-events: stroke;
   cursor: pointer;
 }
-.rea-wires .rea-edge-hit {
+.atlasweave-wires .atlasweave-edge-hit {
   stroke: transparent !important;
   stroke-width: 18px;
   fill: none;
   pointer-events: stroke;
 }
-.rea-wires .rea-edge-line {
+.atlasweave-wires .atlasweave-edge-line {
   pointer-events: none;
 }
-.rea .rea-wire-label {
+.atlasweave .atlasweave-wire-label {
   pointer-events: all;
   cursor: text;
   font:
@@ -378,10 +378,10 @@
     sans-serif;
   fill: var(--connector-label-ink);
 }
-.rea-wires .rea-selected-edge .rea-edge-line {
+.atlasweave-wires .atlasweave-selected-edge .atlasweave-edge-line {
   stroke-width: 2.5px;
 }
-.rea-inline-text {
+.atlasweave-inline-text {
   position: absolute;
   transform: translate(-50%, -50%);
   height: 100%;
@@ -395,7 +395,7 @@
   z-index: 9;
   outline: none !important;
 }
-.rea-zoom {
+.atlasweave-zoom {
   position: absolute;
   right: 20px;
   bottom: 18px;
@@ -409,28 +409,28 @@
   box-shadow: 0 4px 15px color-mix(in srgb, var(--shadow) 3%, transparent);
   z-index: 5;
 }
-.rea-zoom button {
+.atlasweave-zoom button {
   border: 0;
   width: 29px;
   height: 30px;
   padding: 6px;
 }
-.rea-zoom button svg {
+.atlasweave-zoom button svg {
   width: 17px;
   height: 17px;
 }
-.rea-zoom .rea-percent {
+.atlasweave-zoom .atlasweave-percent {
   font-size: 10px;
   width: 45px;
   padding: 4px;
 }
-.rea-zoom i {
+.atlasweave-zoom i {
   height: 18px;
   width: 1px;
   background: var(--line);
   margin: 0 4px;
 }
-.rea-status {
+.atlasweave-status {
   position: absolute;
   left: 22px;
   bottom: 22px;
@@ -439,7 +439,7 @@
   max-width: calc(100% - 285px);
   pointer-events: none;
 }
-.rea-status.rea-error {
+.atlasweave-status.atlasweave-error {
   color: var(--error);
   pointer-events: auto;
   background: var(--surface);
@@ -448,7 +448,7 @@
   border-radius: 6px;
   z-index: 12;
 }
-.rea-empty {
+.atlasweave-empty {
   position: absolute;
   left: 50%;
   top: 47%;
@@ -458,12 +458,12 @@
   text-align: center;
   pointer-events: none;
 }
-.rea-empty small {
+.atlasweave-empty small {
   display: block;
   font-size: 12px;
   margin-top: 9px;
 }
-.rea-modal-backdrop {
+.atlasweave-modal-backdrop {
   position: absolute;
   inset: 0;
   display: flex;
@@ -473,7 +473,7 @@
   z-index: 20;
   padding: 24px;
 }
-.rea-source-dialog {
+.atlasweave-source-dialog {
   width: min(620px, 100%);
   max-height: 100%;
   display: flex;
@@ -481,19 +481,19 @@
   padding: 18px;
   gap: 15px;
 }
-.rea-dialog-heading {
+.atlasweave-dialog-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-size: 13px;
 }
-.rea-dialog-heading button {
+.atlasweave-dialog-heading button {
   border: 0;
   padding: 4px;
   width: 28px;
   height: 28px;
 }
-.rea textarea.rea-source {
+.atlasweave textarea.atlasweave-source {
   font:
     12px/1.9 ui-monospace,
     SFMono-Regular,
@@ -511,24 +511,24 @@
   box-shadow: none;
   flex-shrink: 1;
 }
-.rea-source-error {
+.atlasweave-source-error {
   font-size: 11px;
   color: var(--error);
 }
-.rea-dialog-footer {
+.atlasweave-dialog-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   font-size: 11px;
 }
-.rea-dialog-footer label {
+.atlasweave-dialog-footer label {
   display: flex;
   align-items: center;
   gap: 8px;
   color: var(--muted);
 }
-.rea-dialog-footer select {
+.atlasweave-dialog-footer select {
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 6px;
@@ -536,7 +536,7 @@
   box-shadow: none;
   font-size: 11px;
 }
-.rea button.rea-primary {
+.atlasweave button.atlasweave-primary {
   background: var(--purple);
   color: var(--on-accent);
   border-color: var(--purple);
@@ -548,61 +548,61 @@
   overflow: hidden;
 }
 @media (max-width: 600px) {
-  .rea-toolbar {
+  .atlasweave-toolbar {
     left: 10px;
   }
-  .rea-more {
+  .atlasweave-more {
     left: 68px;
     width: min(240px, calc(100% - 80px));
   }
-  .rea-status {
+  .atlasweave-status {
     display: none;
   }
-  .rea-zoom {
+  .atlasweave-zoom {
     right: 10px;
     bottom: 10px;
   }
-  .rea-modal-backdrop {
+  .atlasweave-modal-backdrop {
     padding: 12px;
   }
-  .rea-dialog-footer label {
+  .atlasweave-dialog-footer label {
     gap: 4px;
   }
-  .rea-source-dialog {
+  .atlasweave-source-dialog {
     padding: 12px;
   }
 }
 
-.rea[data-theme="dark"] .rea-status {
+.atlasweave[data-theme="dark"] .atlasweave-status {
   color: var(--muted);
 }
-.rea[data-theme="dark"] .rea-inline-text {
+.atlasweave[data-theme="dark"] .atlasweave-inline-text {
   color: var(--ink);
 }
-.rea-theme-controls {
+.atlasweave-theme-controls {
   display: flex;
   gap: 5px;
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-.rea-theme-controls button {
+.atlasweave-theme-controls button {
   border: 0;
 }
-.rea-theme-controls [aria-pressed="true"] {
+.atlasweave-theme-controls [aria-pressed="true"] {
   background: var(--active);
   color: var(--purple);
 }
-.rea[data-theme="dark"] .rea-source-dialog textarea {
+.atlasweave[data-theme="dark"] .atlasweave-source-dialog textarea {
   background: var(--paper);
 }
-.rea-resizers {
+.atlasweave-resizers {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 5;
 }
-.rea button.rea-resize {
+.atlasweave button.atlasweave-resize {
   position: absolute;
   transform: translate(-50%, -50%);
   width: 10px;
@@ -614,40 +614,40 @@
   pointer-events: auto;
   touch-action: none;
 }
-.rea-resize[data-resize="nw"],
-.rea-resize[data-resize="se"] {
+.atlasweave-resize[data-resize="nw"],
+.atlasweave-resize[data-resize="se"] {
   cursor: nwse-resize;
 }
-.rea-resize[data-resize="ne"],
-.rea-resize[data-resize="sw"] {
+.atlasweave-resize[data-resize="ne"],
+.atlasweave-resize[data-resize="sw"] {
   cursor: nesw-resize;
 }
-.rea-selection-bounds {
+.atlasweave-selection-bounds {
   position: absolute;
   border: 1px dashed var(--focus);
   pointer-events: none;
   z-index: 2;
 }
-.rea-marquee {
+.atlasweave-marquee {
   position: absolute;
   background: color-mix(in srgb, var(--purple) 10%, transparent);
   border: 1px solid var(--focus);
   pointer-events: none;
   z-index: 3;
 }
-.rea-selection-count {
+.atlasweave-selection-count {
   font-size: 11px;
   padding: 0 6px;
   color: var(--muted);
 }
-.rea-canvas {
+.atlasweave-canvas {
   cursor: default;
 }
-.rea-canvas.panning,
-.rea-canvas.rea-hand-tool {
+.atlasweave-canvas.panning,
+.atlasweave-canvas.atlasweave-hand-tool {
   cursor: grab;
 }
-.rea-node-text {
+.atlasweave-node-text {
   font:
     16px system-ui,
     sans-serif;
@@ -655,43 +655,43 @@
   white-space: pre;
   pointer-events: none;
 }
-.rea-diagram .rea-editing .rea-node-text {
+.atlasweave-diagram .atlasweave-editing .atlasweave-node-text {
   visibility: hidden;
 }
-.rea .rea-inline-text {
+.atlasweave .atlasweave-inline-text {
   resize: none;
   overflow: auto;
   max-height: none;
   min-height: 36px;
   line-height: 1.5;
 }
-.rea-edge-label-bg {
+.atlasweave-edge-label-bg {
   fill: var(--connector-label-paper);
   pointer-events: all;
   cursor: text;
 }
-.rea .rea-connector-color {
+.atlasweave .atlasweave-connector-color {
   --connector-color: var(--connector-light);
 }
-.rea[data-theme="dark"] .rea-connector-color {
+.atlasweave[data-theme="dark"] .atlasweave-connector-color {
   --connector-color: var(--connector-dark);
 }
-.rea .rea-edge-line {
+.atlasweave .atlasweave-edge-line {
   stroke: var(--connector-color);
 }
-.rea .rea-connector-arrow {
+.atlasweave .atlasweave-connector-arrow {
   fill: var(--connector-color);
 }
-.rea button.rea-connector-color,
-.rea .rea-color-dot.rea-connector-color {
+.atlasweave button.atlasweave-connector-color,
+.atlasweave .atlasweave-color-dot.atlasweave-connector-color {
   background: var(--connector-color);
 }
-.rea .rea-wire-labels .rea-math-label {
+.atlasweave .atlasweave-wire-labels .atlasweave-math-label {
   color: var(--connector-label-ink);
 }
-.rea-context select.rea-edge-direction,
-.rea-context select.rea-edge-routing,
-.rea-context select.rea-edge-width {
+.atlasweave-context select.atlasweave-edge-direction,
+.atlasweave-context select.atlasweave-edge-routing,
+.atlasweave-context select.atlasweave-edge-width {
   max-width: 110px;
   height: 30px;
   font-size: 11px;
@@ -700,20 +700,20 @@
   background: var(--surface);
   box-shadow: none;
 }
-.rea-diagram .rea-selected-edge .rea-edge-line {
+.atlasweave-diagram .atlasweave-selected-edge .atlasweave-edge-line {
   filter: drop-shadow(0 0 3px var(--focus));
   stroke-width: 3px;
 }
-.rea-toolbar button.active {
+.atlasweave-toolbar button.active {
   color: var(--purple);
 }
-.rea-edge-controls {
+.atlasweave-edge-controls {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 7;
 }
-.rea button.rea-edge-control {
+.atlasweave button.atlasweave-edge-control {
   position: absolute;
   transform: translate(-50%, -50%);
   width: 11px;
@@ -726,34 +726,34 @@
   touch-action: none;
   cursor: move;
 }
-.rea button.rea-edge-from,
-.rea button.rea-edge-to {
+.atlasweave button.atlasweave-edge-from,
+.atlasweave button.atlasweave-edge-to {
   border-radius: 50%;
   width: 15px;
   height: 15px;
   border-width: 2px;
   cursor: crosshair;
 }
-.rea button.rea-edge-bend {
+.atlasweave button.atlasweave-edge-bend {
   border-radius: 50%;
   width: 9px;
   height: 9px;
   background: var(--purple);
 }
-.rea button.rea-edge-width-handle {
+.atlasweave button.atlasweave-edge-width-handle {
   height: 17px;
   width: 7px;
   cursor: ew-resize;
 }
-.rea .rea-wire-label,
-.rea .rea-edge-label-bg {
+.atlasweave .atlasweave-wire-label,
+.atlasweave .atlasweave-edge-label-bg {
   cursor: grab;
 }
-.rea-context {
+.atlasweave-context {
   max-width: calc(100% - 90px);
   overflow-x: auto;
 }
-.rea-context select.rea-edge-font {
+.atlasweave-context select.atlasweave-edge-font {
   height: 30px;
   width: 68px;
   border: 0;
@@ -761,11 +761,11 @@
   font-size: 11px;
   box-shadow: none;
 }
-.rea-menu-actions [aria-pressed="true"] {
+.atlasweave-menu-actions [aria-pressed="true"] {
   background: var(--active);
   color: var(--purple);
 }
-.rea-presenter {
+.atlasweave-presenter {
   position: absolute;
   bottom: 20px;
   left: 50%;
@@ -776,31 +776,31 @@
   padding: 7px;
   z-index: 12;
 }
-.rea-present-title {
+.atlasweave-present-title {
   max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 12px;
 }
-.rea-presenting .rea-toolbar,
-.rea-presenting .rea-context,
-.rea-presenting .rea-handles,
-.rea-presenting .rea-resizers,
-.rea-presenting .rea-edge-controls,
-.rea-presenting .rea-zoom {
+.atlasweave-presenting .atlasweave-toolbar,
+.atlasweave-presenting .atlasweave-context,
+.atlasweave-presenting .atlasweave-handles,
+.atlasweave-presenting .atlasweave-resizers,
+.atlasweave-presenting .atlasweave-edge-controls,
+.atlasweave-presenting .atlasweave-zoom {
   display: none !important;
 }
 /* Interaction foundation: one origin for the visible grid and world snapping. */
-.rea-canvas {
+.atlasweave-canvas {
   background-image: radial-gradient(
     circle at center,
     var(--grid) 1px,
     transparent 1.2px
   );
 }
-.rea-title,
-.rea-title-input {
+.atlasweave-title,
+.atlasweave-title-input {
   position: absolute !important;
   left: 20px;
   top: 16px;
@@ -816,15 +816,15 @@
   overflow: hidden;
   white-space: nowrap;
 }
-.rea-title:hover {
+.atlasweave-title:hover {
   border-color: var(--line) !important;
   background: var(--surface) !important;
 }
-.rea-title-input {
+.atlasweave-title-input {
   width: 280px;
   outline: 2px solid var(--purple);
 }
-.rea-recover {
+.atlasweave-recover {
   position: absolute;
   right: 20px;
   bottom: 77px;
@@ -832,7 +832,7 @@
   padding: 10px 16px !important;
   box-shadow: 0 4px 20px color-mix(in srgb, var(--shadow) 7%, transparent) !important;
 }
-.rea-guides {
+.atlasweave-guides {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -841,31 +841,31 @@
   z-index: 3;
   overflow: visible;
 }
-.rea-guides line {
+.atlasweave-guides line {
   stroke: var(--shape-guide);
   stroke-width: 1;
   stroke-dasharray: 4 3;
 }
-.rea-selection-bounds {
+.atlasweave-selection-bounds {
   border: 1.5px solid var(--purple);
 }
-.rea-diagram .node.rea-selected > .rea-shape-body {
+.atlasweave-diagram .node.atlasweave-selected > .atlasweave-shape-body {
   filter: none !important;
   stroke-width: 1.2px !important;
 }
-.rea button.rea-port {
+.atlasweave button.atlasweave-port {
   width: 9px;
   height: 9px;
   border: 0;
   background: var(--purple);
   box-shadow: none;
 }
-.rea button.rea-resize {
+.atlasweave button.atlasweave-resize {
   width: 9px;
   height: 9px;
   border-color: var(--purple);
 }
-.rea-quick-add {
+.atlasweave-quick-add {
   position: absolute;
   pointer-events: auto;
   transform: translate(-50%, -50%);
@@ -875,53 +875,55 @@
   padding: 0 !important;
   font-size: 15px !important;
   color: var(--purple) !important;
-  opacity: 0;
+  opacity: 0.85;
   transition:
     opacity 120ms,
     background 120ms;
 }
-.rea-handles:hover .rea-quick-add,
-.rea-quick-add:focus-visible {
+.atlasweave-handles:hover .atlasweave-quick-add,
+.atlasweave-quick-add:focus-visible {
   opacity: 1;
 }
-.rea-handles {
+.atlasweave-handles {
   pointer-events: none;
 }
-.rea-context {
+.atlasweave-context {
   z-index: 9;
   gap: 4px;
 }
-.rea-context button:hover,
-.rea-toolbar button:hover {
+.atlasweave-context button:hover,
+.atlasweave-toolbar button:hover {
   transition:
     background 100ms,
     color 100ms;
 }
-.rea-context,
-.rea-paste-menu,
-.rea-more {
-  animation: rea-appear 130ms ease-out;
+.atlasweave-context,
+.atlasweave-paste-menu,
+.atlasweave-more {
+  animation: atlasweave-appear 130ms ease-out;
 }
-.rea-paste-menu {
+.atlasweave-paste-menu {
   position: absolute;
   z-index: 15;
   padding: 6px;
   min-width: 200px;
 }
-.rea-paste-menu button {
+.atlasweave-paste-menu button {
   display: flex;
   width: 100%;
   justify-content: flex-start;
   border: 0;
   font-size: 12px;
 }
-.rea-diagram .node:hover:not(.rea-selected) .rea-shape-body {
+.atlasweave-diagram
+  .node:hover:not(.atlasweave-selected)
+  .atlasweave-shape-body {
   stroke: var(--purple) !important;
 }
-.rea-presenting .rea-title {
+.atlasweave-presenting .atlasweave-title {
   display: none;
 }
-@keyframes rea-appear {
+@keyframes atlasweave-appear {
   from {
     opacity: 0;
   }
@@ -930,82 +932,82 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rea * {
+  .atlasweave * {
     animation: none !important;
     transition: none !important;
   }
 }
-.rea-frame-node .rea-shape-body {
+.atlasweave-frame-node .atlasweave-shape-body {
   stroke-dasharray: 5 4;
   rx: 12px;
   ry: 12px;
 }
-.rea-frame-node {
+.atlasweave-frame-node {
   --shape-ink: var(--ink);
 }
-.rea-frame-node .rea-node-text {
+.atlasweave-frame-node .atlasweave-node-text {
   font-weight: 600;
 }
-.rea .rea-node-editor,
-.rea .rea-node-math {
+.atlasweave .atlasweave-node-editor,
+.atlasweave .atlasweave-node-math {
   color: var(--shape-ink, var(--on-light-shape));
 }
-.rea .rea-connector-editor {
+.atlasweave .atlasweave-connector-editor {
   color: var(--connector-label-ink);
 }
-.rea-frame-node {
+.atlasweave-frame-node {
   cursor: move;
 }
-.rea button.rea-resize[data-resize="n"],
-.rea button.rea-resize[data-resize="s"] {
+.atlasweave button.atlasweave-resize[data-resize="n"],
+.atlasweave button.atlasweave-resize[data-resize="s"] {
   width: 20px;
   height: 6px;
   cursor: ns-resize;
 }
-.rea button.rea-resize[data-resize="e"],
-.rea button.rea-resize[data-resize="w"] {
+.atlasweave button.atlasweave-resize[data-resize="e"],
+.atlasweave button.atlasweave-resize[data-resize="w"] {
   width: 6px;
   height: 20px;
   cursor: ew-resize;
 }
-.rea-context .rea-arrangement {
+.atlasweave-context .atlasweave-arrangement {
   height: 30px;
   border: 0;
   background: var(--surface);
   font-size: 11px;
   max-width: 150px;
 }
-.rea-settings-warning {
+.atlasweave-settings-warning {
   color: var(--text-muted);
 }
-.rea-diagram svg {
+.atlasweave-diagram svg {
   max-width: none !important;
 }
-.rea-offscreen-measure {
+.atlasweave-offscreen-measure {
   position: absolute;
   left: -100000px;
   top: 0;
 }
-.rea[data-grid="false"] .rea-canvas {
+.atlasweave[data-grid="false"] .atlasweave-canvas {
   background-image: none;
 }
-.rea-background-controls {
+.atlasweave-background-controls {
   display: flex;
   gap: 5px;
   margin-top: 14px;
   flex-wrap: wrap;
 }
-.rea-background-controls button {
+.atlasweave-background-controls button {
   font-size: 10px;
   padding: 5px 7px;
   gap: 5px;
   height: 30px;
 }
-.rea-background-controls [aria-pressed="true"] {
+.atlasweave-background-controls [aria-pressed="true"] {
   border-color: var(--purple);
   box-shadow: 0 0 0 1px var(--purple);
 }
-.rea-background-swatch {
+.atlasweave-background-swatch {
   width: 12px;
   height: 12px;
   border: 1px solid var(--swatch-border);
@@ -1013,30 +1015,30 @@
   background: var(--swatch);
 }
 /* Resize at the border; connector ports stay in its center. */
-.rea button.rea-resize[data-edge-grip="true"] {
+.atlasweave button.atlasweave-resize[data-edge-grip="true"] {
   border: 0;
   background: transparent;
   box-shadow: none;
 }
-.rea button.rea-resize[data-resize="n"],
-.rea button.rea-resize[data-resize="s"] {
+.atlasweave button.atlasweave-resize[data-resize="n"],
+.atlasweave button.atlasweave-resize[data-resize="s"] {
   width: 38px;
   height: 12px;
 }
-.rea button.rea-resize[data-resize="e"],
-.rea button.rea-resize[data-resize="w"] {
+.atlasweave button.atlasweave-resize[data-resize="e"],
+.atlasweave button.atlasweave-resize[data-resize="w"] {
   width: 12px;
   height: 38px;
 }
-.rea button.rea-port {
+.atlasweave button.atlasweave-port {
   z-index: 2;
   width: 7px;
   height: 7px;
 }
-.rea-handles {
+.atlasweave-handles {
   z-index: 6;
 }
-.rea .rea-background-hex {
+.atlasweave .atlasweave-background-hex {
   width: 94px;
   height: 30px;
   padding: 4px 7px;
@@ -1044,28 +1046,28 @@
     12px ui-monospace,
     monospace;
 }
-.rea .rea-background-hex[aria-invalid="true"] {
+.atlasweave .atlasweave-background-hex[aria-invalid="true"] {
   border-color: var(--error-border);
 }
-.rea-background-controls button {
+.atlasweave-background-controls button {
   width: 30px;
   padding: 5px;
   justify-content: center;
 }
 
-.rea .rea-world-svg {
+.atlasweave .atlasweave-world-svg {
   position: absolute;
 }
 
-.rea[data-grid="false"] .rea-canvas {
+.atlasweave[data-grid="false"] .atlasweave-canvas {
   background-image: none !important;
 }
-.rea-text-edit {
+.atlasweave-text-edit {
   position: absolute;
   transform: translate(-50%, -50%);
   z-index: 10;
 }
-.rea .rea-text-edit .rea-inline-text {
+.atlasweave .atlasweave-text-edit .atlasweave-inline-text {
   position: static;
   transform: none;
   width: 100%;
@@ -1077,7 +1079,7 @@
   text-align: center;
   box-shadow: none !important;
 }
-.rea-text-tools {
+.atlasweave-text-tools {
   position: absolute;
   left: 50%;
   bottom: calc(100% + 6px);
@@ -1090,7 +1092,7 @@
   overflow: auto;
   border-radius: 8px;
 }
-.rea .rea-text-tools button {
+.atlasweave .atlasweave-text-tools button {
   flex: 0 0 24px;
   width: 24px;
   height: 24px;
@@ -1101,17 +1103,17 @@
   background: transparent;
   font-size: 12px;
 }
-.rea .rea-text-alignment {
+.atlasweave .atlasweave-text-alignment {
   display: flex;
   gap: 0;
   padding-inline: 2px;
   border-inline: 1px solid var(--line);
 }
-.rea .rea-text-tools button:hover {
+.atlasweave .atlasweave-text-tools button:hover {
   background: var(--hover);
 }
-.rea .rea-text-tools .rea-outline-style,
-.rea .rea-text-tools .rea-text-size {
+.atlasweave .atlasweave-text-tools .atlasweave-outline-style,
+.atlasweave .atlasweave-text-tools .atlasweave-text-size {
   height: 24px;
   min-width: 48px;
   color: var(--ink);
@@ -1120,18 +1122,18 @@
   font-size: 11px;
   padding-block: 0;
 }
-.rea .rea-text-tools .rea-outline-style {
+.atlasweave .atlasweave-text-tools .atlasweave-outline-style {
   width: 77px;
 }
-.rea .rea-text-alignment button[aria-pressed="true"] {
+.atlasweave .atlasweave-text-alignment button[aria-pressed="true"] {
   background: var(--active);
   color: var(--purple);
 }
-.rea .rea-text-alignment svg {
+.atlasweave .atlasweave-text-alignment svg {
   width: 15px;
   height: 15px;
 }
-.rea-text-footer {
+.atlasweave-text-footer {
   position: absolute;
   right: 7px;
   bottom: 6px;
@@ -1140,7 +1142,7 @@
   gap: 6px;
   pointer-events: none;
 }
-.rea-character-count {
+.atlasweave-character-count {
   padding: 2px 5px;
   border-radius: 8px;
   font-size: 10px;
@@ -1148,10 +1150,10 @@
   background: var(--surface);
   font-variant-numeric: tabular-nums;
 }
-.rea-character-count.rea-over-target {
+.atlasweave-character-count.atlasweave-over-target {
   color: var(--error);
 }
-.rea .rea-text-overflow {
+.atlasweave .atlasweave-text-overflow {
   pointer-events: auto;
   width: 24px;
   height: 24px;
@@ -1159,35 +1161,35 @@
   border-radius: 50%;
   font-size: 20px;
 }
-.rea .rea-editor-expanded {
+.atlasweave .atlasweave-editor-expanded {
   height: min(55vh, 420px) !important;
 }
-.rea-text-preferences {
+.atlasweave-text-preferences {
   display: flex;
   gap: 8px;
   margin-top: 12px;
 }
-.rea .rea-character-target {
+.atlasweave .atlasweave-character-target {
   width: 90px;
   height: 30px;
   font-size: 12px;
 }
-.rea .rea-text-preferences button {
+.atlasweave .atlasweave-text-preferences button {
   height: 30px;
   font-size: 12px;
 }
-.rea .rea-inline-link {
+.atlasweave .atlasweave-inline-link {
   pointer-events: all;
   cursor: pointer;
 }
-.rea .rea-text-marks {
+.atlasweave .atlasweave-text-marks {
   pointer-events: none;
 }
-.rea .rea-text-truncated {
+.atlasweave .atlasweave-text-truncated {
   font-size: 16px;
 }
 
-.rea .rea-text-marks rect {
+.atlasweave .atlasweave-text-marks rect {
   fill: var(--text-highlight-bg) !important;
   stroke: none !important;
   stroke-width: 0 !important;
@@ -1196,12 +1198,12 @@
   ry: 2px;
 }
 
-.rea-text-footer {
+.atlasweave-text-footer {
   bottom: auto;
   top: calc(100% + 6px);
 }
 
-.rea .rea-sr-only {
+.atlasweave .atlasweave-sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1211,23 +1213,23 @@
   white-space: nowrap;
 }
 
-.rea .rea-live-foreign {
+.atlasweave .atlasweave-live-foreign {
   overflow: visible;
 }
-.rea .rea-live-host {
+.atlasweave .atlasweave-live-host {
   width: 100%;
   height: 100%;
   display: flex;
   align-items: center;
   pointer-events: none;
 }
-.rea .rea-live-frame-title {
+.atlasweave .atlasweave-live-frame-title {
   align-items: flex-start;
 }
-.rea .rea-live-frame-title .rea-live-surface {
+.atlasweave .atlasweave-live-frame-title .atlasweave-live-surface {
   font-weight: 600;
 }
-.rea .rea-live-surface {
+.atlasweave .atlasweave-live-surface {
   width: 100%;
   max-height: 100%;
   overflow: auto;
@@ -1246,48 +1248,48 @@
   line-height: 23px;
   font-family: system-ui, sans-serif;
 }
-.rea .rea-live-surface > div {
+.atlasweave .atlasweave-live-surface > div {
   min-height: 1lh;
   margin: 0;
   padding: 0;
 }
-.rea .rea-live-surface mark {
+.atlasweave .atlasweave-live-surface mark {
   background: var(--text-highlight-bg);
   color: inherit;
 }
-.rea .rea-live-surface a {
+.atlasweave .atlasweave-live-surface a {
   text-decoration: underline;
   color: inherit;
   cursor: text;
 }
-.rea .rea-live-surface code {
+.atlasweave .atlasweave-live-surface code {
   background: transparent;
   color: inherit;
   padding: 0;
 }
-.rea .rea-inplace-tools {
+.atlasweave .atlasweave-inplace-tools {
   pointer-events: none;
 }
-.rea .rea-inplace-tools .rea-text-tools,
-.rea .rea-inplace-tools .rea-text-footer {
+.atlasweave .atlasweave-inplace-tools .atlasweave-text-tools,
+.atlasweave .atlasweave-inplace-tools .atlasweave-text-footer {
   pointer-events: auto;
 }
-.rea .rea-editing .rea-text-marks {
+.atlasweave .atlasweave-editing .atlasweave-text-marks {
   visibility: hidden;
 }
-.rea .rea-editor-expanded ~ .rea-live-foreign {
+.atlasweave .atlasweave-editor-expanded ~ .atlasweave-live-foreign {
   overflow: visible;
 }
-.rea-guides line.rea-connector-guide {
+.atlasweave-guides line.atlasweave-connector-guide {
   stroke: var(--connector-guide);
   stroke-dasharray: 3 3;
 }
-.rea-guides .rea-connector-snap {
+.atlasweave-guides .atlasweave-connector-snap {
   fill: var(--surface);
   stroke: var(--connector-guide);
   stroke-width: 2;
 }
-.rea .rea-live-link-panel {
+.atlasweave .atlasweave-live-link-panel {
   position: absolute;
   left: 0;
   bottom: calc(100% + 52px);
@@ -1297,25 +1299,25 @@
   pointer-events: auto;
   min-width: 260px;
 }
-.rea .rea-live-link-panel input {
+.atlasweave .atlasweave-live-link-panel input {
   width: 230px;
   height: 30px;
   font-size: 12px;
 }
-.rea .rea-live-link-panel input[aria-invalid="true"] {
+.atlasweave .atlasweave-live-link-panel input[aria-invalid="true"] {
   border-color: var(--error-border);
 }
-.rea .rea-live-link-panel button {
+.atlasweave .atlasweave-live-link-panel button {
   width: 30px;
   height: 30px;
   padding: 0;
 }
 
-.rea .rea-math-label {
+.atlasweave .atlasweave-math-label {
   font-size: 16px;
   overflow: hidden;
 }
-.rea .rea-math-content {
+.atlasweave .atlasweave-math-content {
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -1325,18 +1327,18 @@
   color: inherit;
   font: inherit;
 }
-.rea .rea-math-content.rea-math-frame {
+.atlasweave .atlasweave-math-content.atlasweave-math-frame {
   justify-content: flex-start;
 }
-.rea .rea-editing > .rea-math-label {
+.atlasweave .atlasweave-editing > .atlasweave-math-label {
   visibility: hidden;
 }
-.rea .rea-math-content mjx-container[display="true"] {
+.atlasweave .atlasweave-math-content mjx-container[display="true"] {
   width: 100%;
   margin: 0.25em 0;
 }
 
-.rea .rea-inline-link-picker {
+.atlasweave .atlasweave-inline-link-picker {
   position: absolute;
   top: calc(50% + 20px);
   left: 50%;
@@ -1345,17 +1347,17 @@
   pointer-events: auto;
   padding: 6px;
 }
-.rea .rea-link-actions {
+.atlasweave .atlasweave-link-actions {
   display: flex;
   gap: 4px;
   margin-bottom: 6px;
 }
-.rea .rea-link-results {
+.atlasweave .atlasweave-link-results {
   position: relative;
   max-height: 230px;
   overflow: auto;
 }
-.rea .rea-link-results button {
+.atlasweave .atlasweave-link-results button {
   width: 100%;
   height: auto;
   display: block;
@@ -1363,18 +1365,18 @@
   white-space: normal;
   border: 0;
 }
-.rea .rea-link-results button[aria-selected="true"] {
+.atlasweave .atlasweave-link-results button[aria-selected="true"] {
   background: var(--active);
 }
-.rea .rea-link-results small {
+.atlasweave .atlasweave-link-results small {
   display: block;
   color: var(--muted);
 }
-.rea .rea-link-indicator {
+.atlasweave .atlasweave-link-indicator {
   pointer-events: none;
   filter: none;
 }
-.rea .rea-diagram .node .rea-link-indicator path {
+.atlasweave .atlasweave-diagram .node .atlasweave-link-indicator path {
   fill: none !important;
   stroke: var(--shape-ink, var(--ink)) !important;
   filter: none !important;
@@ -1382,23 +1384,23 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.rea .rea-live-surface [data-raw-link] {
+.atlasweave .atlasweave-live-surface [data-raw-link] {
   overflow-wrap: anywhere;
 }
 
-.rea .rea-text-node .rea-shape-body,
-.rea .rea-line-node .rea-shape-body {
+.atlasweave .atlasweave-text-node .atlasweave-shape-body,
+.atlasweave .atlasweave-line-node .atlasweave-shape-body {
   fill: transparent !important;
   stroke: transparent !important;
 }
-.rea .rea-text-node {
+.atlasweave .atlasweave-text-node {
   --shape-ink: var(--ink) !important;
 }
-.rea .rea-standalone-line {
+.atlasweave .atlasweave-standalone-line {
   stroke-width: 2;
   stroke-linecap: round;
 }
-.rea .rea-shape-menu {
+.atlasweave .atlasweave-shape-menu {
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
@@ -1406,54 +1408,54 @@
   display: flex;
   gap: 4px;
 }
-.rea .rea-shape-menu[hidden] {
+.atlasweave .atlasweave-shape-menu[hidden] {
   display: none;
 }
 
-.rea .rea-text-node > .rea-shape-body {
+.atlasweave .atlasweave-text-node > .atlasweave-shape-body {
   filter: none !important;
   pointer-events: none;
 }
-.rea .rea-text-node > .rea-node-text {
+.atlasweave .atlasweave-text-node > .atlasweave-node-text {
   pointer-events: bounding-box;
 }
-.rea .rea-card-content {
+.atlasweave .atlasweave-card-content {
   height: 100%;
   overflow: auto;
   color: var(--shape-ink, var(--ink));
   user-select: none;
 }
-.rea .rea-card-content table,
-.rea .rea-card-editor table {
+.atlasweave .atlasweave-card-content table,
+.atlasweave .atlasweave-card-editor table {
   width: 100%;
   border-collapse: collapse;
 }
-.rea .rea-card-content :is(td, th) {
+.atlasweave .atlasweave-card-content :is(td, th) {
   border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
   padding: 6px 10px;
   text-align: left;
   white-space: pre-wrap;
 }
-.rea .rea-card-content th {
+.atlasweave .atlasweave-card-content th {
   background: color-mix(in srgb, currentColor 9%, transparent);
 }
-.rea .rea-card-content pre {
+.atlasweave .atlasweave-card-content pre {
   margin: 0;
   background: transparent;
   color: inherit;
   font: 14px/1.5 var(--font-monospace, monospace);
 }
-.rea .rea-card-is-editing > .rea-content-card {
+.atlasweave .atlasweave-card-is-editing > .atlasweave-content-card {
   visibility: hidden;
 }
-.rea .rea-card-editor {
+.atlasweave .atlasweave-card-editor {
   position: absolute;
   z-index: 30;
   display: grid;
   gap: 6px;
   color: var(--ink);
 }
-.rea .rea-card-editor > header {
+.atlasweave .atlasweave-card-editor > header {
   justify-self: center;
   display: flex;
   align-items: center;
@@ -1465,11 +1467,11 @@
   background: var(--surface);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--shadow) 14%, transparent);
 }
-.rea .rea-card-editor > header strong {
+.atlasweave .atlasweave-card-editor > header strong {
   margin-inline: 6px;
   font-size: 12px;
 }
-.rea .rea-card-editor button {
+.atlasweave .atlasweave-card-editor button {
   min-width: 24px;
   min-height: 24px;
   padding: 1px 5px;
@@ -1479,33 +1481,33 @@
   background: var(--surface);
   color: var(--purple);
 }
-.rea .rea-card-editor button:hover,
-.rea .rea-card-editor > header button[type="submit"] {
+.atlasweave .atlasweave-card-editor button:hover,
+.atlasweave .atlasweave-card-editor > header button[type="submit"] {
   background: var(--active);
 }
-.rea .rea-table-edit-grid {
+.atlasweave .atlasweave-table-edit-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 24px;
   gap: 5px;
 }
-.rea .rea-table-edit-viewport {
+.atlasweave .atlasweave-table-edit-viewport {
   max-height: min(52vh, 440px);
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--surface);
 }
-.rea .rea-table-add-row {
+.atlasweave .atlasweave-table-add-row {
   grid-column: 1;
 }
-.rea .rea-table-editor :is(th, td) {
+.atlasweave .atlasweave-table-editor :is(th, td) {
   padding: 0;
   border: 1px solid var(--line);
 }
-.rea .rea-table-editor th {
+.atlasweave .atlasweave-table-editor th {
   background: var(--hover);
 }
-.rea .rea-table-editor textarea {
+.atlasweave .atlasweave-table-editor textarea {
   display: block;
   width: 100%;
   min-width: 78px;
@@ -1519,26 +1521,26 @@
   color: inherit;
   font: inherit;
 }
-.rea .rea-table-editor th textarea {
+.atlasweave .atlasweave-table-editor th textarea {
   font-weight: 600;
 }
-.rea .rea-table-editor textarea:focus {
+.atlasweave .atlasweave-table-editor textarea:focus {
   outline: 2px solid var(--purple);
   outline-offset: -2px;
   background: var(--active);
 }
-.rea .rea-code-language {
+.atlasweave .atlasweave-code-language {
   width: 95px;
   height: 24px;
   font-size: 11px;
 }
-.rea .rea-source-card-editor .rea-card-edit-body {
+.atlasweave .atlasweave-source-card-editor .atlasweave-card-edit-body {
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
 }
-.rea .rea-source-card-editor textarea {
+.atlasweave .atlasweave-source-card-editor textarea {
   display: block;
   width: 100%;
   min-height: min(126px, 30vh);
@@ -1551,7 +1553,7 @@
   font: 13px/1.55 var(--font-monospace, monospace);
   tab-size: 2;
 }
-.rea .rea-card-equation-preview {
+.atlasweave .atlasweave-card-equation-preview {
   display: grid;
   place-items: center;
   min-height: 56px;
@@ -1559,23 +1561,23 @@
   overflow: auto;
   padding: 6px 12px;
 }
-.rea .rea-card-content mjx-container {
+.atlasweave .atlasweave-card-content mjx-container {
   margin: 0.5em 0;
 }
 
-.rea .rea-card-content .rea-cell-center {
+.atlasweave .atlasweave-card-content .atlasweave-cell-center {
   text-align: center;
 }
-.rea .rea-card-content .rea-cell-right {
+.atlasweave .atlasweave-card-content .atlasweave-cell-right {
   text-align: right;
 }
-.rea .rea-card-content a[data-text-link] {
+.atlasweave .atlasweave-card-content a[data-text-link] {
   color: inherit;
   text-decoration: underline;
   cursor: pointer;
 }
 
-.rea .rea-card-content {
+.atlasweave .atlasweave-card-content {
   width: max-content;
   min-width: min(80px, 100%);
   max-width: 100%;
@@ -1584,39 +1586,39 @@
   max-height: 100%;
   color: var(--ink);
 }
-.rea .rea-card-table :is(th, td) {
+.atlasweave .atlasweave-card-table :is(th, td) {
   min-width: 92px;
   max-width: 340px;
   overflow-wrap: anywhere;
   background-color: var(--surface);
 }
-.rea .rea-card-table th {
+.atlasweave .atlasweave-card-table th {
   background-color: var(--hover);
 }
-.rea .rea-card-code {
+.atlasweave .atlasweave-card-code {
   padding: 12px 15px;
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--surface);
 }
-.rea .rea-card-latex {
+.atlasweave .atlasweave-card-latex {
   display: grid;
   place-items: center;
   padding: 6px 10px;
 }
 
-.rea .rea-table-editor :is(th, td) {
+.atlasweave .atlasweave-table-editor :is(th, td) {
   position: relative;
   min-width: 88px;
   overflow-wrap: anywhere;
 }
-.rea .rea-table-editor .rea-cell-preview {
+.atlasweave .atlasweave-table-editor .atlasweave-cell-preview {
   display: block;
   min-height: 34px;
   padding: 7px 9px;
   white-space: pre-wrap;
 }
-.rea .rea-table-editor textarea {
+.atlasweave .atlasweave-table-editor textarea {
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -1624,44 +1626,46 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.rea .rea-table-editor textarea:focus {
+.atlasweave .atlasweave-table-editor textarea:focus {
   position: relative;
   opacity: 1;
   background: transparent;
   outline-width: 1px;
 }
-.rea .rea-table-editor :focus-within > .rea-cell-preview {
+.atlasweave .atlasweave-table-editor :focus-within > .atlasweave-cell-preview {
   display: none;
 }
-.rea .rea-table-editor .rea-cell-center {
+.atlasweave .atlasweave-table-editor .atlasweave-cell-center {
   text-align: center;
 }
-.rea .rea-table-editor .rea-cell-right {
+.atlasweave .atlasweave-table-editor .atlasweave-cell-right {
   text-align: right;
 }
 
-.rea .rea-table-editor table {
+.atlasweave .atlasweave-table-editor table {
   table-layout: fixed;
 }
-.rea .rea-table-editor :is(th, td) {
+.atlasweave .atlasweave-table-editor :is(th, td) {
   vertical-align: top;
 }
-.rea .rea-table-editor textarea:focus {
+.atlasweave .atlasweave-table-editor textarea:focus {
   box-shadow: none;
 }
-.rea .rea-table-editor :is(.rea-table-add-row, .rea-table-add-column) {
+.atlasweave
+  .atlasweave-table-editor
+  :is(.atlasweave-table-add-row, .atlasweave-table-add-column) {
   min-height: 24px;
   background: var(--surface);
   border: 1px solid var(--line);
 }
-.rea:has(.rea-table-editor) .rea-handles {
+.atlasweave:has(.atlasweave-card-editor) .atlasweave-handles {
   visibility: hidden;
 }
 
-.rea .rea-table-editor .rea-card-edit-body {
+.atlasweave .atlasweave-table-editor .atlasweave-card-edit-body {
   position: relative;
 }
-.rea .rea-table-actions {
+.atlasweave .atlasweave-table-actions {
   position: absolute;
   z-index: 2;
   z-index: 1;
@@ -1671,22 +1675,22 @@
   background: var(--surface);
   font-size: 11px;
 }
-.rea .rea-table-actions button {
+.atlasweave .atlasweave-table-actions button {
   display: block;
   width: 100%;
   text-align: left;
   color: var(--ink);
 }
 
-.rea .rea-table-edit-grid {
+.atlasweave .atlasweave-table-edit-grid {
   position: relative;
 }
-.rea .rea-table-handle-rails {
+.atlasweave .atlasweave-table-handle-rails {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.rea .rea-table-handle-rails button {
+.atlasweave .atlasweave-table-handle-rails button {
   position: absolute;
   min-width: 18px;
   min-height: 18px;
@@ -1698,43 +1702,43 @@
   pointer-events: auto;
   touch-action: none;
 }
-.rea .rea-table-handle-rails button:active {
+.atlasweave .atlasweave-table-handle-rails button:active {
   cursor: grabbing;
 }
-.rea .rea-table-drag-column {
+.atlasweave .atlasweave-table-drag-column {
   bottom: calc(100% + 3px);
   transform: translateX(-50%);
 }
-.rea .rea-table-drag-row {
+.atlasweave .atlasweave-table-drag-row {
   right: calc(100% + 3px);
   transform: translateY(-50%);
 }
-.rea .rea-table-editor .rea-table-drop-before {
+.atlasweave .atlasweave-table-editor .atlasweave-table-drop-before {
   box-shadow: inset 0 2px var(--purple);
 }
-.rea .rea-table-editor .rea-table-drop-after {
+.atlasweave .atlasweave-table-editor .atlasweave-table-drop-after {
   box-shadow: inset 0 -2px var(--purple);
 }
-.rea .rea-table-editor :is(td, th).rea-table-drop-before {
+.atlasweave .atlasweave-table-editor :is(td, th).atlasweave-table-drop-before {
   box-shadow: inset 2px 0 var(--purple);
 }
-.rea .rea-table-editor :is(td, th).rea-table-drop-after {
+.atlasweave .atlasweave-table-editor :is(td, th).atlasweave-table-drop-after {
   box-shadow: inset -2px 0 var(--purple);
 }
 
 /* Canvas annotations share typography tools, not card padding or surfaces. */
-.rea .rea-live-annotation {
+.atlasweave .atlasweave-live-annotation {
   align-items: flex-start;
 }
-.rea .rea-live-annotation .rea-live-surface {
+.atlasweave .atlasweave-live-annotation .atlasweave-live-surface {
   overflow: visible;
 }
-.rea .rea-text-node .rea-shape-body {
+.atlasweave .atlasweave-text-node .atlasweave-shape-body {
   display: none;
   fill: none !important;
   stroke: none !important;
 }
-.rea .rea-text-node .rea-link-indicator {
+.atlasweave .atlasweave-text-node .atlasweave-link-indicator {
   display: none;
 }
 
@@ -1752,7 +1756,7 @@
 }
 
 /* Pele previews share the board theme; editable nodes retain AtlasWeave geometry. */
-.rea .pele {
+.atlasweave .pele {
   --pele-bg: var(--paper);
   --pele-fg: var(--ink);
   --pele-fg-on-light: var(--on-light-shape);
@@ -1764,4 +1768,112 @@
   --pele-border: var(--line);
   --pele-accent: var(--purple);
   --pele-font: system-ui, sans-serif;
+}
+
+.atlasweave .atlasweave-managed {
+  max-height: 85%;
+  overflow: auto;
+  transform: translateY(-50%);
+  width: 210px;
+  padding: 10px;
+}
+.atlasweave
+  .atlasweave-managed
+  :is(
+    .atlasweave-background-controls,
+    .atlasweave-theme-controls,
+    .atlasweave-text-preferences
+  ) {
+  display: none;
+}
+.atlasweave .atlasweave-managed .atlasweave-menu-actions {
+  display: grid;
+  gap: 1px;
+}
+.atlasweave .atlasweave-managed .atlasweave-menu-actions button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 5px 9px;
+  background: transparent;
+  font-size: 13px;
+}
+.atlasweave .atlasweave-managed .atlasweave-menu-actions button:hover {
+  background: var(--hover);
+}
+.atlasweave .atlasweave-text-alignment {
+  position: absolute;
+  pointer-events: auto;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 2px 10px #0002;
+  z-index: 3;
+}
+.atlasweave .atlasweave-text-alignment button {
+  padding: 4px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.atlasweave
+  .atlasweave-text-alignment
+  button:is(:hover, [aria-pressed="true"]) {
+  background: var(--hover);
+  color: var(--purple);
+}
+.atlasweave .atlasweave-text-tools button[aria-label="Highlight"] {
+  border-bottom: 3px solid #eab308;
+}
+.atlasweave .atlasweave-card-table td,
+.atlasweave .atlasweave-table-editor td {
+  background: color-mix(in srgb, var(--table-accent) 10%, var(--surface));
+}
+.atlasweave .atlasweave-card-table th,
+.atlasweave .atlasweave-table-editor th {
+  background: color-mix(in srgb, var(--table-accent) 36%, var(--surface));
+}
+.atlasweave .atlasweave-table-actions {
+  z-index: 5;
+  padding: 4px;
+  box-shadow: 0 3px 12px #0002;
+  border-radius: 8px;
+}
+.atlasweave .atlasweave-table-actions button.atlasweave-delete-axis {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--error);
+  font-size: 12px;
+  padding: 4px 10px;
+  min-height: 26px;
+  line-height: 1.3;
+  height: auto;
+  white-space: nowrap;
+}
+.atlasweave .atlasweave-edit-code textarea,
+.atlasweave .atlasweave-card-code pre {
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  font: 14px/1.5 var(--font-monospace, monospace);
+  color: var(--ink);
+  background: var(--surface);
+  box-sizing: border-box;
+  resize: none;
+}
+.atlasweave .atlasweave-card-code pre {
+  padding: 0;
+  max-width: 760px;
+}
+.atlasweave .atlasweave-language-label {
+  font: 600 11px system-ui;
+  color: var(--muted);
+  margin-bottom: 6px;
 }

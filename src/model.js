@@ -97,7 +97,7 @@ export function expandSimpleFlowchart(source) {
     let node = read(line);
     if (!node) return source;
     while (node.rest) {
-      const arrow = /^(<-->|-->)\s*(?:\|([^|]*)\|\s*)?/.exec(node.rest);
+      const arrow = /^(<-->|-\.->|-->)\s*(?:\|([^|]*)\|\s*)?/.exec(node.rest);
       if (!arrow) return source;
       const next = read(node.rest.slice(arrow[0].length));
       if (!next) return source;
@@ -154,8 +154,15 @@ function flattenSubgraphs(source) {
     }
     if (current) {
       if (/^direction\s+(?:TB|TD|BT|LR|RL)$/.test(text)) continue;
-      const id = /^(\w+)(?:\s*[[({]|$)/.exec(text)?.[1];
-      if (id && !current.members.includes(id)) current.members.push(id);
+      // Collect endpoints of inline chains, ignoring arrows inside labels.
+      if (/^(?:%%|style |linkStyle )/.test(text)) continue;
+      for (const part of text
+        .replace(/"[^"]*"/g, '""')
+        .replace(/\|[^|]*\|/g, "")
+        .split(/<-->|-\.->|-->/)) {
+        const id = /^(\w+)(?:\s*[[({]|$)/.exec(part.trim())?.[1];
+        if (id && !current.members.includes(id)) current.members.push(id);
+      }
     }
     flat.push(line);
   }
@@ -210,6 +217,11 @@ export function parse(source) {
         )
           return null;
         for (const p of Object.values(saved.nodes)) {
+          if (
+            p.verticalAlign !== undefined &&
+            !["top", "middle", "bottom"].includes(p.verticalAlign)
+          )
+            return null;
           if (p.textWrap !== undefined && typeof p.textWrap !== "boolean")
             return null;
           if (!p || typeof p !== "object") return null;
@@ -384,12 +396,13 @@ export function parse(source) {
         stroke: "#cbd5e1",
       });
     } else if (
-      (m = line.match(/^(\w+)\s+(<-->|-->)\s*(?:\|([^|]*)\|\s*)?(\w+)$/))
+      (m = line.match(/^(\w+)\s+(<-->|-\.->|-->)\s*(?:\|([^|]*)\|\s*)?(\w+)$/))
     )
       model.edges.push({
         from: m[1],
         to: m[4],
-        label: decode(m[3] || ""),
+        label: decode((m[3] || "").replace(/^"([^"]*)"$/, "$1")),
+        ...(m[2] === "-.->" ? { dotted: true } : {}),
         ...(m[2] === "<-->" ? { bidirectional: true } : {}),
       });
     else if (
@@ -433,7 +446,13 @@ export function parse(source) {
         if (p.link !== undefined) node.link = p.link;
         if (p.outlineStyle) node.outlineStyle = p.outlineStyle;
         if (p.textSize !== undefined) node.textSize = p.textSize;
+        if (
+          p.verticalAlign !== undefined &&
+          !["top", "middle", "bottom"].includes(p.verticalAlign)
+        )
+          return null;
         if (p.textWrap !== undefined) node.textWrap = p.textWrap;
+        if (p.verticalAlign) node.verticalAlign = p.verticalAlign;
         if (p.textAlign !== undefined) node.textAlign = p.textAlign;
         if (p.textAlignments !== undefined)
           node.textAlignments = p.textAlignments;
@@ -489,6 +508,7 @@ export function serialize(model) {
           n.card ||
           n.outlineStyle ||
           n.textSize ||
+          n.verticalAlign ||
           n.textAlign ||
           n.textAlignments ||
           ["frame", "text", "line"].includes(n.shape),
@@ -503,6 +523,7 @@ export function serialize(model) {
           ...(n.outlineStyle ? { outlineStyle: n.outlineStyle } : {}),
           ...(n.textSize ? { textSize: n.textSize } : {}),
           ...(n.shape === "text" ? { textWrap: !!n.textWrap } : {}),
+          ...(n.verticalAlign ? { verticalAlign: n.verticalAlign } : {}),
           ...(n.textAlign ? { textAlign: n.textAlign } : {}),
           ...(n.textAlignments?.length
             ? { textAlignments: n.textAlignments }
@@ -559,6 +580,7 @@ export function serialize(model) {
       n.card ||
       n.outlineStyle ||
       n.textSize ||
+      n.verticalAlign ||
       n.textAlign ||
       n.textAlignments?.length,
   )
@@ -584,7 +606,7 @@ export function serialize(model) {
     ),
     ...model.edges.map(
       (e) =>
-        `  ${e.from} ${e.bidirectional ? "<-->" : "-->"}${e.label ? `|${encode(e.label)}|` : ""} ${e.to}`,
+        `  ${e.from} ${e.bidirectional ? "<-->" : e.dotted ? "-.->" : "-->"}${e.label ? `|${encode(e.label)}|` : ""} ${e.to}`,
     ),
     ...model.nodes.map(
       (n) => `  style ${n.id} fill:${n.fill},stroke:${n.stroke}`,

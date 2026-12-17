@@ -34,7 +34,7 @@ try {
   await page.goto(
     new URL(
       "/session.html",
-      process.env.REA_BOARD_TEST_URL || "http://127.0.0.1:5213",
+      process.env.ATLASWEAVE_TEST_URL || "http://127.0.0.1:5213",
     ).href,
   );
   await page.evaluate(async (source) => {
@@ -45,11 +45,11 @@ try {
     window.mountAnnotation = mount;
     window.annotationBoard = mount(host, { source, save: async () => {} });
   }, source);
-  const node = page.locator(".rea-text-node");
+  const node = page.locator(".atlasweave-text-node");
   await node.waitFor();
   assert.equal(
     await node
-      .locator(".rea-shape-body")
+      .locator(".atlasweave-shape-body")
       .evaluate((el) => getComputedStyle(el).display),
     "none",
   );
@@ -64,9 +64,9 @@ try {
   assert.ok(Math.abs(grown.x - initial.x) < 3, "typing preserves left edge");
   assert.ok(grown.height < 40, "natural text does not wrap");
   await page.getByRole("button", { name: "Save text", exact: true }).click();
-  await page.locator(".rea-live-foreign").waitFor({ state: "detached" });
+  await page.locator(".atlasweave-live-foreign").waitFor({ state: "detached" });
   await node.click();
-  assert.equal(await page.locator(".rea-handles").isVisible(), false);
+  assert.equal(await page.locator(".atlasweave-handles").isVisible(), false);
   assert.equal(
     await page
       .getByRole("button", { name: "Shape color", exact: true })

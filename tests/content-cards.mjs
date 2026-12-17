@@ -8,10 +8,10 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 900 },
   });
-  await page.goto(process.env.REA_BOARD_TEST_URL);
+  await page.goto(process.env.ATLASWEAVE_TEST_URL);
   page.setDefaultTimeout(7000);
-  await page.locator(".rea-diagram .node").first().waitFor();
-  const canvas = page.locator(".rea-canvas");
+  await page.locator(".atlasweave-diagram .node").first().waitFor();
+  const canvas = page.locator(".atlasweave-canvas");
   const paste = (text) =>
     canvas.evaluate((element, value) => {
       const data = new DataTransfer();
@@ -26,16 +26,31 @@ try {
         () => JSON.parse(localStorage.getItem("atlasweave-board-v1")).source,
       ),
     );
+  await paste(
+    '\x60\x60\x60mermaid\nflowchart TD\nA[Start] --> B{Why}\nsubgraph F[Group]\nB --> C[Result]\nC -.->|"Retry"| B\nend\nD[Source] -.-> F\n\x60\x60\x60',
+  );
+  await page
+    .locator(".atlasweave-node-text")
+    .getByText("Result", { exact: true })
+    .first()
+    .waitFor();
+  assert.equal((await saved()).edges.filter((e) => e.dotted).length, 2);
+  assert.equal((await saved()).nodes.filter((n) => n.card).length, 0);
+  await canvas.press("ControlOrMeta+z");
+  await page
+    .getByText("Result", { exact: true })
+    .first()
+    .waitFor({ state: "hidden" });
   await paste("| Phase | Meaning |\n| --- | --- |\n| One | First |");
   await page
     .getByRole("button", { name: "Edit Table (2 × 2)", exact: true })
     .dblclick();
   await page.getByRole("textbox", { name: "Row 2, column 2" }).fill("Updated");
   await canvas.dblclick({ position: { x: 1150, y: 130 } });
-  await page.locator(".rea-content-card").getByText("Updated").waitFor();
+  await page.locator(".atlasweave-content-card").getByText("Updated").waitFor();
   await paste("A\tB\n3\t4");
   await page
-    .locator(".rea-content-card")
+    .locator(".atlasweave-content-card")
     .getByText("4", { exact: true })
     .waitFor();
   await paste('```js\n  const x = "<svg>";\n\n```');
@@ -43,11 +58,21 @@ try {
   await page
     .getByRole("button", { name: "Edit Code (js)", exact: true })
     .dblclick();
+  const code = page.getByRole("textbox", { name: "Code (js) source" });
+  await code.fill("one\ntwo");
+  await code.selectText();
+  await code.press("Tab");
+  assert.equal(await code.inputValue(), "  one\n  two");
+  await code.press("Shift+Tab");
+  assert.equal(await code.inputValue(), "one\ntwo");
   await page
     .getByRole("textbox", { name: "Code (js) source" })
     .fill("  const x = 4;\n");
   await canvas.dblclick({ position: { x: 1150, y: 130 } });
-  await page.locator(".rea-content-card").getByText("const x = 4;").waitFor();
+  await page
+    .locator(".atlasweave-content-card")
+    .getByText("const x = 4;")
+    .waitFor();
   await paste("|tex\n\\frac{1}{2}\n|");
   await page.getByRole("button", { name: "Edit LaTeX", exact: true }).waitFor();
   await page
@@ -57,7 +82,7 @@ try {
   await canvas.dblclick({ position: { x: 1150, y: 130 } });
   assert.equal(await page.getByRole("dialog").count(), 0);
   await page
-    .locator(".rea-card-latex")
+    .locator(".atlasweave-card-latex")
     .getByText("x^2", { exact: true })
     .waitFor();
   assert.deepEqual(
@@ -65,10 +90,12 @@ try {
     ["table", "table", "code", "latex"],
   );
   const surfaces = await page
-    .locator(".rea-content-card")
+    .locator(".atlasweave-content-card")
     .evaluateAll((cards) =>
       cards.map((card) => ({
-        hasShapeBody: !!card.parentElement.querySelector(".rea-shape-body"),
+        hasShapeBody: !!card.parentElement.querySelector(
+          ".atlasweave-shape-body",
+        ),
         height: Number(card.getAttribute("height")),
         contentHeight: card.firstElementChild.offsetHeight,
       })),
@@ -79,7 +106,7 @@ try {
     assert.ok(surface.height - surface.contentHeight <= 2);
   }
   await page.reload();
-  await page.locator(".rea-content-card").getByText("Updated").waitFor();
+  await page.locator(".atlasweave-content-card").getByText("Updated").waitFor();
   assert.equal(
     (await saved()).nodes.find((n) => n.card?.type === "code").card.source,
     "  const x = 4;\n",
@@ -87,7 +114,7 @@ try {
   await page
     .getByRole("button", { name: "Pan (H or Space)", exact: true })
     .click();
-  const transform = page.locator(".rea-transform");
+  const transform = page.locator(".atlasweave-transform");
   const original = await transform.evaluate((el) => el.style.transform);
   const card = await page
     .getByRole("button", { name: "Edit Table (2 × 2)", exact: true })
@@ -159,7 +186,7 @@ try {
     .getByRole("textbox", { name: "Row 2, column 1" })
     .press("ControlOrMeta+Enter");
   await page
-    .locator(".rea-content-card")
+    .locator(".atlasweave-content-card")
     .getByText("New row", { exact: true })
     .waitFor();
 
@@ -179,7 +206,7 @@ try {
     );
   });
   const table = page
-    .locator(".rea-content-card table")
+    .locator(".atlasweave-content-card table")
     .filter({ hasText: "User Auth" });
   await table.locator("strong").filter({ hasText: "User Auth" }).waitFor();
   assert.equal(await table.locator("th").count(), 4);

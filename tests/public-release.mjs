@@ -47,7 +47,7 @@ async function drag(el, dx, dy) {
   await page.waitForTimeout(150);
 }
 try {
-  await page.goto(process.env.REA_BOARD_TEST_URL || "http://127.0.0.1:5178");
+  await page.goto(process.env.ATLASWEAVE_TEST_URL || "http://127.0.0.1:5178");
   await page.locator(".node").first().waitFor();
   await apply(
     'flowchart LR\n a["First"]\n b["Second"]\n a -->|Cause| b\n %% board-layout: {"version":2,"nodes":{"a":{"x":200,"y":200,"width":160,"height":80},"b":{"x":600,"y":400,"width":160,"height":80}}}',
@@ -67,7 +67,7 @@ try {
   assert.ok(after.width > old.width + 40);
   assert.ok(Math.abs(after.height - old.height) < 1);
   assert.ok(Math.abs(after.x - old.x) < 1);
-  await page.locator(".rea-canvas").focus();
+  await page.locator(".atlasweave-canvas").focus();
   await page.keyboard.press("ControlOrMeta+a");
   await page
     .getByRole("combobox", { name: "Arrange selection", exact: true })
@@ -118,7 +118,7 @@ try {
   await apply(
     'flowchart LR\n subgraph grp["Mechanism"]\n a["Step one"]\n b["Step two"]\n a --> b\n end',
   );
-  assert.equal(await page.locator(".rea-frame-node").count(), 1);
+  assert.equal(await page.locator(".atlasweave-frame-node").count(), 1);
   assert.equal(
     (await model()).nodes.find((n) => n.shape === "frame").members.length,
     2,

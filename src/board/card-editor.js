@@ -1,8 +1,11 @@
+import { icon } from "../icons.js";
+import { setMarkup } from "../markup.js";
 import {
   appendTableField,
   cardContent,
   cardNode,
   cardTitle,
+  clipboardCard,
   validCard,
 } from "../content-card.js";
 
@@ -26,7 +29,7 @@ export function createCardEditor({
     const draft = structuredClone(node.card);
     const original = JSON.stringify(draft);
     const panel = doc.createElement("form");
-    panel.className = "rea-card-editor";
+    panel.className = "atlasweave-card-editor";
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-label", "Edit " + cardTitle(draft));
     const toolbar = doc.createElement("header");
@@ -44,7 +47,7 @@ export function createCardEditor({
     };
     let content = cardContent(doc, draft, renderMath, true);
     const body = doc.createElement("div");
-    body.className = "rea-card-edit-body";
+    body.className = "atlasweave-card-edit-body";
     if (draft.type !== "table") panel.append(toolbar);
     panel.append(body);
     let previewFrame;
@@ -52,11 +55,15 @@ export function createCardEditor({
     let columnWidths;
     let refreshTableHandles;
     if (draft.type === "table") {
-      panel.classList.add("rea-table-editor");
+      panel.classList.add("atlasweave-table-editor");
+      panel.style.setProperty(
+        "--table-accent",
+        node.fill === "#ffffff" ? "var(--hover)" : node.stroke,
+      );
       const grid = doc.createElement("div");
-      grid.className = "rea-table-edit-grid";
+      grid.className = "atlasweave-table-edit-grid";
       const viewport = doc.createElement("div");
-      viewport.className = "rea-table-edit-viewport";
+      viewport.className = "atlasweave-table-edit-viewport";
       const renderedRow = node.cardEl.querySelector("tr");
       columnWidths = Array.from(renderedRow.cells, (cell) => cell.offsetWidth);
       tableColumns = doc.createElement("colgroup");
@@ -105,12 +112,12 @@ export function createCardEditor({
       };
       const column = button("Add column", "+", () => add(true));
       const row = button("Add row", "+", () => add(false));
-      column.className = "rea-table-add-column";
-      row.className = "rea-table-add-row";
+      column.className = "atlasweave-table-add-column";
+      row.className = "atlasweave-table-add-row";
       grid.append(viewport, column, row);
       body.append(grid);
       const menu = doc.createElement("div");
-      menu.className = "rea-table-actions";
+      menu.className = "atlasweave-table-actions";
       menu.hidden = true;
       body.append(menu);
       let selectedRow = 0,
@@ -171,7 +178,7 @@ export function createCardEditor({
         selectedColumn = cell.cellIndex;
       });
       const rails = doc.createElement("div");
-      rails.className = "rea-table-handle-rails";
+      rails.className = "atlasweave-table-handle-rails";
       grid.append(rails);
       let reorder;
       const items = (axis) =>
@@ -197,7 +204,7 @@ export function createCardEditor({
               axis === "row" ? "≡" : "⋮",
               () => {},
             );
-            handle.className = "rea-table-drag-" + axis;
+            handle.className = "atlasweave-table-drag-" + axis;
             handle.style.setProperty(
               axis === "row" ? "top" : "left",
               `${at}px`,
@@ -209,6 +216,9 @@ export function createCardEditor({
               else selectedColumn = index;
               const label = "Delete " + axis;
               const remove = button(label, label, () => editStructure(axis, 0));
+              setMarkup(remove, icon("trash"));
+              remove.append(doc.createTextNode(label));
+              remove.className = "atlasweave-delete-axis";
               remove.disabled = !allowed(axis, 0);
               menu.replaceChildren(remove);
               menu.hidden = false;
@@ -238,14 +248,14 @@ export function createCardEditor({
               );
               for (const entry of candidates)
                 entry.classList.remove(
-                  "rea-table-drop-before",
-                  "rea-table-drop-after",
+                  "atlasweave-table-drop-before",
+                  "atlasweave-table-drop-after",
                 );
               if (reorder.target !== index)
                 candidates[reorder.target].classList.add(
                   reorder.target < index
-                    ? "rea-table-drop-before"
-                    : "rea-table-drop-after",
+                    ? "atlasweave-table-drop-before"
+                    : "atlasweave-table-drop-after",
                 );
             };
             const finish = (event) => {
@@ -256,8 +266,8 @@ export function createCardEditor({
               reorder = undefined;
               for (const entry of items(axis))
                 entry.classList.remove(
-                  "rea-table-drop-before",
-                  "rea-table-drop-after",
+                  "atlasweave-table-drop-before",
+                  "atlasweave-table-drop-after",
                 );
               if (step) {
                 if (axis === "row") selectedRow = index;
@@ -293,14 +303,14 @@ export function createCardEditor({
         else add(false);
       });
     } else {
-      panel.classList.add("rea-source-card-editor");
+      panel.classList.add("atlasweave-source-card-editor");
       content.wrap = "off";
       content.placeholder =
         draft.type === "latex" ? "\\frac{a}{b}" : "Enter code";
       body.append(content);
       if (draft.type === "code") {
         const language = doc.createElement("input");
-        language.className = "rea-code-language";
+        language.className = "atlasweave-code-language";
         language.setAttribute("aria-label", "Code language");
         language.placeholder = "Language";
         language.maxLength = 40;
@@ -310,11 +320,88 @@ export function createCardEditor({
           () => (draft.language = language.value.trim()),
         );
         title.textContent = "Code";
+        panel.classList.add("atlasweave-edit-code");
+        content.wrap = "soft";
+        content.spellcheck = false;
+        content.autocapitalize = "off";
+
+        const fitCode = () => {
+          content.style.removeProperty("height");
+          content.style.height = content.scrollHeight + 2 + "px";
+          positionCardEditor?.();
+        };
+        content.addEventListener("input", fitCode);
+        content.addEventListener("paste", (event) => {
+          const card = clipboardCard(
+            event.clipboardData?.getData("text/plain") || "",
+            "",
+            doc,
+          );
+          if (
+            card?.type !== "code" ||
+            (content.value &&
+              content.selectionEnd - content.selectionStart !==
+                content.value.length)
+          )
+            return;
+          event.preventDefault();
+          content.setRangeText(
+            card.source,
+            content.selectionStart,
+            content.selectionEnd,
+            "end",
+          );
+          if (card.language) draft.language = language.value = card.language;
+          fitCode();
+        });
+        content.addEventListener("keydown", (event) => {
+          if (
+            event.key !== "Tab" ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.altKey
+          )
+            return;
+          const { value, selectionStart: start, selectionEnd: end } = content;
+          if (start === end && !event.shiftKey) {
+            event.preventDefault();
+            content.setRangeText("  ", start, end, "end");
+          } else {
+            const first = value.lastIndexOf("\n", start - 1) + 1;
+            const last = end > start && value[end - 1] === "\n" ? end - 1 : end;
+            const lineEnd = value.indexOf("\n", last);
+            const stop = lineEnd < 0 ? value.length : lineEnd;
+            const block = value.slice(first, stop);
+            const changed = event.shiftKey
+              ? block.replace(/^(?:\t| {1,2})/gm, "")
+              : block.replace(/^/gm, "  ");
+            if (block === changed) return;
+            event.preventDefault();
+            content.setRangeText(changed, first, stop, "select");
+            if (start === end)
+              content.setSelectionRange(
+                Math.max(first, start + changed.length - block.length),
+                Math.max(first, start + changed.length - block.length),
+              );
+          }
+          fitCode();
+        });
+        toolbar.append(
+          button("Copy code", "Copy", async () => {
+            try {
+              await win.navigator.clipboard.writeText(content.value);
+              status("Code copied.");
+            } catch {
+              status("Unable to copy code.", true);
+            }
+          }),
+        );
+
         toolbar.insertBefore(language, title.nextSibling);
       }
       if (draft.type === "latex" && renderMath) {
         const preview = doc.createElement("div");
-        preview.className = "rea-card-equation-preview";
+        preview.className = "atlasweave-card-equation-preview";
         preview.setAttribute("aria-label", "Equation preview");
         const refresh = () =>
           preview.replaceChildren(
@@ -329,14 +416,17 @@ export function createCardEditor({
       }
     }
     root.append(panel);
-    node.el.classList.add("rea-card-is-editing");
+    node.el.classList.add("atlasweave-card-is-editing");
     selectCard(node.id);
     positionCardEditor = () => {
       const anchor = toLocal({
         x: node.x - node.width / 2,
         y: node.y - node.height / 2,
       });
-      let desiredWidth = Math.max(230, node.width * getZoom());
+      let desiredWidth = Math.max(
+        draft.type === "code" ? 480 : 230,
+        node.width * getZoom(),
+      );
       if (columnWidths) {
         const widths = columnWidths.map((column) =>
           Math.max(76, column * getZoom()),
@@ -368,7 +458,7 @@ export function createCardEditor({
       root.removeEventListener("dblclick", saveOnDoubleClickAway, true);
       win.clearTimeout(previewFrame);
       panel.remove();
-      node.el.classList.remove("rea-card-is-editing");
+      node.el.classList.remove("atlasweave-card-is-editing");
       closeCardEditor = undefined;
       positionCardEditor = undefined;
       selectionControls();
@@ -376,9 +466,16 @@ export function createCardEditor({
     };
     selectionControls();
     positionCardEditor();
+    if (draft.type === "code") content.dispatchEvent(new win.Event("input"));
     panel.addEventListener("keydown", (event) => {
       event.stopPropagation();
-      if (event.key === "Escape") closeCardEditor();
+      if (event.key === "Escape") {
+        const menu = panel.querySelector(
+          ".atlasweave-table-actions:not([hidden])",
+        );
+        if (menu) menu.hidden = true;
+        else closeCardEditor();
+      }
       if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
         event.preventDefault();
         panel.requestSubmit();

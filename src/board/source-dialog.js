@@ -30,30 +30,30 @@ export function createSourceDialog({
         "aria-label",
         asImport ? "Import Mermaid" : "Mermaid source",
       );
-    $(".rea-dialog-heading strong").textContent = asImport
+    $(".atlasweave-dialog-heading strong").textContent = asImport
       ? "Import Mermaid"
       : "Mermaid";
-    $(".rea-source").setAttribute(
+    $(".atlasweave-source").setAttribute(
       "placeholder",
       asImport ? "Paste Mermaid code or a fenced Mermaid block here…" : "",
     );
-    $(".rea-source").value = asImport ? "" : (getDraft() ?? getSource());
-    $(".rea-source-error").textContent = "";
-    $(".rea-direction").value = getModel()?.direction || "LR";
-    $(".rea-direction").disabled = asImport || !getModel();
-    $(".rea-import-file").hidden = !asImport;
+    $(".atlasweave-source").value = asImport ? "" : (getDraft() ?? getSource());
+    $(".atlasweave-source-error").textContent = "";
+    $(".atlasweave-direction").value = getModel()?.direction || "LR";
+    $(".atlasweave-direction").disabled = asImport || !getModel();
+    $(".atlasweave-import-file").hidden = !asImport;
     $("[data-action=apply-source]").textContent = asImport
       ? "Import diagram"
       : "Apply changes";
-    $(".rea-source").focus();
+    $(".atlasweave-source").focus();
   }
   function closeSource() {
-    if (!importing) setDraft($(".rea-source").value);
+    if (!importing) setDraft($(".atlasweave-source").value);
     modal.hidden = true;
     canvas.focus();
   }
   async function applySource() {
-    const entered = $(".rea-source").value,
+    const entered = $(".atlasweave-source").value,
       value = readBoard(entered) || entered;
     try {
       await mermaid.parse(value);
@@ -64,22 +64,24 @@ export function createSourceDialog({
       modal.hidden = true;
       canvas.focus();
     } catch {
-      $(".rea-source-error").textContent =
+      $(".atlasweave-source-error").textContent =
         "Check your syntax. The saved board has not changed.";
     }
   }
   function bind() {
-    on($(".rea-source"), "input", () => setDraft($(".rea-source").value));
-    on($(".rea-direction"), "change", (e) => {
-      const next = parse($(".rea-source").value);
+    on($(".atlasweave-source"), "input", () =>
+      setDraft($(".atlasweave-source").value),
+    );
+    on($(".atlasweave-direction"), "change", (e) => {
+      const next = parse($(".atlasweave-source").value);
       if (next) {
         next.direction = e.target.value;
         for (const n of next.nodes) delete n.position;
-        $(".rea-source").value = serialize(next);
-        setDraft($(".rea-source").value);
+        $(".atlasweave-source").value = serialize(next);
+        setDraft($(".atlasweave-source").value);
       }
     });
-    on($(".rea-file"), "change", async (e) => {
+    on($(".atlasweave-file"), "change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
       try {

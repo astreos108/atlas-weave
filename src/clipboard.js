@@ -1,7 +1,14 @@
 import { parse, readBoard } from "./model.js";
 const color = (v, fallback) => (/^#[0-9a-f]{6}$/i.test(v || "") ? v : fallback);
 export function clipboardMermaid(text) {
-  const source = text.trim();
+  const raw = text.trim().replace(/\r\n?/g, "\n");
+  const wrapped =
+    /^(\x60{3,}|~{3,})[ \t]*(?:mermaid)?[ \t]*\n([\s\S]*?)\n[ \t]*\1$/i.exec(
+      raw,
+    );
+  if (wrapped && /^(?:\x60{3,}|~{3,})[ \t]*mermaid/i.test(raw))
+    return wrapped[2].trim();
+  const source = wrapped ? wrapped[2].trim() : raw;
   const fenced = readBoard(source);
   if (fenced) return fenced;
   if (
@@ -25,7 +32,7 @@ export function decodeClipboard(text) {
   } catch {
     /* Non-JSON text is handled below. */
   }
-  if (data?.type === "rea-board-clipboard" && data.version === 1)
+  if (data?.type === "atlasweave-board-clipboard" && data.version === 1)
     return { model: parse(data.source) };
   const elements = data?.elements;
   if (Array.isArray(elements)) {
@@ -242,7 +249,11 @@ export function exportSelection(svg, layout, ids, edgeIndex, background) {
       "paint-order",
     ])
       el.style.setProperty(prop, s.getPropertyValue(prop));
-    if (originals.get(i).closest(".rea-math-label,.rea-content-card")) {
+    if (
+      originals
+        .get(i)
+        .closest(".atlasweave-math-label,.atlasweave-content-card")
+    ) {
       for (const prop of [
         "color",
         "display",
@@ -303,15 +314,17 @@ export function exportSelection(svg, layout, ids, edgeIndex, background) {
     y = Math.min(...boxes.map((b) => b.y)) - 20,
     w = Math.max(...boxes.map((b) => b.x + b.width)) - x + 20,
     h = Math.max(...boxes.map((b) => b.y + b.height)) - y + 20;
-  styled.querySelectorAll("style,.rea-edge-hit").forEach((el) => el.remove());
+  styled
+    .querySelectorAll("style,.atlasweave-edge-hit")
+    .forEach((el) => el.remove());
   styled.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   styled.setAttribute("viewBox", `${x} ${y} ${w} ${h}`);
   styled.setAttribute("width", w);
   styled.setAttribute("height", h);
   styled.style.background = background;
   styled
-    .querySelectorAll(".rea-editing")
-    .forEach((el) => el.classList.remove("rea-editing"));
+    .querySelectorAll(".atlasweave-editing")
+    .forEach((el) => el.classList.remove("atlasweave-editing"));
   return {
     text: new XMLSerializer().serializeToString(styled),
     width: w,

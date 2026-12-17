@@ -61,7 +61,7 @@ const model = () =>
 const node = (id) => page.locator(`.node[id*="flowchart-${id}-"]`);
 async function selectEdge() {
   const p = await page
-    .locator(".rea-edge-hit")
+    .locator(".atlasweave-edge-hit")
     .first()
     .evaluate((el) => {
       const p = el.getPointAtLength(el.getTotalLength() / 2);
@@ -78,7 +78,7 @@ try {
       ),
     source,
   );
-  await page.goto(process.env.REA_BOARD_TEST_URL || "http://127.0.0.1:5199");
+  await page.goto(process.env.ATLASWEAVE_TEST_URL || "http://127.0.0.1:5199");
   await node("a").waitFor();
   await node("a").dblclick();
   // Ordinary typing and native replacement input must retain the browser's text node.
@@ -198,7 +198,7 @@ try {
     before.nodes.find((n) => n.id === "b"),
   );
   // Frame editing occupies its header text, not a frame-sized field.
-  await node("f").locator(".rea-node-text").dblclick({ force: true });
+  await node("f").locator(".atlasweave-node-text").dblclick({ force: true });
   assert.ok(await field.locator("div").count());
   const fb = await node("f").boundingBox(),
     tb = await field.boundingBox();
@@ -219,9 +219,9 @@ try {
     steps: 12,
   });
   await page.waitForTimeout(80);
-  assert.ok(await page.locator(".rea-connector-snap").count());
+  assert.ok(await page.locator(".atlasweave-connector-snap").count());
   const color = await page
-    .locator(".rea-connector-guide")
+    .locator(".atlasweave-connector-guide")
     .first()
     .evaluate((el) => getComputedStyle(el).stroke);
   assert.equal(color, "rgb(22, 166, 160)");
@@ -241,11 +241,11 @@ try {
     steps: 10,
   });
   await page.waitForTimeout(80);
-  assert.equal(await page.locator(".rea-connector-snap").count(), 0);
+  assert.equal(await page.locator(".atlasweave-connector-snap").count(), 0);
   await page.mouse.up();
   await page.waitForTimeout(150);
   assert.notEqual((await model()).edges[0].toRatio, 0);
-  assert.equal(await page.locator(".rea-connector-guide").count(), 0);
+  assert.equal(await page.locator(".atlasweave-connector-guide").count(), 0);
   assert.deepEqual(errors, []);
   await page.screenshot({ path: "research/live-writing.png" });
   console.log(

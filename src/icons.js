@@ -1,4 +1,8 @@
 const paths = {
+  "align-top": "M3 4h18M7 8v11M17 8v7",
+  "align-middle": "M3 12h18M7 4v16M17 7v10",
+  "align-bottom": "M3 20h18M7 5v11M17 9v7",
+  highlighter: "M4 18l4-5 3 3-5 3H4zm4-5 9-10 5 5-10 9zM2 22h18",
   "align-left": "M4 5h16M4 10h10M4 15h16M4 20h10",
   "align-center": "M4 5h16M7 10h10M4 15h16M7 20h10",
   "align-right": "M4 5h16M10 10h10M4 15h16M10 20h10",

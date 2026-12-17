@@ -28,7 +28,7 @@ let instance = 0;
 export function mount(root, options) {
   const doc = root.ownerDocument,
     win = doc.defaultView;
-  root.classList.add("rea");
+  root.classList.add("atlasweave");
   const uid = ++instance,
     abort = new AbortController();
   let presenting = false,
@@ -58,26 +58,26 @@ export function mount(root, options) {
     keyboardConnect = null;
   setMarkup(
     root,
-    `<main class="rea-workspace"><div class="rea-canvas" tabindex="0" aria-label="Board. Drag shapes to move. Double-click to edit text."><div class="rea-transform"><div class="rea-diagram"></div></div><div class="rea-empty" hidden>A little room to think.<small>Add a shape to get started.</small></div></div>
-    <button class="rea-title" aria-label="Rename board" title="Rename board"></button><button class="rea-recover" data-action="fit" hidden>Zoom to content</button><svg class="rea-guides"></svg><div class="rea-paste-menu rea-popover" hidden role="menu"></div><nav class="rea-toolbar" aria-label="Board tools">${button("select", "Select (V)", 'data-tool="select"')}${button("hand", "Pan (H or Space)", 'data-tool="hand"')}<i></i> ${button("rect", "Shapes", 'data-action="shapes" aria-expanded="false"')}${button("text", "Place text (T)", 'data-tool="text"')}${button("line", "Draw line (L)", 'data-tool="line"')}<div class="rea-shape-menu rea-popover" aria-label="Shape choices" hidden>${button("rect", "Add rectangle (R)", 'data-tool="rect"')}${button("round", "Add pill (O)", 'data-tool="round"')}${button("diamond", "Add decision (D)", 'data-tool="diamond"')}${button("table", "Add table", 'data-tool="table"')}${button("source", "Add code block", 'data-tool="code"')}${button("latex", "Add LaTeX block", 'data-tool="latex"')}</div>${button("connect", "Connect shapes (C)", 'data-tool="connect"')}<i></i>${button("more", "More board options", 'data-action="more" aria-expanded="false"')}</nav>
-    <div class="rea-more rea-popover" hidden role="menu" aria-label="Board options"><div class="rea-board-name"></div><div class="rea-menu-actions">${button("board", "New board", 'data-action="new"')}${button("import", "Import file", 'data-action="import"')}${button("source", "Mermaid source", 'data-action="source"')}${button("arrange", "Auto layout", 'data-action="arrange"')}${button("frame", "Frame selection", 'data-action="frame"')}${button("export", "Export Markdown", 'data-action="export"')}${button("image", "Copy as PNG (⌘⇧C)", 'data-action="copy-png"')}${button("vector", "Copy as SVG", 'data-action="copy-svg"')}${button("grid", "Snap to grid", 'data-action="snap"')}${button("dots", "Show grid dots", 'data-action="grid"')}${button("present", "Present board", 'data-action="present"')}${button("support", "Support development on Ko-fi", 'data-action="support"')}</div><div class="rea-background-controls" role="group" aria-label="Board background"><button data-background="ivory" aria-label="Ivory background" title="Ivory background"><span class="rea-background-swatch rea-bg-ivory"></span></button><button data-background="ice" aria-label="Ice background" title="Ice background"><span class="rea-background-swatch rea-bg-ice"></span></button><button data-background="sage" aria-label="Sage background" title="Sage background"><span class="rea-background-swatch rea-bg-sage"></span></button><input class="rea-background-hex" aria-label="Background hex color" title="Background hex color" placeholder="${DEFAULT_BOARD_PAPER}" maxlength="7" spellcheck="false"></div><div class="rea-text-preferences"><button data-action="counter" aria-label="Character counter" title="Character counter" aria-pressed="false">Aa</button><input type="number" class="rea-character-target" aria-label="Character target" title="Soft character target" min="1" max="10000" value="280"></div><div class="rea-theme-controls">${button("sun", "Light mode", 'data-action="light"')}${button("moon", "Dark mode", 'data-action="dark"')}</div></div>
-    <div class="rea-context rea-popover" hidden role="toolbar" aria-label="Selection options"></div><div class="rea-palette rea-popover" hidden aria-label="Shape colors"></div><div class="rea-handles" hidden></div><div class="rea-resizers" hidden></div><div class="rea-edge-controls" hidden></div><div class="rea-selection-bounds" hidden></div><div class="rea-marquee" hidden></div>
-    <svg class="rea-preview" hidden><defs><marker id="rea-preview-${uid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10" class="rea-preview-arrow"/></marker></defs><rect class="rea-thought-ghost" rx="9" hidden/><path class="rea-preview-line" marker-end="url(#rea-preview-${uid})"/></svg>
-    <div class="rea-zoom">${button("undo", "Undo", 'data-action="undo"')}${button("redo", "Redo", 'data-action="redo"')}<i></i>${button("minus", "Zoom out", 'data-action="out"')}<button class="rea-percent" data-action="fit" title="Fit diagram" aria-label="Fit diagram">100%</button>${button("plus", "Zoom in", 'data-action="in"')}</div>
-    <div class="rea-presenter rea-popover" hidden>${button("minus", "Previous idea", 'data-action="previous"')}<span class="rea-present-title"></span>${button("plus", "Next idea", 'data-action="next"')}${button("close", "Exit presentation", 'data-action="exit-present"')}</div><span class="rea-status" role="status">All changes saved locally</span><div class="rea-modal-backdrop" hidden><section class="rea-source-dialog rea-popover" role="dialog" aria-modal="true" aria-label="Mermaid source"><div class="rea-dialog-heading"><strong>Mermaid</strong>${button("close", "Close source", 'data-action="close-source"')}</div><textarea class="rea-source" spellcheck="false" aria-label="Mermaid source"></textarea><div class="rea-source-error" role="alert"></div><div class="rea-dialog-footer"><label>Direction <select class="rea-direction"><option value="LR">Left → right</option><option value="TD">Top → bottom</option><option value="RL">Right → left</option><option value="BT">Bottom → top</option></select></label><button data-action="import-file" class="rea-import-file" hidden>Choose file…</button><button class="rea-primary" data-action="apply-source">Apply changes</button></div></section></div>
-    <input class="rea-file" type="file" accept=".board,.md,.mmd,.mermaid,.svg,.json,.excalidraw,.tldr,text/plain" hidden></main>`,
+    `<main class="atlasweave-workspace"><div class="atlasweave-canvas" tabindex="0" aria-label="Board. Drag shapes to move. Double-click to edit text."><div class="atlasweave-transform"><div class="atlasweave-diagram"></div></div><div class="atlasweave-empty" hidden>A little room to think.<small>Add a shape to get started.</small></div></div>
+    <button class="atlasweave-title" aria-label="Rename board" title="Rename board"></button><button class="atlasweave-recover" data-action="fit" hidden>Zoom to content</button><svg class="atlasweave-guides"></svg><div class="atlasweave-paste-menu atlasweave-popover" hidden role="menu"></div><nav class="atlasweave-toolbar" aria-label="Board tools">${button("select", "Select (V)", 'data-tool="select"')}${button("hand", "Pan (H or Space)", 'data-tool="hand"')}<i></i> ${button("rect", "Shapes", 'data-action="shapes" aria-expanded="false"')}${button("text", "Place text (T)", 'data-tool="text"')}${button("line", "Draw line (L)", 'data-tool="line"')}<div class="atlasweave-shape-menu atlasweave-popover" aria-label="Shape choices" hidden>${button("rect", "Add rectangle (R)", 'data-tool="rect"')}${button("round", "Add pill (O)", 'data-tool="round"')}${button("diamond", "Add decision (D)", 'data-tool="diamond"')}${button("table", "Add table", 'data-tool="table"')}${button("source", "Add code block", 'data-tool="code"')}${button("latex", "Add LaTeX block", 'data-tool="latex"')}</div>${button("connect", "Connect shapes (C)", 'data-tool="connect"')}<i></i>${button("more", "More board options", 'data-action="more" aria-expanded="false"')}</nav>
+    <div class="atlasweave-more atlasweave-popover" hidden role="menu" aria-label="Board options"><div class="atlasweave-board-name"></div><div class="atlasweave-menu-actions">${button("board", "New board", 'data-action="new"')}${button("import", "Import file", 'data-action="import"')}${button("source", "Mermaid source", 'data-action="source"')}${button("arrange", "Auto layout", 'data-action="arrange"')}${button("frame", "Frame selection", 'data-action="frame"')}${button("export", "Export Markdown", 'data-action="export"')}${button("image", "Copy as PNG (⌘⇧C)", 'data-action="copy-png"')}${button("vector", "Copy as SVG", 'data-action="copy-svg"')}${button("grid", "Snap to grid", 'data-action="snap"')}${button("dots", "Show grid dots", 'data-action="grid"')}${button("present", "Present board", 'data-action="present"')}${button("support", "Support development on Ko-fi", 'data-action="support"')}</div><div class="atlasweave-background-controls" role="group" aria-label="Board background"><button data-background="ivory" aria-label="Ivory background" title="Ivory background"><span class="atlasweave-background-swatch atlasweave-bg-ivory"></span></button><button data-background="ice" aria-label="Ice background" title="Ice background"><span class="atlasweave-background-swatch atlasweave-bg-ice"></span></button><button data-background="sage" aria-label="Sage background" title="Sage background"><span class="atlasweave-background-swatch atlasweave-bg-sage"></span></button><input class="atlasweave-background-hex" aria-label="Background hex color" title="Background hex color" placeholder="${DEFAULT_BOARD_PAPER}" maxlength="7" spellcheck="false"></div><div class="atlasweave-text-preferences"><button data-action="counter" aria-label="Character counter" title="Character counter" aria-pressed="false">Aa</button><input type="number" class="atlasweave-character-target" aria-label="Character target" title="Soft character target" min="1" max="10000" value="280"></div><div class="atlasweave-theme-controls">${button("sun", "Light mode", 'data-action="light"')}${button("moon", "Dark mode", 'data-action="dark"')}</div></div>
+    <div class="atlasweave-context atlasweave-popover" hidden role="toolbar" aria-label="Selection options"></div><div class="atlasweave-palette atlasweave-popover" hidden aria-label="Shape colors"></div><div class="atlasweave-handles" hidden></div><div class="atlasweave-resizers" hidden></div><div class="atlasweave-edge-controls" hidden></div><div class="atlasweave-selection-bounds" hidden></div><div class="atlasweave-marquee" hidden></div>
+    <svg class="atlasweave-preview" hidden><defs><marker id="atlasweave-preview-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10" class="atlasweave-preview-arrow"/></marker></defs><rect class="atlasweave-thought-ghost" rx="9" hidden/><path class="atlasweave-preview-line" marker-end="url(#atlasweave-preview-${uid})"/></svg>
+    <div class="atlasweave-zoom">${button("undo", "Undo", 'data-action="undo"')}${button("redo", "Redo", 'data-action="redo"')}<i></i>${button("minus", "Zoom out", 'data-action="out"')}<button class="atlasweave-percent" data-action="fit" title="Fit diagram" aria-label="Fit diagram">100%</button>${button("plus", "Zoom in", 'data-action="in"')}</div>
+    <div class="atlasweave-presenter atlasweave-popover" hidden>${button("minus", "Previous idea", 'data-action="previous"')}<span class="atlasweave-present-title"></span>${button("plus", "Next idea", 'data-action="next"')}${button("close", "Exit presentation", 'data-action="exit-present"')}</div><span class="atlasweave-status" role="status">All changes saved locally</span><div class="atlasweave-modal-backdrop" hidden><section class="atlasweave-source-dialog atlasweave-popover" role="dialog" aria-modal="true" aria-label="Mermaid source"><div class="atlasweave-dialog-heading"><strong>Mermaid</strong>${button("close", "Close source", 'data-action="close-source"')}</div><textarea class="atlasweave-source" spellcheck="false" aria-label="Mermaid source"></textarea><div class="atlasweave-source-error" role="alert"></div><div class="atlasweave-dialog-footer"><label>Direction <select class="atlasweave-direction"><option value="LR">Left → right</option><option value="TD">Top → bottom</option><option value="RL">Right → left</option><option value="BT">Bottom → top</option></select></label><button data-action="import-file" class="atlasweave-import-file" hidden>Choose file…</button><button class="atlasweave-primary" data-action="apply-source">Apply changes</button></div></section></div>
+    <input class="atlasweave-file" type="file" accept=".board,.md,.mmd,.mermaid,.svg,.json,.excalidraw,.tldr,text/plain" hidden></main>`,
   );
   const $ = (s) => root.querySelector(s),
-    canvas = $(".rea-canvas"),
-    diagram = $(".rea-diagram"),
-    transform = $(".rea-transform"),
-    context = $(".rea-context"),
-    handles = $(".rea-handles"),
-    palette = $(".rea-palette"),
-    more = $(".rea-more"),
-    modal = $(".rea-modal-backdrop");
-  $(".rea-board-name").textContent = title;
-  $(".rea-title").textContent = title;
+    canvas = $(".atlasweave-canvas"),
+    diagram = $(".atlasweave-diagram"),
+    transform = $(".atlasweave-transform"),
+    context = $(".atlasweave-context"),
+    handles = $(".atlasweave-handles"),
+    palette = $(".atlasweave-palette"),
+    more = $(".atlasweave-more"),
+    modal = $(".atlasweave-modal-backdrop");
+  $(".atlasweave-board-name").textContent = title;
+  $(".atlasweave-title").textContent = title;
   const preferences = createBoardPreferences({
     root,
     $,
@@ -93,13 +93,24 @@ export function mount(root, options) {
   });
   const { setTheme, setAppearance, setTextPreferences, setSnap, snapped } =
     preferences;
+  if (options.managedSettings) {
+    more.classList.add("atlasweave-managed");
+    for (const b of more.querySelectorAll(".atlasweave-menu-actions button")) {
+      if (["snap", "grid", "support"].includes(b.dataset.action))
+        b.hidden = true;
+      else
+        b.append(
+          doc.createTextNode(b.getAttribute("aria-label").split(" (")[0]),
+        );
+    }
+  }
   if (!options.newBoard) $("[data-action=new]").hidden = true;
   function on(el, event, fn, opts = {}) {
     el.addEventListener(event, fn, { ...opts, signal: abort.signal });
   }
   function status(text, error = false) {
-    $(".rea-status").textContent = text;
-    $(".rea-status").classList.toggle("rea-error", error);
+    $(".atlasweave-status").textContent = text;
+    $(".atlasweave-status").classList.toggle("atlasweave-error", error);
   }
   saveQueue = createSaveQueue(
     async (snapshot) => {
@@ -201,9 +212,9 @@ export function mount(root, options) {
     selectionControls: () => selectionControls(),
   });
   function hideMenus() {
-    $(".rea-paste-menu").hidden = true;
+    $(".atlasweave-paste-menu").hidden = true;
     more.hidden = true;
-    $(".rea-shape-menu").hidden = true;
+    $(".atlasweave-shape-menu").hidden = true;
     $("[data-action=shapes]").setAttribute("aria-expanded", "false");
     palette.hidden = true;
     $("[data-action=more]").setAttribute("aria-expanded", "false");
@@ -291,12 +302,12 @@ export function mount(root, options) {
     e.stopPropagation();
     if (selected) fitText(selected);
   });
-  on($(".rea-resizers"), "dblclick", (e) => {
+  on($(".atlasweave-resizers"), "dblclick", (e) => {
     e.preventDefault();
     e.stopPropagation();
     if (selected) fitText(selected);
   });
-  on($(".rea-resizers"), "pointerdown", (e) => startResize(e));
+  on($(".atlasweave-resizers"), "pointerdown", (e) => startResize(e));
   async function render(autoFit = false, editAfter = null) {
     const ticket = ++epoch;
     model = parse(source);
@@ -320,13 +331,16 @@ export function mount(root, options) {
           resolveLinkTitle: resolveBoardLinkTitle,
           renderMath: options.renderMath,
         });
-        $(".rea-empty").hidden = !!model.nodes.length;
+        $(".atlasweave-empty").hidden = !!model.nodes.length;
         if (autoFit) fit();
         selectionControls();
         if (editAfter) startText(editAfter);
         return;
       }
-      const result = await mermaid.render(`rea-${uid}-${ticket}`, source);
+      const result = await mermaid.render(
+        `atlasweave-${uid}-${ticket}`,
+        source,
+      );
       if (disposed || ticket !== epoch) return;
       setMarkup(diagram, result.svg);
       const svg = diagram.querySelector("svg");
@@ -340,7 +354,7 @@ export function mount(root, options) {
             renderMath: options.renderMath,
           })
         : null;
-      $(".rea-empty").hidden = !!model?.nodes.length || !model;
+      $(".atlasweave-empty").hidden = !!model?.nodes.length || !model;
       if (autoFit) fit();
       selectionControls();
       if (editAfter) startText(editAfter);
@@ -407,15 +421,15 @@ export function mount(root, options) {
   }
   function setTool(next) {
     hoveredNode = null;
-    $(".rea-preview").setAttribute("hidden", "");
+    $(".atlasweave-preview").setAttribute("hidden", "");
     tool = next;
     keyboardConnect = null;
     root.querySelectorAll("[data-tool]").forEach((b) => {
       b.classList.toggle("active", b.dataset.tool === tool);
       b.setAttribute("aria-pressed", String(b.dataset.tool === tool));
     });
-    canvas.classList.toggle("rea-connect-tool", next === "connect");
-    canvas.classList.toggle("rea-hand-tool", next === "hand");
+    canvas.classList.toggle("atlasweave-connect-tool", next === "connect");
+    canvas.classList.toggle("atlasweave-hand-tool", next === "hand");
     placePorts();
     highlight();
   }
@@ -988,8 +1002,8 @@ export function mount(root, options) {
   }
   function setTitle(next) {
     title = next;
-    $(".rea-board-name").textContent = title;
-    $(".rea-title").textContent = title;
+    $(".atlasweave-board-name").textContent = title;
+    $(".atlasweave-title").textContent = title;
   }
   const clipboard = createClipboardController({
     doc,
@@ -1078,10 +1092,10 @@ export function mount(root, options) {
     status,
   });
   const { showSource, closeSource, applySource } = sourceDialog;
-  on($(".rea-title"), "click", () => {
-    const b = $(".rea-title"),
+  on($(".atlasweave-title"), "click", () => {
+    const b = $(".atlasweave-title"),
       input = doc.createElement("input");
-    input.className = "rea-title-input";
+    input.className = "atlasweave-title-input";
     input.value = title;
     input.setAttribute("aria-label", "Board name");
     b.hidden = true;
@@ -1100,7 +1114,7 @@ export function mount(root, options) {
         await options.rename?.(next);
         title = next;
         b.textContent = title;
-        $(".rea-board-name").textContent = title;
+        $(".atlasweave-board-name").textContent = title;
         if (!options.rename) persist();
       } catch (e) {
         status(e.message, true);
@@ -1195,8 +1209,8 @@ export function mount(root, options) {
       download();
       hideMenus();
     },
-    import: () => $(".rea-file").click(),
-    "import-file": () => $(".rea-file").click(),
+    import: () => $(".atlasweave-file").click(),
+    "import-file": () => $(".atlasweave-file").click(),
     fit,
     in: () => scale(1.2, undefined, undefined, true),
     out: () => scale(1 / 1.2, undefined, undefined, true),
@@ -1204,12 +1218,12 @@ export function mount(root, options) {
     redo: () => travel(1),
   };
   on(root, "click", (e) => {
-    const background =
-      e.target.closest("[data-background]")?.dataset.background;
+    const background = e.target.closest("button[data-background]")?.dataset
+      .background;
     if (background) setAppearance({ background });
     const action = e.target.closest("[data-action]")?.dataset.action;
     if (action === "shapes") {
-      const menu = $(".rea-shape-menu");
+      const menu = $(".atlasweave-shape-menu");
       const open = menu.hidden;
       hideMenus();
       menu.hidden = !open;
@@ -1224,6 +1238,29 @@ export function mount(root, options) {
     }
   });
   sourceDialog.bind();
+  on(
+    win,
+    "keydown",
+    (e) => {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        !e.altKey &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === "d" &&
+        root.contains(e.target) &&
+        !e.target.closest("textarea,input,select,[contenteditable=true]") &&
+        !editing &&
+        !cardEditor.active &&
+        modal.hidden &&
+        selection.size
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat) duplicate();
+      }
+    },
+    { capture: true },
+  );
   on(root, "keydown", (e) => {
     if (presenting && ["ArrowRight", "ArrowLeft", "Escape"].includes(e.key)) {
       e.preventDefault();
@@ -1293,6 +1330,7 @@ export function mount(root, options) {
     }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "d") {
       e.preventDefault();
+      e.stopPropagation();
       duplicate();
       return;
     }

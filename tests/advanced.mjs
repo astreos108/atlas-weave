@@ -54,7 +54,7 @@ try {
   await page.addInitScript(() =>
     localStorage.setItem("atlasweave-snap", "false"),
   );
-  await page.goto(process.env.REA_BOARD_TEST_URL || "http://127.0.0.1:5178");
+  await page.goto(process.env.ATLASWEAVE_TEST_URL || "http://127.0.0.1:5178");
   await page.locator(".node").first().waitFor();
   await imported("```mermaid\n" + fixture + "\n```");
   assert.equal(await page.locator(".node").count(), 3);
@@ -91,7 +91,7 @@ try {
       y: Math.max(a.y + a.height, b.y + b.height) + 20,
     },
   );
-  assert.equal(await page.locator(".rea-selected").count(), 2);
+  assert.equal(await page.locator(".atlasweave-selected").count(), 2);
   await page
     .getByRole("button", { name: "Duplicate shapes (⌘D)", exact: true })
     .waitFor();
@@ -120,7 +120,7 @@ try {
   // Shift-click toggles members; duplicating a group also duplicates its internal links.
   await node("Alpha").click();
   await node("Beta").click({ modifiers: ["Shift"] });
-  assert.equal(await page.locator(".rea-selected").count(), 2);
+  assert.equal(await page.locator(".atlasweave-selected").count(), 2);
   await page
     .getByRole("button", { name: "Duplicate shapes (⌘D)", exact: true })
     .click();
@@ -135,7 +135,7 @@ try {
   assert.equal((await model()).edges.length, 2);
   // Color and routing persist as Mermaid linkStyle plus Board routing metadata.
   const edge = page.locator('[data-edge="0"]');
-  await edge.locator(".rea-edge-hit").click({ force: true });
+  await edge.locator(".atlasweave-edge-hit").click({ force: true });
   await page
     .getByRole("combobox", { name: "Connector routing", exact: true })
     .selectOption("orthogonal");
@@ -152,11 +152,11 @@ try {
   assert.match(await saved(), /linkStyle 0 stroke:#3b82f6/);
   assert.equal(
     await edge
-      .locator(".rea-edge-line")
+      .locator(".atlasweave-edge-line")
       .evaluate((el) => getComputedStyle(el).stroke),
     "rgb(59, 130, 246)",
   );
-  const d = await edge.locator(".rea-edge-line").getAttribute("d"),
+  const d = await edge.locator(".atlasweave-edge-line").getAttribute("d"),
     numbers = d.match(/-?\d+(?:\.\d+)?/g).map(Number);
   for (let i = 2; i < numbers.length; i += 2)
     assert.ok(
@@ -180,7 +180,7 @@ try {
   await page.waitForTimeout(300);
   assert.equal((await model()).edges[0].label, text);
   assert.ok((await edge.locator("tspan").count()) > 2);
-  const label = await edge.locator(".rea-wire-label").boundingBox();
+  const label = await edge.locator(".atlasweave-wire-label").boundingBox();
   assert.ok(label.width <= 125);
   for (const loc of [node("Alpha"), node("Beta")]) {
     const b = await loc.boundingBox();
@@ -202,7 +202,7 @@ try {
   await imported("not Mermaid at all");
   assert.equal(await saved(), complete);
   await page
-    .locator(".rea-source-error")
+    .locator(".atlasweave-source-error")
     .filter({ hasText: "Check your syntax" })
     .waitFor();
   await page.getByRole("button", { name: "Close source", exact: true }).click();
@@ -215,9 +215,9 @@ try {
     .getByRole("button", { name: "Resize se corner", exact: true })
     .waitFor();
   // Keyboard select-all and panning leave Mermaid content intact.
-  await page.locator(".rea-canvas").focus();
+  await page.locator(".atlasweave-canvas").focus();
   await page.keyboard.press("ControlOrMeta+a");
-  assert.equal(await page.locator(".rea-selected").count(), 3);
+  assert.equal(await page.locator(".atlasweave-selected").count(), 3);
   const beforePan = await saved();
   await page.keyboard.down("Space");
   await drag({ x: 1100, y: 700 }, { x: 1150, y: 740 });

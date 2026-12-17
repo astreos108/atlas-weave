@@ -19,8 +19,8 @@ try {
       ),
     serialize(initial),
   );
-  await page.goto(process.env.REA_BOARD_TEST_URL || "http://127.0.0.1:5199");
-  await page.locator(".rea-diagram svg .node").first().waitFor();
+  await page.goto(process.env.ATLASWEAVE_TEST_URL || "http://127.0.0.1:5199");
+  await page.locator(".atlasweave-diagram svg .node").first().waitFor();
   const result = await page.evaluate(async () => {
     const { createLayout } = await import("/src/layout.js");
     const { parse, INITIAL } = await import("/src/model.js");
@@ -31,7 +31,7 @@ try {
     model.nodes[1].label = "$$a\n+b$$";
     model.edges[0].label = String.raw`$\Delta P$`;
     let calls = 0;
-    const svg = document.querySelector(".rea-diagram svg");
+    const svg = document.querySelector(".atlasweave-diagram svg");
     const layout = createLayout(
       svg,
       model,
@@ -72,8 +72,9 @@ try {
       blockPreserved,
       updated: n.mathEl.textContent,
       nodeMath: svg.querySelectorAll(".node .native-math-test").length,
-      edgeMath: svg.querySelectorAll(".rea-wire-labels .native-math-test")
-        .length,
+      edgeMath: svg.querySelectorAll(
+        ".atlasweave-wire-labels .native-math-test",
+      ).length,
       display: svg.querySelector('[data-display="true"]').textContent,
     };
   });

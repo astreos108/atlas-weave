@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
-const temp = await mkdtemp(join(tmpdir(), "rea-board-rebuild-"));
+const temp = await mkdtemp(join(tmpdir(), "atlasweave-board-rebuild-"));
 try {
   const builds = [];
   for (const name of ["first", "second"]) {

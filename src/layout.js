@@ -101,32 +101,32 @@ export function createLayout(svg, model, identify, options = {}) {
     };
     nodes.set(id, n);
     svg.append(el);
-    el.classList.toggle("rea-frame-node", n.shape === "frame");
-    el.classList.toggle("rea-text-node", n.shape === "text");
-    el.classList.toggle("rea-line-node", n.shape === "line");
+    el.classList.toggle("atlasweave-frame-node", n.shape === "frame");
+    el.classList.toggle("atlasweave-text-node", n.shape === "text");
+    el.classList.toggle("atlasweave-line-node", n.shape === "line");
     // Keep the node identity produced by Mermaid; use fixed-font, wrapping text inside resizable geometry.
     el.replaceChildren();
     n.shapeEl = element(n.shape === "diamond" ? "polygon" : "rect", {
       fill: n.fill,
       stroke: n.stroke,
       "stroke-width": 1.2,
-      class: "rea-shape-body",
+      class: "atlasweave-shape-body",
     });
     n.shapeEl.style.fill = n.fill;
     n.shapeEl.style.stroke = n.stroke;
     if (n.shape === "line") {
-      n.lineEl = element("line", { class: "rea-standalone-line" });
+      n.lineEl = element("line", { class: "atlasweave-standalone-line" });
       n.lineEl.style.stroke = n.stroke;
     }
     n.textEl = element("text", {
       "text-anchor": "middle",
-      class: "rea-node-text",
+      class: "atlasweave-node-text",
     });
     if (n.shape !== "frame")
       n.el.style.setProperty("--shape-ink", shapeInk(n.fill));
-    n.textMarks = element("g", { class: "rea-text-marks" });
+    n.textMarks = element("g", { class: "atlasweave-text-marks" });
     n.linkIndicator = element("g", {
-      class: "rea-link-indicator",
+      class: "atlasweave-link-indicator",
       role: "img",
       "aria-label": "Contains links",
     });
@@ -138,9 +138,20 @@ export function createLayout(svg, model, identify, options = {}) {
     if (!n.card) el.append(n.shapeEl, n.textMarks, n.textEl, n.linkIndicator);
     if (n.lineEl) el.append(n.lineEl);
     if (n.card) {
-      n.cardEl = element("foreignObject", { class: "rea-content-card" });
+      n.cardEl = element("foreignObject", { class: "atlasweave-content-card" });
       const content = doc.createElement("div");
-      content.className = `rea-card-content rea-card-${n.card.type}`;
+      content.className = `atlasweave-card-content atlasweave-card-${n.card.type}`;
+      if (n.card.type === "table")
+        content.style.setProperty(
+          "--table-accent",
+          n.fill === "#ffffff" ? "var(--hover)" : n.stroke,
+        );
+      if (n.card.type === "code" && n.card.language) {
+        const lang = doc.createElement("div");
+        lang.className = "atlasweave-language-label";
+        lang.textContent = n.card.language;
+        content.append(lang);
+      }
       content.append(cardContent(doc, n.card, options.renderMath));
       n.cardEl.append(content);
       el.append(n.cardEl);
@@ -158,15 +169,16 @@ export function createLayout(svg, model, identify, options = {}) {
   for (const frame of frames) svg.prepend(frame.el);
   svg
     .querySelectorAll(
-      ".edgePaths,.edgeLabels,.rea-wires,.rea-wire-labels,.rea-wire-defs,.cluster",
+      ".edgePaths,.edgeLabels,.atlasweave-wires,.atlasweave-wire-labels,.atlasweave-wire-defs,.cluster",
     )
     .forEach((el) => el.remove());
-  const labelLayer = element("g", { class: "rea-wire-labels" });
-  const wires = element("g", { class: "rea-wires" }),
-    defs = element("defs", { class: "rea-wire-defs" });
+  const labelLayer = element("g", { class: "atlasweave-wire-labels" });
+  const wires = element("g", { class: "atlasweave-wires" }),
+    defs = element("defs", { class: "atlasweave-wire-defs" });
   const firstShape = [...svg.children].find(
     (el) =>
-      el.classList.contains("node") && !el.classList.contains("rea-frame-node"),
+      el.classList.contains("node") &&
+      !el.classList.contains("atlasweave-frame-node"),
   );
   svg.insertBefore(wires, firstShape || null);
   svg.insertBefore(labelLayer, firstShape || null);
@@ -177,7 +189,7 @@ export function createLayout(svg, model, identify, options = {}) {
       marker = element("marker", {
         id: markerId,
         viewBox: "0 0 10 10",
-        refX: 9,
+        refX: 7,
         refY: 5,
         markerWidth: 7,
         markerHeight: 7,
@@ -186,7 +198,7 @@ export function createLayout(svg, model, identify, options = {}) {
     marker.append(
       element("path", {
         d: "M 0 0 L 10 5 L 0 10 z",
-        class: "rea-connector-arrow",
+        class: "atlasweave-connector-arrow",
         "stroke-linejoin": "round",
       }),
     );
@@ -197,9 +209,9 @@ export function createLayout(svg, model, identify, options = {}) {
         tabindex: 0,
         "aria-label": `Connection ${index + 1}${edge.label ? `: ${edge.label}` : ""}`,
       }),
-      hit = element("path", { class: "rea-edge-hit" }),
+      hit = element("path", { class: "atlasweave-edge-hit" }),
       path = element("path", {
-        class: "rea-edge-line",
+        class: "atlasweave-edge-line",
         fill: "none",
         "stroke-width": 2,
         "stroke-linecap": "round",
@@ -207,15 +219,16 @@ export function createLayout(svg, model, identify, options = {}) {
         "marker-end": `url(#${markerId})`,
         ...(edge.bidirectional ? { "marker-start": `url(#${markerId})` } : {}),
       });
+    if (edge.dotted) path.setAttribute("stroke-dasharray", "3 5");
     applyConnectorColor(path, edge.color);
     applyConnectorColor(marker.firstElementChild, edge.color);
     g.append(hit, path);
     let label, labelBox;
     if (edge.label) {
-      labelBox = element("rect", { class: "rea-edge-label-bg", rx: 5 });
+      labelBox = element("rect", { class: "atlasweave-edge-label-bg", rx: 5 });
       label = element("text", {
         "text-anchor": "middle",
-        class: "rea-wire-label",
+        class: "atlasweave-wire-label",
       });
       const labelGroup = element("g", { "data-edge": index });
       labelGroup.append(labelBox, label);
@@ -381,7 +394,14 @@ export function createLayout(svg, model, identify, options = {}) {
       const y =
         n.shape === "frame"
           ? -n.height / 2 + 12 + fontSize + i * lineHeight
-          : (i - (lines.length - 1) / 2) * lineHeight + fontSize * 0.3125;
+          : (n.verticalAlign === "top"
+              ? -1
+              : n.verticalAlign === "bottom"
+                ? 1
+                : 0) *
+              Math.max(0, (n.height - lines.length * lineHeight) / 2 - 14) +
+            (i - (lines.length - 1) / 2) * lineHeight +
+            fontSize * 0.3125;
       const spaces = line.runs.filter((r) => /^\s+$/.test(r.text)).length;
       const extra =
         alignment === "justify" && !line.last && spaces
@@ -416,7 +436,7 @@ export function createLayout(svg, model, identify, options = {}) {
               "data-internal": String(run.internal),
               role: "link",
               tabindex: 0,
-              class: "rea-inline-link",
+              class: "atlasweave-inline-link",
             });
             n.textEl.append(anchor);
           }
@@ -434,7 +454,7 @@ export function createLayout(svg, model, identify, options = {}) {
       const hint = element("tspan", {
         x: n.width / 2 - 16,
         y: n.height / 2 - 9,
-        class: "rea-text-truncated",
+        class: "atlasweave-text-truncated",
         "text-anchor": "end",
       });
       hint.textContent = "…";
@@ -465,12 +485,18 @@ export function createLayout(svg, model, identify, options = {}) {
           n.shape === "frame" ? Math.min(60, n.height - 28) : n.height - 28,
       }))
         n.mathEl.setAttribute(key, value);
-      n.mathEl.classList.add("rea-node-math");
+      n.mathEl.classList.add("atlasweave-node-math");
       const content = n.mathEl.firstElementChild;
+      if (n.verticalAlign)
+        content.style.justifyContent = {
+          top: "flex-start",
+          middle: "center",
+          bottom: "flex-end",
+        }[n.verticalAlign];
       content.style.fontSize = `${fontSize}px`;
       content.style.textAlign =
         n.textAlign || (n.shape === "text" ? "left" : "center");
-      content.classList.toggle("rea-math-frame", n.shape === "frame");
+      content.classList.toggle("atlasweave-math-frame", n.shape === "frame");
     }
     position(n);
     return { width: n.width, height: n.height };
@@ -662,7 +688,7 @@ export function createLayout(svg, model, identify, options = {}) {
     svg.setAttribute("viewBox", `${b.x} ${b.y} ${b.width} ${b.height}`);
     svg.setAttribute("width", b.width);
     svg.setAttribute("height", b.height);
-    svg.classList.add("rea-world-svg");
+    svg.classList.add("atlasweave-world-svg");
     svg.style.left = `${b.x}px`;
     svg.style.top = `${b.y}px`;
   }

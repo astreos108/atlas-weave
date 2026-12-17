@@ -41,7 +41,7 @@ export const CONNECTOR_COLORS = {
 };
 
 export function applyConnectorColor(element, color = "#9b96aa") {
-  element.classList.add("rea-connector-color");
+  element.classList.add("atlasweave-connector-color");
   element.style.setProperty("--connector-light", color);
   element.style.setProperty(
     "--connector-dark",

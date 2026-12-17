@@ -49,13 +49,13 @@ try {
   await page.addInitScript(() =>
     localStorage.setItem("atlasweave-snap", "false"),
   );
-  await page.goto(process.env.REA_BOARD_TEST_URL || "http://127.0.0.1:5178");
+  await page.goto(process.env.ATLASWEAVE_TEST_URL || "http://127.0.0.1:5178");
   await page.locator(".node").first().waitFor();
   assert.equal(
-    await page.locator(".rea-diagram svg").getAttribute("data-renderer"),
+    await page.locator(".atlasweave-diagram svg").getAttribute("data-renderer"),
     "pele",
   );
-  assert.equal(await page.locator("header,.rea-panel,aside").count(), 0);
+  assert.equal(await page.locator("header,.atlasweave-panel,aside").count(), 0);
   await apply(
     'flowchart LR\n  a["First"]\n  b["Second"]\n  %% board-layout: {"version":1,"nodes":{"a":{"x":150,"y":150},"b":{"x":500,"y":250}}}',
   );
@@ -63,7 +63,7 @@ try {
   let a = page.getByRole("button", { name: "Edit First", exact: true }),
     b = page.getByRole("button", { name: "Edit Second", exact: true });
   // Click the shape body: rich SVG labels can extend the group bounds toward resize grips.
-  await a.locator(".rea-shape-body").dblclick();
+  await a.locator(".atlasweave-shape-body").dblclick();
   const edit = page.getByRole("textbox", { name: "Shape text", exact: true });
   await edit.fill('[[Note]] "A" & [B] | ;');
   await edit.press("Enter");
@@ -74,7 +74,7 @@ try {
   });
   await a.waitFor();
   assert.ok((await stored()).includes("#quot;"));
-  await a.locator(".rea-shape-body").dblclick();
+  await a.locator(".atlasweave-shape-body").dblclick();
   await edit.fill("Do not save this");
   await edit.press("Escape");
   assert.equal(
@@ -94,7 +94,7 @@ try {
   const { parse } = await source();
   assert.equal(parse(await stored()).edges.length, 1);
   // Edge has a generous clickable hit area and edits its label in place.
-  await page.locator(".rea-edge-hit").first().click({ force: true });
+  await page.locator(".atlasweave-edge-hit").first().click({ force: true });
   await page
     .getByRole("button", { name: "Edit connection label", exact: true })
     .click();
@@ -132,7 +132,7 @@ try {
   await page.keyboard.press("Escape");
   await page.mouse.up();
   assert.equal(await stored(), before);
-  assert.equal(await page.locator(".rea-preview").isVisible(), false);
+  assert.equal(await page.locator(".atlasweave-preview").isVisible(), false);
   await b.click();
   await drag(
     page.getByRole("button", {
@@ -179,7 +179,7 @@ try {
     .getByRole("button", { name: "Apply changes", exact: true })
     .click();
   await page
-    .locator(".rea-source-error")
+    .locator(".atlasweave-source-error")
     .filter({ hasText: "Check your syntax" })
     .waitFor();
   assert.equal(await stored(), valid);
@@ -199,22 +199,28 @@ try {
   // Both theme controls affect all floating controls and survive reopening.
   await more();
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
-  assert.equal(await page.locator(".rea").getAttribute("data-theme"), "dark");
+  assert.equal(
+    await page.locator(".atlasweave").getAttribute("data-theme"),
+    "dark",
+  );
   assert.equal(
     await page
-      .locator(".rea-canvas")
+      .locator(".atlasweave-canvas")
       .evaluate((el) => getComputedStyle(el).backgroundColor),
     "rgb(29, 28, 28)",
   );
   await page.screenshot({ path: "research/intuitive-dark.png" });
   await page.reload();
   await page.locator(".node").first().waitFor();
-  assert.equal(await page.locator(".rea").getAttribute("data-theme"), "dark");
+  assert.equal(
+    await page.locator(".atlasweave").getAttribute("data-theme"),
+    "dark",
+  );
   await more();
   await page.getByRole("button", { name: "Light mode", exact: true }).click();
   assert.equal(
     await page
-      .locator(".rea-canvas")
+      .locator(".atlasweave-canvas")
       .evaluate((el) => getComputedStyle(el).backgroundColor),
     "rgb(255, 253, 245)",
   );
@@ -230,7 +236,7 @@ try {
   await page.getByRole("button", { name: "Next idea", exact: true }).waitFor();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Escape");
-  assert.equal(await page.locator(".rea-presenter").isVisible(), false);
+  assert.equal(await page.locator(".atlasweave-presenter").isVisible(), false);
   const savedBeforeTypeSwitch = await stored();
   await apply("sequenceDiagram\nAlice->>Bob: Hello");
   await page.locator(".pele-actor").first().waitFor();
