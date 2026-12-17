@@ -1654,6 +1654,19 @@
   border-radius: 7px;
   background: var(--surface);
 }
+.atlasweave .atlasweave-code-overflow {
+  position: absolute;
+  inset: auto 1px 1px;
+  height: 42px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 10px 5px;
+  color: var(--muted);
+  font: 600 11px/1.2 var(--font-interface, system-ui);
+  background: linear-gradient(transparent, var(--surface) 65%);
+  pointer-events: none;
+}
 .atlasweave .atlasweave-highlighted-code {
   tab-size: 2;
   white-space: pre;

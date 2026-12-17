@@ -131,6 +131,49 @@ try {
   await page.reload();
   await page.locator(".atlasweave-card-code").waitFor();
   assert.equal(await renderedCodeWidth(), codeAfterResize.size.width);
+  await codeCard.click();
+  const southHandle = page.locator(".atlasweave-resizers [data-resize=s]");
+  const codeBottomGrip = await southHandle.boundingBox();
+  await page.mouse.move(
+    codeBottomGrip.x + 24,
+    codeBottomGrip.y + codeBottomGrip.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(
+    codeBottomGrip.x + 24,
+    codeBottomGrip.y + codeBottomGrip.height / 2 - 320,
+  );
+  await page.waitForTimeout(100);
+  await page.mouse.up();
+  const overflowCue = page.locator(".atlasweave-code-overflow");
+  await overflowCue.waitFor({ state: "visible" });
+  const scrollBefore = await codeCard.evaluate((element) => element.scrollTop);
+  await codeCard.evaluate((element) =>
+    element.dispatchEvent(
+      new WheelEvent("wheel", { deltaY: 40, bubbles: true, cancelable: true }),
+    ),
+  );
+  assert.ok(
+    (await codeCard.evaluate((element) => element.scrollTop)) > scrollBefore,
+  );
+  await codeCard.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await overflowCue.waitFor({ state: "hidden" });
+  const panBefore = await page
+    .locator(".atlasweave-transform")
+    .evaluate((element) => element.style.transform);
+  await codeCard.evaluate((element) =>
+    element.dispatchEvent(
+      new WheelEvent("wheel", { deltaY: 40, bubbles: true, cancelable: true }),
+    ),
+  );
+  assert.notEqual(
+    await page
+      .locator(".atlasweave-transform")
+      .evaluate((element) => element.style.transform),
+    panBefore,
+  );
   await paste("|tex\n\\frac{1}{2}\n|");
   await page.getByRole("button", { name: "Edit LaTeX", exact: true }).waitFor();
   await page

@@ -154,6 +154,14 @@ export function createLayout(svg, model, identify, options = {}) {
       }
       content.append(cardContent(doc, n.card, options.renderMath));
       n.cardEl.append(content);
+      if (n.card.type === "code") {
+        const overflow = doc.createElement("div");
+        overflow.className = "atlasweave-code-overflow";
+        overflow.textContent = "More code ↓";
+        overflow.hidden = true;
+        n.cardEl.append(overflow);
+        content.addEventListener("scroll", () => updateCodeOverflow(n));
+      }
       el.append(n.cardEl);
     }
   }
@@ -311,6 +319,7 @@ export function createLayout(svg, model, identify, options = {}) {
       n.cardEl.setAttribute("width", n.width);
       n.cardEl.setAttribute("height", n.height);
       position(n);
+      updateCodeOverflow(n);
       return { width: n.width, height: n.height };
     }
     const inset =
@@ -500,6 +509,13 @@ export function createLayout(svg, model, identify, options = {}) {
     }
     position(n);
     return { width: n.width, height: n.height };
+  }
+  function updateCodeOverflow(node) {
+    if (node.card?.type !== "code" || !node.cardEl) return;
+    const content = node.cardEl.firstElementChild;
+    const cue = node.cardEl.lastElementChild;
+    cue.hidden =
+      content.scrollHeight - content.scrollTop <= content.clientHeight + 2;
   }
   function move(id, p) {
     const n = nodes.get(id);

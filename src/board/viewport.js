@@ -167,9 +167,22 @@ export function createViewport({
           );
         } else {
           finishText();
-          board.pan.x -= e.deltaX;
-          board.pan.y -= e.deltaY;
-          view();
+          let dx = e.deltaX,
+            dy = e.deltaY;
+          const code = e.target.closest(".atlasweave-card-code");
+          if (code) {
+            const x = code.scrollLeft,
+              y = code.scrollTop;
+            code.scrollLeft += dx;
+            code.scrollTop += dy;
+            dx -= code.scrollLeft - x;
+            dy -= code.scrollTop - y;
+          }
+          if (dx || dy) {
+            board.pan.x -= dx;
+            board.pan.y -= dy;
+            view();
+          }
         }
       },
       { passive: false },
