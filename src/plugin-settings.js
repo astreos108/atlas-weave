@@ -52,13 +52,14 @@ export class BoardSettings extends PluginSettingTab {
           options: {
             [this.plugin.settings.background]:
               "Custom (" + this.plugin.settings.background + ")",
+            "#f4f2eb": "Warm white",
             "#fffdf5": "Ivory",
             "#f5fbff": "Ice",
             "#f5faf3": "Sage",
             "#ffffff": "White",
           },
           key: "background",
-          defaultValue: "#fffdf5",
+          defaultValue: "#f4f2eb",
         },
       },
       {

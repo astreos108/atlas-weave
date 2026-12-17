@@ -6,6 +6,10 @@ import {
   SHAPE_COLORS,
 } from "../appearance.js";
 import { arrangeNodes, reverseConnector } from "../domain/board-actions.js";
+import {
+  orderedPresentationNodes,
+  setPresentationPosition,
+} from "../domain/presentation-order.js";
 import { cardNode, clipboardCard, validCard } from "../content-card.js";
 export function createSelectionControls({
   board,
@@ -90,9 +94,11 @@ export function createSelectionControls({
     })) {
       const p = toLocal(point);
       const b = handles.querySelector(`[data-port=${side}]`);
+      b.dataset.owner = n.id;
       b.style.left = `${p.x}px`;
       b.style.top = `${p.y}px`;
       const q = handles.querySelector(`[data-quick-add=${side}]`);
+      q.dataset.owner = n.id;
       q.style.left = `${p.x + ({ left: -28, right: 28 }[side] || 0)}px`;
       q.style.top = `${p.y + ({ top: -28, bottom: 28 }[side] || 0)}px`;
     }
@@ -227,6 +233,22 @@ export function createSelectionControls({
               ? `<span class="atlasweave-selection-count">${board.selection.size} shapes</span><button aria-label="Shape color" title="Shape color" data-selection="color"><span class="atlasweave-color-dot"></span></button>${button("duplicate", "Duplicate shapes (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete shapes", 'data-selection="delete"')}${button("frame", "Frame selection", 'data-selection="frame"')}<select class="atlasweave-arrangement" aria-label="Arrange selection"><option value="">Arrange…</option><option value="left">Align left</option><option value="center">Align centers</option><option value="right">Align right</option><option value="top">Align top</option><option value="middle">Align middles</option><option value="bottom">Align bottom</option><option value="distribute-x">Distribute horizontally</option><option value="distribute-y">Distribute vertically</option></select>`
               : "",
     );
+    if (n) {
+      const order = orderedPresentationNodes(board.model);
+      const position = order.findIndex((item) => item.id === n.id) + 1;
+      const picker = doc.createElement("select");
+      picker.className = "atlasweave-presentation-order";
+      picker.setAttribute("aria-label", "Presentation order");
+      picker.title = "Presentation order";
+      for (let index = 1; index <= order.length; index++) {
+        const option = doc.createElement("option");
+        option.value = String(index);
+        option.textContent = `Present ${index}`;
+        picker.append(option);
+      }
+      picker.value = String(position);
+      context.append(picker);
+    }
     if (n && !n.card && ["frame", "text", "line"].includes(n.shape)) {
       const type = context.querySelector(".atlasweave-shape-type");
       setMarkup(type, `<option value="${n.shape}">${n.shape}</option>`);
@@ -378,6 +400,12 @@ export function createSelectionControls({
   }
 
   function bindSelectionActions() {
+    on(context, "change", (event) => {
+      if (!event.target.matches(".atlasweave-presentation-order")) return;
+      const id = board.selected;
+      const position = Number(event.target.value);
+      change((model) => setPresentationPosition(model, id, position));
+    });
     on(context, "click", (e) => {
       const action = e.target.closest("[data-selection]")?.dataset.selection;
       if (action === "frame") frameSelection();

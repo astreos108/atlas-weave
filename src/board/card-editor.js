@@ -356,6 +356,31 @@ export function createCardEditor({
         });
         content.addEventListener("keydown", (event) => {
           if (
+            event.key === "Enter" &&
+            !event.shiftKey &&
+            !event.metaKey &&
+            !event.ctrlKey &&
+            !event.altKey &&
+            !event.isComposing
+          ) {
+            const start = content.selectionStart;
+            const line = content.value.slice(
+              content.value.lastIndexOf("\n", start - 1) + 1,
+              start,
+            );
+            const indent = /^\s*/.exec(line)[0];
+            const extra = /\{\s*$/.test(line) ? "  " : "";
+            event.preventDefault();
+            content.setRangeText(
+              "\n" + indent + extra,
+              start,
+              content.selectionEnd,
+              "end",
+            );
+            content.dispatchEvent(new win.Event("input", { bubbles: true }));
+            return;
+          }
+          if (
             event.key !== "Tab" ||
             event.metaKey ||
             event.ctrlKey ||

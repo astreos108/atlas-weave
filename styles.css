@@ -2,7 +2,7 @@
   --ink: #353344;
   --on-light-shape: #353344;
   --on-dark-shape: #f8f6ff;
-  --focus: #a78bfa;
+  --focus: #e65b28;
   --on-accent: #ffffff;
   --error: #9c3926;
   --error-border: #c44f62;
@@ -14,12 +14,12 @@
   --swatch-border: #c9c9bf;
   --alert-border: #f5d0c2;
   --muted: #9691a2;
-  --purple: #7956d9;
+  --purple: #d94d1f;
   --line: #eae7ef;
-  --paper: #fffdf5;
+  --paper: #f4f2eb;
   --surface: #ffffff;
-  --hover: #f2eefb;
-  --active: #ede7fa;
+  --hover: #f3e9df;
+  --active: #fae1d4;
   --connector-label-ink: #353344;
   --connector-label-paper: #faf9fc;
   --grid: #e3ddce;
@@ -41,7 +41,7 @@
 }
 .atlasweave[data-theme="dark"] {
   --ink: #eeeaf5;
-  --focus: #c39bff;
+  --focus: #ff9a64;
   --on-accent: #211733;
   --error: #ffab9a;
   --error-border: #ff888f;
@@ -52,7 +52,7 @@
   --swatch-border: #71618e;
   --alert-border: #ad665d;
   --muted: #b1a9c0;
-  --purple: #b397ff;
+  --purple: #ff9a64;
   --line: #41404e;
   --paper: #1e1e26;
   --surface: #2b2a36;
@@ -1553,6 +1553,15 @@
   font: 13px/1.55 var(--font-monospace, monospace);
   tab-size: 2;
 }
+.atlasweave .atlasweave-edit-code textarea {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent calc(2ch - 1px),
+    color-mix(in srgb, var(--muted) 20%, transparent) calc(2ch - 1px),
+    color-mix(in srgb, var(--muted) 20%, transparent) 2ch
+  );
+}
 .atlasweave .atlasweave-card-equation-preview {
   display: grid;
   place-items: center;
@@ -1600,6 +1609,49 @@
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--surface);
+}
+.atlasweave .atlasweave-highlighted-code {
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent calc(2ch - 1px),
+    color-mix(in srgb, var(--muted) 20%, transparent) calc(2ch - 1px),
+    color-mix(in srgb, var(--muted) 20%, transparent) 2ch
+  );
+}
+.atlasweave .atlasweave-code-keyword {
+  color: #b94723;
+  font-weight: 600;
+}
+.atlasweave .atlasweave-code-string {
+  color: #27654f;
+}
+.atlasweave .atlasweave-code-number {
+  color: #7650a0;
+}
+.atlasweave .atlasweave-code-comment {
+  color: #6d7772;
+}
+.atlasweave .atlasweave-code-preprocessor {
+  color: #8b5c16;
+}
+.atlasweave[data-theme="dark"] .atlasweave-code-keyword {
+  color: #ff9a64;
+}
+.atlasweave[data-theme="dark"] .atlasweave-code-string {
+  color: #8fd7ac;
+}
+.atlasweave[data-theme="dark"] .atlasweave-code-number {
+  color: #c9a6f2;
+}
+.atlasweave[data-theme="dark"] .atlasweave-code-comment {
+  color: #a0aaa7;
+}
+.atlasweave[data-theme="dark"] .atlasweave-code-preprocessor {
+  color: #e7bf72;
 }
 .atlasweave .atlasweave-card-latex {
   display: grid;

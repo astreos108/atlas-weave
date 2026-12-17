@@ -73,6 +73,10 @@ class BoardView extends FileView {
       showGrid: this.plugin.settings.showGrid,
       counterEnabled: this.plugin.settings.counterEnabled,
       characterTarget: this.plugin.settings.characterTarget,
+      openSettings: () => {
+        this.app.setting.open();
+        this.app.setting.openTabById(this.plugin.manifest.id);
+      },
       setTextPreferences: (patch) => this.plugin.setTextPreferences(patch),
       editorSession: this.plugin.editorSessions.get(file.path),
       renderMath: (source, display) => {
@@ -189,7 +193,7 @@ export default class AtlasWeave extends Plugin {
     this.settings = {
       theme: "system",
       darkBackground: "#1c1c1e",
-      background: "#fffdf5",
+      background: "#f4f2eb",
       showGrid: true,
       counterEnabled: false,
       characterTarget: 280,
@@ -202,7 +206,7 @@ export default class AtlasWeave extends Plugin {
         : {}),
     };
     this.settings.background =
-      backgroundHex(this.settings.background) || "#fffdf5";
+      backgroundHex(this.settings.background) || "#f4f2eb";
     this.recovery = stored.recovery || {};
     this.disposed = false;
     this.addSettingTab(new BoardSettings(this.app, this));

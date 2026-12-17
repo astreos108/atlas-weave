@@ -93,12 +93,12 @@ export function createConnectorInteractions({
       const side = button?.dataset.quickAdd;
       if (side && e.detail === 0 && !board.suppressClick) {
         $(".atlasweave-preview").setAttribute("hidden", "");
-        child(side, board.hoveredNode || board.selected);
+        child(side, button.dataset.owner);
       }
     });
     on(handles, "pointerover", (e) => {
       const button = e.target.closest("[data-port],[data-quick-add]");
-      const from = board.hoveredNode || board.selected;
+      const from = button?.dataset.owner;
       if (
         !button?.dataset.quickAdd ||
         !from ||
@@ -182,7 +182,7 @@ export function createConnectorInteractions({
     on(handles, "pointerdown", (e) => {
       if (e.button !== 0) return;
       const port = e.target.closest("[data-port],[data-quick-add]");
-      const from = board.hoveredNode || board.selected;
+      const from = port?.dataset.owner;
       if (port && from && !board.externalEditing) {
         e.preventDefault();
         e.stopPropagation();

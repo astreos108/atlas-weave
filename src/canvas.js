@@ -9,6 +9,7 @@ import { createSourceDialog } from "./board/source-dialog.js";
 import { createCardEditor } from "./board/card-editor.js";
 import { cardNode, cardTypes } from "./content-card.js";
 import { duplicateOffset } from "./thought-placement.js";
+import { orderedPresentationNodes } from "./domain/presentation-order.js";
 import { DEFAULT_BOARD_PAPER, DEFAULT_THOUGHT_COLOR } from "./appearance.js";
 import { setMarkup } from "./markup.js";
 import {
@@ -93,11 +94,21 @@ export function mount(root, options) {
   });
   const { setTheme, setAppearance, setTextPreferences, setSnap, snapped } =
     preferences;
+  if (options.openSettings) {
+    const settingsButton = doc.createElement("button");
+    settingsButton.type = "button";
+    settingsButton.dataset.action = "settings";
+    settingsButton.setAttribute("aria-label", "AtlasWeave settings");
+    settingsButton.title = "AtlasWeave settings";
+    settingsButton.textContent = "Settings";
+    more.querySelector(".atlasweave-menu-actions").append(settingsButton);
+  }
   if (options.managedSettings) {
     more.classList.add("atlasweave-managed");
     for (const b of more.querySelectorAll(".atlasweave-menu-actions button")) {
       if (["snap", "grid", "support"].includes(b.dataset.action))
         b.hidden = true;
+      else if (b.dataset.action === "settings") continue;
       else
         b.append(
           doc.createTextNode(b.getAttribute("aria-label").split(" (")[0]),
@@ -1157,13 +1168,14 @@ export function mount(root, options) {
         "noopener,noreferrer",
       ),
     frame: frameSelection,
+    settings: () => options.openSettings?.(),
     "copy-png": () => copyVisual("png"),
     "copy-svg": () => copyVisual("svg"),
     paste: () => pasteFromClipboard(),
     present: () => {
       presentIndex = Math.max(
         0,
-        model?.nodes.findIndex((n) => n.id === selected) || 0,
+        orderedPresentationNodes(model).findIndex((n) => n.id === selected),
       );
       present();
     },
@@ -1320,6 +1332,17 @@ export function mount(root, options) {
       e.preventDefault();
       e.stopPropagation();
       travel(e.shiftKey ? 1 : -1);
+      return;
+    }
+    if (
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      e.shiftKey &&
+      (e.key === ">" || e.code === "Period")
+    ) {
+      e.preventDefault();
+      frameSelection();
       return;
     }
     if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "g") {

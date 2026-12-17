@@ -1,4 +1,5 @@
 import { gridLayers } from "../grid.js";
+import { orderedPresentationNodes } from "../domain/presentation-order.js";
 export function createViewport({
   board,
   $,
@@ -118,11 +119,12 @@ export function createViewport({
     board.presenting = true;
     root.classList.add("atlasweave-presenting");
     $(".atlasweave-presenter").hidden = false;
+    const ordered = orderedPresentationNodes(board.model);
     board.presentIndex = Math.max(
       0,
-      Math.min(board.model.nodes.length - 1, board.presentIndex + delta),
+      Math.min(ordered.length - 1, board.presentIndex + delta),
     );
-    focusIdea(board.model.nodes[board.presentIndex].id);
+    focusIdea(ordered[board.presentIndex].id);
     canvas.focus();
   }
   function exitPresent() {

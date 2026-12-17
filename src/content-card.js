@@ -1,4 +1,5 @@
 import { inlineRuns } from "./text-format.js";
+import { highlightedCode } from "./code-highlight.js";
 
 export function validCard(card) {
   if (card?.type === "table") {
@@ -215,6 +216,7 @@ export function cardContent(doc, card, renderMath, editable = false) {
       // Keep the source visible when the renderer rejects a draft.
     }
   }
+  if (card.type === "code") return highlightedCode(doc, card.source);
   const pre = doc.createElement("pre");
   pre.textContent = card.source;
   return pre;

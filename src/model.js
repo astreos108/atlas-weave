@@ -235,6 +235,13 @@ export function parse(source) {
               return null;
           if (p.card !== undefined && !validCard(p.card)) return null;
           if (
+            p.presentationOrder !== undefined &&
+            (!Number.isInteger(p.presentationOrder) ||
+              p.presentationOrder < 1 ||
+              p.presentationOrder > 10000)
+          )
+            return null;
+          if (
             p.annotation !== undefined &&
             !["text", "line"].includes(p.annotation)
           )
@@ -444,6 +451,8 @@ export function parse(source) {
         if (p.width !== undefined)
           node.size = { width: p.width, height: p.height };
         if (p.link !== undefined) node.link = p.link;
+        if (p.presentationOrder !== undefined)
+          node.presentationOrder = p.presentationOrder;
         if (p.outlineStyle) node.outlineStyle = p.outlineStyle;
         if (p.textSize !== undefined) node.textSize = p.textSize;
         if (
@@ -505,6 +514,7 @@ export function serialize(model) {
           n.position ||
           n.size ||
           n.link ||
+          n.presentationOrder ||
           n.card ||
           n.outlineStyle ||
           n.textSize ||
@@ -519,6 +529,9 @@ export function serialize(model) {
           ...n.position,
           ...n.size,
           ...(n.link ? { link: n.link } : {}),
+          ...(n.presentationOrder
+            ? { presentationOrder: n.presentationOrder }
+            : {}),
           ...(n.card ? { card: n.card } : {}),
           ...(n.outlineStyle ? { outlineStyle: n.outlineStyle } : {}),
           ...(n.textSize ? { textSize: n.textSize } : {}),
@@ -578,6 +591,7 @@ export function serialize(model) {
   const version = model.nodes.some(
     (n) =>
       n.card ||
+      n.presentationOrder ||
       n.outlineStyle ||
       n.textSize ||
       n.verticalAlign ||

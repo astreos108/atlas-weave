@@ -65,6 +65,10 @@ try {
   assert.equal(await code.inputValue(), "  one\n  two");
   await code.press("Shift+Tab");
   assert.equal(await code.inputValue(), "one\ntwo");
+  await code.fill("do {");
+  await code.press("End");
+  await code.press("Enter");
+  assert.equal(await code.inputValue(), "do {\n  ");
   await page
     .getByRole("textbox", { name: "Code (js) source" })
     .fill("  const x = 4;\n");
@@ -73,6 +77,12 @@ try {
     .locator(".atlasweave-content-card")
     .getByText("const x = 4;")
     .waitFor();
+  assert.equal(
+    await page
+      .locator(".atlasweave-card-code .atlasweave-code-keyword")
+      .count(),
+    1,
+  );
   await paste("|tex\n\\frac{1}{2}\n|");
   await page.getByRole("button", { name: "Edit LaTeX", exact: true }).waitFor();
   await page
