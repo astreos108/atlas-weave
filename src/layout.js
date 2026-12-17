@@ -727,10 +727,15 @@ export function createLayout(svg, model, identify, options = {}) {
       n.cardEl.setAttribute("width", 840);
       n.cardEl.setAttribute("height", 440);
       const content = n.cardEl.firstElementChild;
-      resize(n.id, {
-        width: content.offsetWidth + 1,
-        height: content.offsetHeight + 1,
-      });
+      resize(
+        n.id,
+        n.card?.type === "code" && n.size
+          ? n.size
+          : {
+              width: content.offsetWidth + 1,
+              height: content.offsetHeight + 1,
+            },
+      );
     } else resize(n.id, { width: n.width, height: n.height });
   }
   for (const f of frames)

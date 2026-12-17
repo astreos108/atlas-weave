@@ -121,6 +121,16 @@ try {
     await page.waitForTimeout(50);
   }
   assert.ok(codeAfterResize.size.width < codeBeforeResize.size.width);
+  const renderedCodeWidth = () =>
+    page
+      .locator(".atlasweave-card-code")
+      .evaluate((element) =>
+        Number(element.parentElement.getAttribute("width")),
+      );
+  assert.equal(await renderedCodeWidth(), codeAfterResize.size.width);
+  await page.reload();
+  await page.locator(".atlasweave-card-code").waitFor();
+  assert.equal(await renderedCodeWidth(), codeAfterResize.size.width);
   await paste("|tex\n\\frac{1}{2}\n|");
   await page.getByRole("button", { name: "Edit LaTeX", exact: true }).waitFor();
   await page
