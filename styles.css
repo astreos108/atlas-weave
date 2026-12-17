@@ -287,6 +287,31 @@
   background: var(--surface);
   padding: 2px 4px;
   box-shadow: none;
+  color: var(--ink);
+  min-width: 0;
+  margin: 0;
+}
+.atlasweave .atlasweave-context select.atlasweave-presentation-order {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 98px;
+  min-width: 98px;
+  height: 30px;
+  padding: 3px 8px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: none;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.atlasweave
+  .atlasweave-context
+  select.atlasweave-presentation-order:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
 .atlasweave-palette {
   position: absolute;
@@ -1605,6 +1630,9 @@
   background-color: var(--hover);
 }
 .atlasweave .atlasweave-card-code {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
   padding: 12px 15px;
   border: 1px solid var(--line);
   border-radius: 7px;

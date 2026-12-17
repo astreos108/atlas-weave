@@ -18,6 +18,7 @@ export function createConnectorInteractions({
   context,
   on,
   preferences,
+  getDefaultBoxColor,
   snapped,
   finishText,
   hideMenus,
@@ -48,7 +49,6 @@ export function createConnectorInteractions({
     )
       return;
     finishText();
-    const parent = board.model.nodes.find((n) => n.id === from);
     const { x, y, width, height } = box || thoughtPosition(from, side);
     const id = nextId(board.model);
     change(
@@ -57,8 +57,7 @@ export function createConnectorInteractions({
           id,
           label: "A new thought",
           shape: "rect",
-          fill: parent.fill,
-          stroke: parent.stroke,
+          ...getDefaultBoxColor(),
           size: { width, height },
           position: { x, y },
         });

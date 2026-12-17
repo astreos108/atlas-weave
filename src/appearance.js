@@ -56,6 +56,14 @@ export function applyConnectorColor(element, color = "#9b96aa") {
 }
 
 export const DEFAULT_THOUGHT_COLOR = { fill: "#f7f4ed", stroke: "#e65b28" };
+export function thoughtColor(fill) {
+  return SHAPE_COLORS.find(([candidate]) => candidate === fill)
+    ? {
+        fill,
+        stroke: SHAPE_COLORS.find(([candidate]) => candidate === fill)[1],
+      }
+    : DEFAULT_THOUGHT_COLOR;
+}
 export const SHAPE_COLORS = [
   ["#ffffff", "#b8b7b1"],
   [DEFAULT_THOUGHT_COLOR.fill, DEFAULT_THOUGHT_COLOR.stroke],

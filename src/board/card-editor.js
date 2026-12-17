@@ -524,7 +524,7 @@ export function createCardEditor({
         if (item) {
           item.card = draft;
           item.label = cardTitle(draft);
-          item.size = cardNode(draft).size;
+          if (draft.type !== "code") item.size = cardNode(draft).size;
         }
       });
     });

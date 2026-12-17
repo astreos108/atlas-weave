@@ -10,7 +10,11 @@ import { createCardEditor } from "./board/card-editor.js";
 import { cardNode, cardTypes } from "./content-card.js";
 import { duplicateOffset } from "./thought-placement.js";
 import { orderedPresentationNodes } from "./domain/presentation-order.js";
-import { DEFAULT_BOARD_PAPER, DEFAULT_THOUGHT_COLOR } from "./appearance.js";
+import {
+  DEFAULT_BOARD_PAPER,
+  DEFAULT_THOUGHT_COLOR,
+  thoughtColor,
+} from "./appearance.js";
 import { setMarkup } from "./markup.js";
 import {
   membersFor,
@@ -56,7 +60,10 @@ export function mount(root, options) {
     draft = null,
     title = options.title || "Untitled board",
     suppressClick = false,
-    keyboardConnect = null;
+    keyboardConnect = null,
+    defaultBoxColor = thoughtColor(
+      options.defaultBoxColor || DEFAULT_THOUGHT_COLOR.fill,
+    );
   setMarkup(
     root,
     `<main class="atlasweave-workspace"><div class="atlasweave-canvas" tabindex="0" aria-label="Board. Drag shapes to move. Double-click to edit text."><div class="atlasweave-transform"><div class="atlasweave-diagram"></div></div><div class="atlasweave-empty" hidden>A little room to think.<small>Add a shape to get started.</small></div></div>
@@ -487,7 +494,7 @@ export function mount(root, options) {
                         : "A new thought",
                 ...line,
                 shape,
-                ...DEFAULT_THOUGHT_COLOR,
+                ...defaultBoxColor,
                 position: line ? p : snapped(p),
               },
         );
@@ -571,6 +578,7 @@ export function mount(root, options) {
     context,
     on,
     preferences,
+    getDefaultBoxColor: () => defaultBoxColor,
     snapped,
     finishText: () => finishText(),
     hideMenus,
@@ -1416,6 +1424,9 @@ export function mount(root, options) {
     getEditorSession,
     setTextPreferences: (patch) => setTextPreferences(patch, false),
     setAppearance: (patch) => setAppearance(patch, false),
+    setDefaultBoxColor: (fill) => {
+      defaultBoxColor = thoughtColor(fill);
+    },
     setSnap: (value) => setSnap(value, false),
     setTheme: (theme) => setTheme(theme, false),
     focusNode: focusIdea,

@@ -83,6 +83,28 @@ try {
       .count(),
     1,
   );
+  const codeCard = page.locator(".atlasweave-card-code");
+  await codeCard.click();
+  const codeBeforeResize = (await saved()).nodes.find(
+    (n) => n.card?.type === "code",
+  );
+  const eastHandle = page.locator(".atlasweave-resizers [data-resize=e]");
+  await eastHandle.waitFor({ state: "visible" });
+  const grip = await eastHandle.boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + 24);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2 - 100, grip.y + 24);
+  await page.waitForTimeout(100);
+  await page.mouse.up();
+  let codeAfterResize;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    codeAfterResize = (await saved()).nodes.find(
+      (n) => n.card?.type === "code",
+    );
+    if (codeAfterResize.size.width < codeBeforeResize.size.width) break;
+    await page.waitForTimeout(50);
+  }
+  assert.ok(codeAfterResize.size.width < codeBeforeResize.size.width);
   await paste("|tex\n\\frac{1}{2}\n|");
   await page.getByRole("button", { name: "Edit LaTeX", exact: true }).waitFor();
   await page

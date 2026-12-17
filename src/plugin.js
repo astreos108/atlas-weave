@@ -1,4 +1,8 @@
-import { backgroundHex } from "./appearance.js";
+import {
+  backgroundHex,
+  DEFAULT_THOUGHT_COLOR,
+  thoughtColor,
+} from "./appearance.js";
 import {
   Plugin,
   FileView,
@@ -73,6 +77,7 @@ class BoardView extends FileView {
       showGrid: this.plugin.settings.showGrid,
       counterEnabled: this.plugin.settings.counterEnabled,
       characterTarget: this.plugin.settings.characterTarget,
+      defaultBoxColor: this.plugin.settings.defaultBoxColor,
       openSettings: () => {
         this.app.setting.open();
         this.app.setting.openTabById(this.plugin.manifest.id);
@@ -148,6 +153,13 @@ class BoardView extends FileView {
   }
 }
 export default class AtlasWeave extends Plugin {
+  async setDefaultBoxColor(fill) {
+    if (thoughtColor(fill).fill !== fill) throw new Error("Unknown box color");
+    this.settings.defaultBoxColor = fill;
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW))
+      leaf.view.board?.setDefaultBoxColor(fill);
+    await this.saveSettings();
+  }
   async setTextPreferences(patch) {
     if (patch.counterEnabled !== undefined)
       this.settings.counterEnabled = !!patch.counterEnabled;
@@ -198,6 +210,7 @@ export default class AtlasWeave extends Plugin {
       counterEnabled: false,
       characterTarget: 280,
       snap: true,
+      defaultBoxColor: DEFAULT_THOUGHT_COLOR.fill,
       bridgeEnabled: false,
       bridgeReadNotes: false,
       ...stored.settings,
@@ -207,6 +220,9 @@ export default class AtlasWeave extends Plugin {
     };
     this.settings.background =
       backgroundHex(this.settings.background) || "#f4f2eb";
+    this.settings.defaultBoxColor = thoughtColor(
+      this.settings.defaultBoxColor,
+    ).fill;
     this.recovery = stored.recovery || {};
     this.disposed = false;
     this.addSettingTab(new BoardSettings(this.app, this));
