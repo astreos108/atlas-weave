@@ -45,6 +45,13 @@ export function clipboardCard(text, html, doc) {
     if (lines.at(-1)?.trim() === fence[1]) {
       lines.pop();
       const language = fence[2].toLowerCase();
+      if (
+        !language &&
+        /^(?:flowchart|graph)\s+(?:TD|TB|LR|RL|BT)\b/.test(
+          lines.join("\n").trim(),
+        )
+      )
+        return null;
       if (language !== "mermaid")
         return {
           type: ["tex", "latex"].includes(language) ? "latex" : "code",
@@ -160,7 +167,7 @@ export function appendTableField(doc, cell, value, row, column) {
   input.setAttribute("aria-label", `Row ${row + 1}, column ${column + 1}`);
   input.value = value;
   const preview = doc.createElement("span");
-  preview.className = "rea-cell-preview";
+  preview.className = "atlasweave-cell-preview";
   preview.setAttribute("aria-hidden", "true");
   preview.inert = true;
   const refresh = () => {
@@ -183,7 +190,7 @@ export function cardContent(doc, card, renderMath, editable = false) {
           card.header && index === 0 ? "th" : "td",
         );
         if (card.alignments)
-          cell.classList.add("rea-cell-" + card.alignments[column]);
+          cell.classList.add("atlasweave-cell-" + card.alignments[column]);
         if (editable) {
           appendTableField(doc, cell, value, index, column);
         } else {

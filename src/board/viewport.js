@@ -29,7 +29,7 @@ export function createViewport({
 
   function view() {
     transform.style.transform = `translate(${board.pan.x}px,${board.pan.y}px) scale(${board.zoom})`;
-    $(".rea-percent").textContent = `${Math.round(board.zoom * 100)}%`;
+    $(".atlasweave-percent").textContent = `${Math.round(board.zoom * 100)}%`;
     const layers = gridLayers(board.zoom, board.pan),
       color = getComputedStyle(root).getPropertyValue("--grid").trim();
     canvas.style.backgroundImage = layers
@@ -47,7 +47,7 @@ export function createViewport({
     placeControls();
     positionCardEditor();
     const b = board.layout?.bounds();
-    $(".rea-recover").hidden =
+    $(".atlasweave-recover").hidden =
       !b ||
       (b.x * board.zoom + board.pan.x < canvas.clientWidth - 70 &&
         (b.x + b.width) * board.zoom + board.pan.x > 80 &&
@@ -109,15 +109,15 @@ export function createViewport({
     };
     animateView();
     highlight();
-    $(".rea-present-title").textContent = n.label;
+    $(".atlasweave-present-title").textContent = n.label;
   }
   function present(delta = 0) {
     if (!board.model?.nodes.length) return;
     finishText();
     hideMenus();
     board.presenting = true;
-    root.classList.add("rea-presenting");
-    $(".rea-presenter").hidden = false;
+    root.classList.add("atlasweave-presenting");
+    $(".atlasweave-presenter").hidden = false;
     board.presentIndex = Math.max(
       0,
       Math.min(board.model.nodes.length - 1, board.presentIndex + delta),
@@ -127,8 +127,8 @@ export function createViewport({
   }
   function exitPresent() {
     board.presenting = false;
-    root.classList.remove("rea-presenting");
-    $(".rea-presenter").hidden = true;
+    root.classList.remove("atlasweave-presenting");
+    $(".atlasweave-presenter").hidden = true;
     fit();
     selectionControls();
   }

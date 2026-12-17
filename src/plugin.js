@@ -25,7 +25,7 @@ class BoardView extends FileView {
     return this.file?.basename || "Board";
   }
   getIcon() {
-    return "rea-board";
+    return "atlasweave-board";
   }
   async setState(state, result) {
     // Restore tabs from 0.1, whose custom view stored a path instead of FileView's file.
@@ -66,6 +66,8 @@ class BoardView extends FileView {
       title: file.basename,
       source,
       theme: this.plugin.settings.theme,
+      managedSettings: true,
+      darkBackground: this.plugin.settings.darkBackground,
       snap: this.plugin.settings.snap,
       background: this.plugin.settings.background,
       showGrid: this.plugin.settings.showGrid,
@@ -159,6 +161,11 @@ export default class AtlasWeave extends Plugin {
       throw new Error("Unknown background");
     if (patch.background !== undefined)
       this.settings.background = backgroundHex(patch.background);
+    if (patch.darkBackground !== undefined) {
+      const dark = backgroundHex(patch.darkBackground);
+      if (!dark) throw new Error("Invalid dark background");
+      this.settings.darkBackground = dark;
+    }
     if (patch.showGrid !== undefined) this.settings.showGrid = !!patch.showGrid;
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW))
       leaf.view.board?.setAppearance(patch);
@@ -180,7 +187,8 @@ export default class AtlasWeave extends Plugin {
     this.editorSessions = new Map();
     const stored = (await this.loadData()) || {};
     this.settings = {
-      theme: "light",
+      theme: "system",
+      darkBackground: "#1c1c1e",
       background: "#fffdf5",
       showGrid: true,
       counterEnabled: false,
@@ -203,7 +211,7 @@ export default class AtlasWeave extends Plugin {
       this.clipboard = desktopClipboard();
     }
     addIcon(
-      "rea-board",
+      "atlasweave-board",
       '<rect x="13" y="14" width="74" height="57" rx="5" fill="none" stroke="currentColor" stroke-width="7"/><path d="M35 90l15-19 15 19M29 32h17m9 22h16M46 32l9 22" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
     );
     this.registerView(VIEW, (leaf) => {
@@ -212,7 +220,7 @@ export default class AtlasWeave extends Plugin {
       return view;
     });
     this.registerExtensions(["board"], VIEW);
-    this.addRibbonIcon("rea-board", "New Mermaid board", () =>
+    this.addRibbonIcon("atlasweave-board", "New Mermaid board", () =>
       this.createBoard(),
     );
     this.addCommand({
@@ -237,14 +245,14 @@ export default class AtlasWeave extends Plugin {
             item
               .setSection("action-primary")
               .setTitle("New Mermaid board")
-              .setIcon("rea-board")
+              .setIcon("atlasweave-board")
               .onClick(() => this.createBoard(file.path)),
           );
         if (file instanceof TFile && file.extension === "md")
           menu.addItem((item) =>
             item
               .setTitle("Open as board")
-              .setIcon("rea-board")
+              .setIcon("atlasweave-board")
               .onClick(() => this.openBoard(file)),
           );
       }),

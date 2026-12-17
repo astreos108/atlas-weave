@@ -10,7 +10,7 @@ Use the user's actual checkout and vault paths. Do not infer a particular vault 
 Fallback if this chat has not discovered the MCP tools:
 
 ```sh
-REA_BOARD_BRIDGE_FILE='/path/to/vault/CONFIG_DIR/plugins/atlasweave/bridge.json' node /path/to/atlas-weave/mcp/call.mjs board_get_capabilities '{}'
+ATLASWEAVE_BRIDGE_FILE='/path/to/vault/CONFIG_DIR/plugins/atlasweave/bridge.json' node /path/to/atlas-weave/mcp/call.mjs board_get_capabilities '{}'
 ```
 
 Read `board_get_capabilities` and tool schemas rather than assuming feature availability. Every `board_apply.operations` entry needs a **`type` discriminator**. Example:

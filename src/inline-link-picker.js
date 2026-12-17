@@ -10,7 +10,7 @@ export function inlineLinkPicker({
   rawLink,
 }) {
   const panel = doc.createElement("div");
-  panel.className = "rea-inline-link-picker rea-popover";
+  panel.className = "atlasweave-inline-link-picker atlasweave-popover";
   panel.hidden = true;
   panel.setAttribute("aria-label", "Internal link suggestions");
   wrapper.append(panel);
@@ -94,7 +94,7 @@ export function inlineLinkPicker({
   function draw() {
     panel.replaceChildren();
     const actions = doc.createElement("div");
-    actions.className = "rea-link-actions";
+    actions.className = "atlasweave-link-actions";
     for (const [suffix, label] of [
       ["#", "Heading"],
       ["#^", "Block"],
@@ -109,7 +109,7 @@ export function inlineLinkPicker({
     }
     panel.append(actions);
     const list = doc.createElement("div");
-    list.className = "rea-link-results";
+    list.className = "atlasweave-link-results";
     list.setAttribute("role", "listbox");
     list.id = input.id + "-link-results";
     input.setAttribute("aria-controls", list.id);
@@ -153,7 +153,7 @@ export function inlineLinkPicker({
     panel.style.top = `${y - host.top}px`;
   }
   function syncSelection(previous) {
-    const list = panel.querySelector(".rea-link-results");
+    const list = panel.querySelector(".atlasweave-link-results");
     const selected = list?.children[index];
     if (!selected) {
       input.removeAttribute("aria-activedescendant");

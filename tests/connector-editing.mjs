@@ -29,7 +29,7 @@ async function drag(l, delta) {
 }
 async function edge() {
   const p = await page
-    .locator('[data-edge="0"] .rea-edge-hit')
+    .locator('[data-edge="0"] .atlasweave-edge-hit')
     .evaluate((el) => {
       for (const t of [0.25, 0.5, 0.75, 0.1, 0.9]) {
         const p = el.getPointAtLength(el.getTotalLength() * t),
@@ -43,7 +43,7 @@ async function edge() {
 }
 
 try {
-  await page.goto(process.env.REA_BOARD_TEST_URL || "http://127.0.0.1:5178");
+  await page.goto(process.env.ATLASWEAVE_TEST_URL || "http://127.0.0.1:5178");
   await page.locator(".node").first().waitFor();
   await page
     .getByRole("button", { name: "More board options", exact: true })
@@ -93,8 +93,11 @@ try {
     { target: { x: 1300, y: 850 } },
   );
   assert.equal(await source(), before);
-  await page.locator('[data-edge="0"] .rea-wire-label').waitFor();
-  await drag(page.locator('[data-edge="0"] .rea-wire-label'), { x: 50, y: 90 });
+  await page.locator('[data-edge="0"] .atlasweave-wire-label').waitFor();
+  await drag(page.locator('[data-edge="0"] .atlasweave-wire-label'), {
+    x: 50,
+    y: 90,
+  });
   assert.ok((await model()).edges[0].labelOffset);
   const movedLabel = await source();
   await page.reload();

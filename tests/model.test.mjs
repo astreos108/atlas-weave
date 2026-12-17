@@ -23,7 +23,7 @@ test("unsupported syntax stays source-only, rather than being overwritten", () =
   for (const s of [
     "sequenceDiagram\nAlice->>Bob: hi",
     'flowchart LR\na["ok"]\nclassDef foo fill:red',
-    'flowchart LR\na["ok"]\na -.-> missing',
+    'flowchart LR\na["ok"]\na ==> missing',
   ])
     assert.equal(parse(s), null);
 });
@@ -138,4 +138,16 @@ test("nested frames preserve direct membership and reject cycles", () => {
   assert.deepEqual(parse(serialize(model)), model);
   model.nodes.find((n) => n.id === "inner").members.push("outer");
   assert.equal(parse(serialize(model)), null);
+});
+
+test("inline frame members, dotted edges to frames, quoted labels and vertical alignment survive reopening", () => {
+  const m = parse(
+    'flowchart TD\nA[Start] --> B{Why}\nsubgraph F["Group"]\nB --> C[Result]\nC -.->|"Try again"| B\nend\nD[Source] -.-> F',
+  );
+  assert.deepEqual(m.nodes.find((n) => n.id === "F").members, ["B", "C"]);
+  assert.equal(m.edges[2].label, "Try again");
+  assert.equal(m.edges[3].dotted, true);
+  m.nodes[0].verticalAlign = "bottom";
+  assert.deepEqual(parse(serialize(m)), m);
+  assert.equal(parse(serialize(m).replace('"bottom"', '"unknown"')), null);
 });

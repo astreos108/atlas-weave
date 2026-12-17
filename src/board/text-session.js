@@ -51,11 +51,11 @@ export function createTextSession({
       "http://www.w3.org/2000/svg",
       "foreignObject",
     );
-    foreign.classList.add("rea-live-foreign");
+    foreign.classList.add("atlasweave-live-foreign");
     const host = doc.createElement("div");
-    host.className = "rea-live-host";
-    if (n?.shape === "frame") host.classList.add("rea-live-frame-title");
-    if (n?.shape === "text") host.classList.add("rea-live-annotation");
+    host.className = "atlasweave-live-host";
+    if (n?.shape === "frame") host.classList.add("atlasweave-live-frame-title");
+    if (n?.shape === "text") host.classList.add("atlasweave-live-annotation");
     foreign.append(host);
     const worldWidth = n
       ? n.shape === "frame"
@@ -173,6 +173,10 @@ export function createTextSession({
           board.layout.resize(n.id, { width: n.width, height: n.height });
         }
       },
+      verticalAlign:
+        n && !["frame", "text"].includes(n.shape)
+          ? n.verticalAlign || "middle"
+          : undefined,
       alignment: n?.textAlign || (n?.shape === "text" ? "left" : "center"),
       alignments: n?.textAlignments || [],
       outlineStyle: n?.outlineStyle,
@@ -203,8 +207,8 @@ export function createTextSession({
       wrapper.style.left = `${p.x}px`;
       wrapper.style.top = `${p.y}px`;
     }
-    if (n) input.classList.add("rea-node-editor");
-    else input.classList.add("rea-connector-editor");
+    if (n) input.classList.add("atlasweave-node-editor");
+    else input.classList.add("atlasweave-connector-editor");
     if (n?.shape === "frame") {
       const at = toLocal({
         x: n.x - n.width / 2 + 18 + worldWidth / 2,
@@ -226,10 +230,11 @@ export function createTextSession({
       getFontSize: () => fontSize,
       originalFontSize,
       original: input.value,
+      originalVertical: editor.getVerticalAlign(),
       originalOutlineStyle: n?.outlineStyle,
       originalAlignments: JSON.stringify(n?.textAlignments || []),
     };
-    if (n) n.el.classList.add("rea-editing");
+    if (n) n.el.classList.add("atlasweave-editing");
     selectionControls();
     input.focus();
     input.select();
@@ -278,6 +283,7 @@ export function createTextSession({
       !cancel &&
       (current.input.value !== current.original ||
         JSON.stringify(alignments) !== current.originalAlignments ||
+        current.editor.getVerticalAlign() !== current.originalVertical ||
         current.editor.getOutlineStyle() !== current.originalOutlineStyle ||
         current.getFontSize() !== current.originalFontSize ||
         current.didExplicitResize());
@@ -316,8 +322,8 @@ export function createTextSession({
       );
     }
     diagram
-      .querySelectorAll(".rea-editing")
-      .forEach((el) => el.classList.remove("rea-editing"));
+      .querySelectorAll(".atlasweave-editing")
+      .forEach((el) => el.classList.remove("atlasweave-editing"));
     if (commit) {
       const value = current.input.value;
       change((m) => {
@@ -326,6 +332,8 @@ export function createTextSession({
           if (n) {
             n.label = value || "Untitled";
             n.textAlignments = alignments;
+            if (current.editor.getVerticalAlign())
+              n.verticalAlign = current.editor.getVerticalAlign();
             const outlineStyle = current.editor.getOutlineStyle();
             if (outlineStyle) n.outlineStyle = outlineStyle;
             else delete n.outlineStyle;

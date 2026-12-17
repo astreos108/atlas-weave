@@ -1,9 +1,8 @@
-AtlasWeave 0.11.0 enhances diagram rendering with a Pele adapter while retaining a Mermaid compatibility fallback. AtlasWeave continues to own visual editing, rich text, frames, source links, saved geometry and connector interactions; Pele is a rendering enhancement, not the editor or file format.
+AtlasWeave 0.12.0
 
-- Translate Pele SVG into AtlasWeave editing hooks on the main canvas and clipboard import path.
-- Preserve saved Mermaid source and Board layout metadata.
-- Use existing board theme tokens for source-only previews.
-- Keep remote-image guards and SVG sanitization.
-- Patch compatible cross-spawn and minimatch dependencies.
-
-Desktop Obsidian 1.13.0 or later. Download main.js, manifest.json, styles.css and THIRD_PARTY_NOTICES.txt into your vault's CONFIG_DIR/plugins/atlasweave/ folder (usually .obsidian/plugins/atlasweave/). Enable AtlasWeave. Existing .board files and MRMD badges remain unchanged.
+- Paste fenced Mermaid flowcharts with dotted connectors and inline frame members as editable diagrams.
+- Duplicate selections with Cmd+D or Ctrl+D. Drag a dot to connect, or use the plus to preview and add a branch.
+- Pick horizontal and vertical alignment in one menu. Click outside to save text.
+- Set System, Light or Dark and separate backgrounds in Settings → AtlasWeave.
+- Tint tables and edit wrapped code with language labels, indentation and copy controls.
+- MCP users configuring the bridge by environment variable should use ATLASWEAVE_BRIDGE_FILE. The --bridge-file flag is unchanged.

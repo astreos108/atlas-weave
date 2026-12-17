@@ -8,6 +8,7 @@ import {
 import { routeConnection } from "../connector-geometry.js";
 import { dragSegment, dragBend } from "../connector-routing.js";
 import { nextId } from "../model.js";
+const opposite = { left: "right", right: "left", top: "bottom", bottom: "top" };
 export function createConnectorInteractions({
   board,
   $,
@@ -66,7 +67,16 @@ export function createConnectorInteractions({
           to: id,
           label: "",
           routing: "auto",
-          ...(side ? { fromSide: side } : {}),
+          ...(side
+            ? {
+                fromSide: side,
+                ...(!box
+                  ? {
+                      toSide: opposite[side],
+                    }
+                  : {}),
+              }
+            : {}),
           toRatio: 0,
         });
         board.selection = new Set([id]);
@@ -80,16 +90,22 @@ export function createConnectorInteractions({
   function bindQuickAdd() {
     on(handles, "click", (e) => {
       const button = e.target.closest("[data-port],[data-quick-add]");
-      const side = button?.dataset.port || button?.dataset.quickAdd;
+      const side = button?.dataset.quickAdd;
       if (side && e.detail === 0 && !board.suppressClick) {
-        $(".rea-preview").setAttribute("hidden", "");
+        $(".atlasweave-preview").setAttribute("hidden", "");
         child(side, board.hoveredNode || board.selected);
       }
     });
     on(handles, "pointerover", (e) => {
       const button = e.target.closest("[data-port],[data-quick-add]");
       const from = board.hoveredNode || board.selected;
-      if (!button || !from || board.drag || board.externalEditing) return;
+      if (
+        !button?.dataset.quickAdd ||
+        !from ||
+        board.drag ||
+        board.externalEditing
+      )
+        return;
       const side = button.dataset.port || button.dataset.quickAdd;
       showConnectionPreview(
         from,
@@ -104,7 +120,7 @@ export function createConnectorInteractions({
         !board.drag &&
         !e.relatedTarget?.closest?.("[data-port],[data-quick-add]")
       )
-        $(".rea-preview").setAttribute("hidden", "");
+        $(".atlasweave-preview").setAttribute("hidden", "");
     });
   }
   function connect(from, to, fromSide, targetAttachment) {
@@ -170,7 +186,12 @@ export function createConnectorInteractions({
       if (port && from && !board.externalEditing) {
         e.preventDefault();
         e.stopPropagation();
-        startConnect(e, from, port.dataset.port || port.dataset.quickAdd, true);
+        startConnect(
+          e,
+          from,
+          port.dataset.port || port.dataset.quickAdd,
+          !!port.dataset.quickAdd,
+        );
       }
     });
     bindEdgeHandles();
@@ -186,14 +207,19 @@ export function createConnectorInteractions({
         routing: "auto",
         fromSide: side,
         fromRatio: 0,
-        toSide: hit?.center ? undefined : hit?.side,
+        toSide:
+          ghost && !board.drag
+            ? opposite[side]
+            : hit?.center
+              ? undefined
+              : hit?.side,
         toRatio: hit?.ratio ?? 0,
       },
       board.layout.nodes.values(),
     );
-    const preview = $(".rea-preview");
+    const preview = $(".atlasweave-preview");
     preview.removeAttribute("hidden");
-    $(".rea-preview-line").setAttribute(
+    $(".atlasweave-preview-line").setAttribute(
       "d",
       connectorPath(
         insetEndpoints(geo.points).map(toLocal),
@@ -201,7 +227,7 @@ export function createConnectorInteractions({
         9 * board.zoom,
       ),
     );
-    const rect = $(".rea-thought-ghost");
+    const rect = $(".atlasweave-thought-ghost");
     rect.toggleAttribute("hidden", !ghost);
     if (ghost) {
       const p = toLocal({
@@ -222,7 +248,7 @@ export function createConnectorInteractions({
     board.drag.target = pointed === board.drag.from ? null : pointed;
     if (pointed === board.drag.from) {
       board.drag.newThought = null;
-      $(".rea-preview").setAttribute("hidden", "");
+      $(".atlasweave-preview").setAttribute("hidden", "");
       drawGuides([]);
       highlight();
       return;
@@ -277,7 +303,7 @@ export function createConnectorInteractions({
     canvas.setPointerCapture(e.pointerId);
   }
   function bindEdgeHandles() {
-    on($(".rea-edge-controls"), "pointerdown", (e) => {
+    on($(".atlasweave-edge-controls"), "pointerdown", (e) => {
       const b = e.target.closest("[data-edge-control]");
       if (b)
         startEdgeDrag(e, b.dataset.edgeControl, Number(b.dataset.index) || 0);
@@ -398,7 +424,7 @@ export function createConnectorInteractions({
   }
 
   function drawGuides(guides) {
-    const svg = $(".rea-guides");
+    const svg = $(".atlasweave-guides");
     svg.replaceChildren();
     for (const g of guides) {
       const a = toLocal(
@@ -421,7 +447,7 @@ export function createConnectorInteractions({
         y2: b.y,
       }))
         line.setAttribute(k, v);
-      if (g.kind) line.classList.add("rea-connector-guide");
+      if (g.kind) line.classList.add("atlasweave-connector-guide");
       svg.append(line);
       if (g.point) {
         const at = toLocal(g.point),
@@ -429,7 +455,7 @@ export function createConnectorInteractions({
         dot.setAttribute("cx", at.x);
         dot.setAttribute("cy", at.y);
         dot.setAttribute("r", 4);
-        dot.classList.add("rea-connector-snap");
+        dot.classList.add("atlasweave-connector-snap");
         svg.append(dot);
       }
     }

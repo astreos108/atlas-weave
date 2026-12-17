@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-const port = process.env.REA_BOARD_TEST_PORT || "5199",
+const port = process.env.ATLASWEAVE_TEST_PORT || "5199",
   url = `http://127.0.0.1:${port}`;
 const server = spawn(process.execPath, ["tests/serve-browser.mjs", port], {
   stdio: "pipe",
@@ -10,7 +10,7 @@ const run = (file) =>
   new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [`tests/${file}.mjs`], {
       stdio: "inherit",
-      env: { ...process.env, REA_BOARD_TEST_URL: url },
+      env: { ...process.env, ATLASWEAVE_TEST_URL: url },
     });
     child.on("error", reject);
     child.on("exit", (code) =>

@@ -9,11 +9,11 @@ export function mathLabel(doc, source, renderMath, resolveTitle) {
     "http://www.w3.org/2000/svg",
     "foreignObject",
   );
-  foreign.classList.add("rea-math-label");
+  foreign.classList.add("atlasweave-math-label");
   const content = doc.createElement("div");
-  content.className = "rea-math-content";
+  content.className = "atlasweave-math-content";
   const body = doc.createElement("div");
-  body.className = "rea-math-body";
+  body.className = "atlasweave-math-body";
   for (const run of runs) {
     let el;
     if (run.latex !== undefined) {

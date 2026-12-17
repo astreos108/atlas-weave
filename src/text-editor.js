@@ -21,6 +21,7 @@ export function createTextEditor({
   value,
   alignments = [],
   alignment = "center",
+  verticalAlign,
   outlineStyle,
   fontSize = 16,
   getPreferences,
@@ -38,7 +39,7 @@ export function createTextEditor({
   const abortEditor = () => localAbort.abort();
   signal.addEventListener("abort", abortEditor, { once: true });
   const wrapper = doc.createElement("div");
-  wrapper.className = "rea-text-edit";
+  wrapper.className = "atlasweave-text-edit";
   let lineAlignments = [...alignments];
   const surface = createRichSurface(doc, {
     value,
@@ -48,27 +49,28 @@ export function createTextEditor({
     alignment,
     getAlignments: () => lineAlignments,
     getOutlineStyle: () => outlineStyle,
+    getVerticalAlign: () => verticalAlign,
     setOutlineStyle: (style) => (outlineStyle = style),
   });
   const input = surface.input;
-  input.id = `rea-text-editor-${++editorSequence}`;
+  input.id = `atlasweave-text-editor-${++editorSequence}`;
   const inputLabel = doc.createElement("span");
   inputLabel.id = input.id + "-label";
-  inputLabel.className = "rea-sr-only";
+  inputLabel.className = "atlasweave-sr-only";
   inputLabel.textContent = label;
   input.setAttribute("aria-labelledby", inputLabel.id);
   const tools = doc.createElement("div");
-  tools.className = "rea-text-tools rea-popover";
+  tools.className = "atlasweave-text-tools atlasweave-popover";
   tools.setAttribute("role", "toolbar");
   tools.setAttribute("aria-label", "Text formatting");
   const footer = doc.createElement("div");
-  footer.className = "rea-text-footer";
+  footer.className = "atlasweave-text-footer";
   const counter = doc.createElement("span");
-  counter.className = "rea-character-count";
+  counter.className = "atlasweave-character-count";
   counter.setAttribute("aria-live", "polite");
   const overflow = doc.createElement("button");
   overflow.type = "button";
-  overflow.className = "rea-text-overflow";
+  overflow.className = "atlasweave-text-overflow";
   overflow.textContent = "›";
   overflow.setAttribute("aria-label", "Expand text editor");
   footer.append(counter, overflow);
@@ -126,7 +128,10 @@ export function createTextEditor({
       count = characterCount(input.innerText.replaceAll("\u200b", ""));
     counter.hidden = !prefs.counterEnabled;
     counter.textContent = `${count} / ${prefs.characterTarget}`;
-    counter.classList.toggle("rea-over-target", count > prefs.characterTarget);
+    counter.classList.toggle(
+      "atlasweave-over-target",
+      count > prefs.characterTarget,
+    );
     counter.setAttribute(
       "aria-label",
       `${count} characters, target ${prefs.characterTarget}. ${Math.max(0, prefs.characterTarget - count)} remaining.`,
@@ -228,7 +233,10 @@ export function createTextEditor({
   };
   action("Bold", "B", () => wrap("**"));
   action("Italic", "𝘐", () => wrap("*"));
-  action("Highlight", "▰", () => wrap("=="));
+  setMarkup(
+    action("Highlight", "", () => wrap("==")),
+    icon("highlighter"),
+  );
   action("Numbered list", "1.", () => {
     outlineStyle = undefined;
     input.value = listLines(input.value, selected.start, selected.end, true);
@@ -236,7 +244,7 @@ export function createTextEditor({
     update();
   });
   const outlineControl = doc.createElement("select");
-  outlineControl.className = "rea-outline-style";
+  outlineControl.className = "atlasweave-outline-style";
   outlineControl.setAttribute("aria-label", "Outline numbering style");
   const prompt = doc.createElement("option");
   prompt.value = "";
@@ -298,7 +306,7 @@ export function createTextEditor({
     const text =
       existing?.label || input.value.slice(range.start, range.end) || "Link";
     const panel = doc.createElement("div");
-    panel.className = "rea-live-link-panel rea-popover";
+    panel.className = "atlasweave-live-link-panel atlasweave-popover";
     linkPanel = panel;
     const target = doc.createElement("input");
     target.setAttribute("aria-label", "Link target");
@@ -342,7 +350,7 @@ export function createTextEditor({
     target.select();
   }
   const sizeControl = doc.createElement("select");
-  sizeControl.className = "rea-text-size";
+  sizeControl.className = "atlasweave-text-size";
   sizeControl.setAttribute("aria-label", "Text size");
   sizeControl.title = "Text size (px)";
   for (const size of [
@@ -370,9 +378,50 @@ export function createTextEditor({
   tools.append(sizeControl);
   const alignmentButtons = new Map();
   const alignmentGroup = doc.createElement("div");
-  alignmentGroup.className = "rea-text-alignment";
+  alignmentGroup.className = "atlasweave-text-alignment";
   alignmentGroup.setAttribute("role", "group");
   alignmentGroup.setAttribute("aria-label", "Text alignment");
+  const toggle = action("Paragraph alignment", "", () => {
+    alignmentGroup.hidden = !alignmentGroup.hidden;
+    toggle.setAttribute("aria-expanded", String(!alignmentGroup.hidden));
+  });
+  const collapse = () => {
+    alignmentGroup.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+  };
+  collapse();
+  const verticalButtons = new Map();
+  function syncVertical() {
+    if (!verticalAlign) return;
+    surfaceHost.style.alignItems = {
+      top: "flex-start",
+      middle: "center",
+      bottom: "flex-end",
+    }[verticalAlign];
+    for (const [choice, b] of verticalButtons)
+      b.setAttribute("aria-pressed", String(choice === verticalAlign));
+  }
+  on(
+    doc,
+    "pointerdown",
+    (event) => {
+      if (wrapper.contains(event.target)) {
+        if (
+          !toggle.contains(event.target) &&
+          !alignmentGroup.contains(event.target)
+        )
+          collapse();
+        return;
+      }
+      if (input.contains(event.target)) {
+        collapse();
+        return;
+      }
+      if (event.button === 0 && !event.target.closest(".atlasweave-resizers"))
+        onCommit();
+    },
+    { capture: true },
+  );
   for (const choice of ALIGNMENTS) {
     const b = action("Align " + choice, "", () => {
       const { first, last } = paragraphRange(
@@ -381,6 +430,7 @@ export function createTextEditor({
         selected.end,
       );
       for (let i = first; i <= last; i++) lineAlignments[i] = choice;
+      collapse();
       input.focus();
       input.setSelectionRange(selected.start, selected.end);
       update();
@@ -389,7 +439,21 @@ export function createTextEditor({
     alignmentButtons.set(choice, b);
     alignmentGroup.append(b);
   }
-  tools.append(alignmentGroup);
+  if (verticalAlign)
+    for (const choice of ["top", "middle", "bottom"]) {
+      const b = action("Align " + choice, "", () => {
+        verticalAlign = choice;
+        syncVertical();
+        collapse();
+        input.focus();
+        update();
+      });
+      setMarkup(b, icon("align-" + choice));
+      verticalButtons.set(choice, b);
+      alignmentGroup.append(b);
+    }
+  syncVertical();
+  wrapper.append(alignmentGroup);
   function syncAlignment() {
     const { first } = paragraphRange(
       input.value,
@@ -397,6 +461,7 @@ export function createTextEditor({
       input.selectionEnd,
     );
     const current = lineAlignments[first] || alignment;
+    setMarkup(toggle, icon("align-" + current));
     for (const [choice, b] of alignmentButtons)
       b.setAttribute("aria-pressed", String(choice === current));
     surface.refreshAlignment();
@@ -624,11 +689,11 @@ export function createTextEditor({
       return;
     }
     expanded = !expanded;
-    wrapper.classList.toggle("rea-editor-expanded", expanded);
+    wrapper.classList.toggle("atlasweave-editor-expanded", expanded);
     input.focus();
     update();
   });
-  wrapper.classList.add("rea-inplace-tools");
+  wrapper.classList.add("atlasweave-inplace-tools");
   syncAlignment();
   return {
     input,
@@ -637,6 +702,7 @@ export function createTextEditor({
     setFontSize,
     getAlignments: () => lineAlignments,
     getOutlineStyle: () => outlineStyle,
+    getVerticalAlign: () => verticalAlign,
     setOutlineStyle: (style) => (outlineStyle = style),
     remove: () => {
       localAbort.abort();

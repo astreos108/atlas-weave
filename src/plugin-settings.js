@@ -17,10 +17,46 @@ export class BoardSettings extends PluginSettingTab {
         control: { type: "text", key: "characterTarget", defaultValue: "280" },
       },
       {
-        name: "Board background",
-        desc: "Enter a hex color, for example #fffdf5, #f5fbff or #f5faf3.",
+        name: "Board theme",
         control: {
-          type: "text",
+          type: "dropdown",
+          key: "theme",
+          defaultValue: "system",
+          options: { system: "System", light: "Light", dark: "Dark" },
+        },
+      },
+      {
+        name: "Snap to grid",
+        control: { type: "toggle", key: "snap", defaultValue: true },
+      },
+      {
+        name: "Dark background",
+        control: {
+          type: "dropdown",
+          key: "darkBackground",
+          defaultValue: "#1c1c1e",
+          options: {
+            [this.plugin.settings.darkBackground]:
+              "Custom (" + this.plugin.settings.darkBackground + ")",
+            "#1c1c1e": "Charcoal",
+            "#121d2b": "Midnight",
+            "#14251f": "Forest",
+          },
+        },
+      },
+      {
+        name: "Light background",
+
+        control: {
+          type: "dropdown",
+          options: {
+            [this.plugin.settings.background]:
+              "Custom (" + this.plugin.settings.background + ")",
+            "#fffdf5": "Ivory",
+            "#f5fbff": "Ice",
+            "#f5faf3": "Sage",
+            "#ffffff": "White",
+          },
           key: "background",
           defaultValue: "#fffdf5",
         },
@@ -74,6 +110,8 @@ export class BoardSettings extends PluginSettingTab {
     ];
   }
   getControlValue(key) {
+    if (Object.hasOwn(this.plugin.settings, key) && key !== "characterTarget")
+      return this.plugin.settings[key];
     return key === "characterTarget"
       ? String(this.plugin.settings.characterTarget || 280)
       : super.getControlValue(key);
@@ -83,6 +121,10 @@ export class BoardSettings extends PluginSettingTab {
       await this.plugin.setTextPreferences({ [key]: value });
       return;
     }
+    if (key === "theme") return this.plugin.setTheme(value);
+    if (key === "snap") return this.plugin.setSnap(value);
+    if (key === "darkBackground")
+      return this.plugin.setAppearance({ darkBackground: value });
     if (key === "background") {
       await this.plugin.setAppearance({ background: value });
       return;

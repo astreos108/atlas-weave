@@ -17,7 +17,7 @@ const src = () =>
     ),
   model = async () => parse(await src());
 const paste = async (text) =>
-  page.locator(".rea-canvas").evaluate((el, text) => {
+  page.locator(".atlasweave-canvas").evaluate((el, text) => {
     el.focus();
     const d = new DataTransfer();
     d.setData("text/plain", text);
@@ -30,7 +30,7 @@ const paste = async (text) =>
     );
   }, text);
 try {
-  await page.goto(process.env.REA_BOARD_TEST_URL || "http://127.0.0.1:5178");
+  await page.goto(process.env.ATLASWEAVE_TEST_URL || "http://127.0.0.1:5178");
   await page.locator(".node").first().waitFor();
   await page.getByRole("button", { name: "Rename board", exact: true }).click();
   await page
@@ -52,7 +52,7 @@ try {
     .getByRole("button", { name: "Sage background", exact: true })
     .click();
   assert.equal(
-    await page.locator(".rea").getAttribute("data-background"),
+    await page.locator(".atlasweave").getAttribute("data-background"),
     "#f5faf3",
   );
   await page
@@ -60,17 +60,20 @@ try {
     .click();
   assert.equal(
     await page
-      .locator(".rea-canvas")
+      .locator(".atlasweave-canvas")
       .evaluate((el) => getComputedStyle(el).backgroundImage),
     "none",
   );
   await page.reload();
   await page.locator(".node").first().waitFor();
   assert.equal(
-    await page.locator(".rea").getAttribute("data-background"),
+    await page.locator(".atlasweave").getAttribute("data-background"),
     "#f5faf3",
   );
-  assert.equal(await page.locator(".rea").getAttribute("data-grid"), "false");
+  assert.equal(
+    await page.locator(".atlasweave").getAttribute("data-grid"),
+    "false",
+  );
   await page
     .getByRole("button", { name: "More board options", exact: true })
     .click();
@@ -82,7 +85,7 @@ try {
     .click();
   assert.notEqual(
     await page
-      .locator(".rea-canvas")
+      .locator(".atlasweave-canvas")
       .evaluate((el) => getComputedStyle(el).backgroundImage),
     "none",
   );
@@ -93,20 +96,20 @@ try {
   await hexInput.fill("#eaf8ef");
   await hexInput.press("Enter");
   assert.equal(
-    await page.locator(".rea").getAttribute("data-background"),
+    await page.locator(".atlasweave").getAttribute("data-background"),
     "#eaf8ef",
   );
   await hexInput.fill("invalid");
   await hexInput.press("Enter");
   assert.equal(
-    await page.locator(".rea").getAttribute("data-background"),
+    await page.locator(".atlasweave").getAttribute("data-background"),
     "#eaf8ef",
   );
   await page
     .getByRole("button", { name: "Ivory background", exact: true })
     .click();
   const menuIcons = await page
-    .locator(".rea-menu-actions button svg")
+    .locator(".atlasweave-menu-actions button svg")
     .evaluateAll((icons) => icons.map((icon) => icon.innerHTML));
   assert.equal(
     new Set(menuIcons).size,
@@ -123,13 +126,13 @@ try {
   await paste('flowchart LR\n x["Clipboard 😀"] --> y["Editable"]');
   await page.waitForTimeout(500);
   assert.equal((await model()).nodes.length, count + 2);
-  assert.equal(await page.locator(".rea-selected").count(), 2);
+  assert.equal(await page.locator(".atlasweave-selected").count(), 2);
   // Plain copy/paste is Mermaid and retains a selected subgraph.
-  await page.locator(".rea-canvas").focus();
+  await page.locator(".atlasweave-canvas").focus();
   await page.keyboard.press("ControlOrMeta+c");
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   assert.equal(parse(copied).nodes.length, 2);
-  await page.locator(".rea-canvas").focus();
+  await page.locator(".atlasweave-canvas").focus();
   console.log("copy PNG");
   await page.keyboard.press("ControlOrMeta+Shift+c");
   await page.waitForTimeout(1500);
@@ -139,7 +142,7 @@ try {
   });
   assert.ok(
     png.includes("image/png"),
-    await page.locator(".rea-status").innerText(),
+    await page.locator(".atlasweave-status").innerText(),
   );
   console.log("copy SVG");
   await page.mouse.click(1200, 800, { button: "right" });
@@ -152,7 +155,7 @@ try {
   assert.ok(svg.startsWith("<svg"));
   assert.ok(svg.includes("Clipboard 😀"));
   assert.ok(!svg.includes("A little idea"));
-  assert.ok(!svg.includes("rea-quick-add"));
+  assert.ok(!svg.includes("atlasweave-quick-add"));
   // Native Board text copying remains editable and additive.
   console.log("paste roundtrip");
   await paste(copied);
@@ -185,7 +188,9 @@ try {
   await page.keyboard.press("Escape");
   assert.equal((await model()).nodes.length, count + 5);
   // Pan completely away; recovery must stay available.
-  await page.locator(".rea-canvas").hover({ position: { x: 1000, y: 700 } });
+  await page
+    .locator(".atlasweave-canvas")
+    .hover({ position: { x: 1000, y: 700 } });
   await page.mouse.wheel(7000, 7000);
   await page
     .getByRole("button", { name: "Zoom to content", exact: true })
@@ -202,12 +207,12 @@ try {
   );
   // World-grid phase matches the SVG origin at arbitrary pan/zoom.
   const phase = await page.evaluate(() => {
-    const c = document.querySelector(".rea-canvas"),
+    const c = document.querySelector(".atlasweave-canvas"),
       r = c.getBoundingClientRect(),
       s = getComputedStyle(c),
       size = parseFloat(s.backgroundSize),
       [x, y] = s.backgroundPosition.split(" ").map(parseFloat),
-      m = document.querySelector(".rea-diagram svg").getScreenCTM();
+      m = document.querySelector(".atlasweave-diagram svg").getScreenCTM();
     return [
       (((m.e - r.left - x - size / 2) % size) + size) % size,
       (((m.f - r.top - y - size / 2) % size) + size) % size,
@@ -218,7 +223,7 @@ try {
   for (let i = 0; i < 12; i++)
     await page.getByRole("button", { name: "Zoom out", exact: true }).click();
   assert.ok(
-    await page.locator(".rea-canvas").evaluate((el) =>
+    await page.locator(".atlasweave-canvas").evaluate((el) =>
       getComputedStyle(el)
         .backgroundSize.split(",")
         .some((size) => parseFloat(size) >= 8),
@@ -241,7 +246,7 @@ try {
     ),
   );
   await guidePage.goto(
-    process.env.REA_BOARD_TEST_URL || "http://127.0.0.1:5178",
+    process.env.ATLASWEAVE_TEST_URL || "http://127.0.0.1:5178",
   );
   await guidePage
     .getByRole("button", { name: "Edit Snap A", exact: true })
@@ -258,10 +263,10 @@ try {
     steps: 12,
   });
   await guidePage.waitForTimeout(80);
-  assert.ok((await guidePage.locator(".rea-guides line").count()) > 0);
+  assert.ok((await guidePage.locator(".atlasweave-guides line").count()) > 0);
   await guidePage.mouse.up();
   await guidePage.waitForTimeout(100);
-  assert.equal(await guidePage.locator(".rea-guides line").count(), 0);
+  assert.equal(await guidePage.locator(".atlasweave-guides line").count(), 0);
   const saved = parse(
     await guidePage.evaluate(
       () => JSON.parse(localStorage.getItem("atlasweave-board-v1")).source,

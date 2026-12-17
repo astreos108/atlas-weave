@@ -63,7 +63,7 @@ try {
       ),
     source,
   );
-  await page.goto(process.env.REA_BOARD_TEST_URL || "http://127.0.0.1:5178");
+  await page.goto(process.env.ATLASWEAVE_TEST_URL || "http://127.0.0.1:5178");
   const node = () => page.locator('.node[id*="flowchart-a-"]');
   await node().waitFor();
   await node().dblclick();
@@ -71,7 +71,10 @@ try {
     ib = await input.boundingBox();
   assert.ok(ib.width > nb.width * 0.8, "live editor uses the shape text width");
   assert.equal(await input.getAttribute("contenteditable"), "true");
-  assert.equal(await page.locator(".rea-character-count").isVisible(), false);
+  assert.equal(
+    await page.locator(".atlasweave-character-count").isVisible(),
+    false,
+  );
   await input.fill("Draft across applications");
   const other = await context.newPage();
   await other.goto("about:blank");
@@ -117,7 +120,7 @@ try {
   await node().dblclick();
   await input.fill("Text can exceed the target freely");
   assert.equal(
-    await page.locator(".rea-character-count").innerText(),
+    await page.locator(".atlasweave-character-count").innerText(),
     "33 / 10",
   );
   await input.fill("one\ntwo\nthree");
@@ -140,13 +143,18 @@ try {
   assert.match(await input.evaluate((el) => el.value), /\n4\. $/);
   const text =
     "**Bold** and *italic* ==marked== [[Folder/My Note|Visible title]] [Site](https://example.com)\nSecond paragraph\nJustified words that wrap across more than one display line and remain readable, with enough additional material to exercise the overflow indicator and still retain every character when the shape is fitted to its content";
-  const beforeGrowth = await node().locator(".rea-live-foreign").boundingBox();
+  const beforeGrowth = await node()
+    .locator(".atlasweave-live-foreign")
+    .boundingBox();
   await input.fill(text);
-  const afterGrowth = await node().locator(".rea-live-foreign").boundingBox();
+  const afterGrowth = await node()
+    .locator(".atlasweave-live-foreign")
+    .boundingBox();
   assert.ok(afterGrowth.height > beforeGrowth.height);
   assert.ok(Math.abs(afterGrowth.y - beforeGrowth.y) < 1);
   assert.equal(afterGrowth.width, beforeGrowth.width);
   await input.evaluate((el) => el.setSelectionRange(0, 4));
+  await page.getByRole("button", { name: "Paragraph alignment" }).click();
   await page.getByRole("button", { name: "Align left", exact: true }).click();
   const second = text.indexOf("Second"),
     third = text.indexOf("Justified");
@@ -155,12 +163,14 @@ try {
     second,
   );
   await input.press("ArrowRight");
+  await page.getByRole("button", { name: "Paragraph alignment" }).click();
   await page.getByRole("button", { name: "Align right", exact: true }).click();
   await input.evaluate(
     (el, start) => el.setSelectionRange(start, start + 6),
     third,
   );
   await input.press("ArrowRight");
+  await page.getByRole("button", { name: "Paragraph alignment" }).click();
   await page
     .getByRole("button", { name: "Align justify", exact: true })
     .click();
@@ -172,7 +182,7 @@ try {
   );
   assert.ok(await node().locator('tspan[font-weight="600"]').count());
   assert.ok(await node().locator('tspan[font-style="italic"]').count());
-  assert.ok(await node().locator(".rea-text-marks rect").count());
+  assert.ok(await node().locator(".atlasweave-text-marks rect").count());
   assert.ok((await node().textContent()).includes("Visible title"));
   assert.equal(
     await node().locator('a[data-text-link="https://example.com"]').count(),
@@ -190,7 +200,7 @@ try {
     force: true,
   });
   await page.waitForTimeout(250);
-  assert.equal(await node().locator(".rea-text-truncated").count(), 0);
+  assert.equal(await node().locator(".atlasweave-text-truncated").count(), 0);
   assert.ok((await model()).nodes.find((n) => n.id === "a").size.width > 320);
   // Double-click empty frame interior creates a member without renaming the frame.
   const frame = page.locator('.node[id*="flowchart-f-"]'),
@@ -204,13 +214,13 @@ try {
   assert.equal(next.nodes.find((n) => n.id === "f").members.length, 3);
   // Isolate lifecycle mounts from the demo mount and its pending rendering work.
   await page.goto(
-    new URL("/session.html", process.env.REA_BOARD_TEST_URL).href,
+    new URL("/session.html", process.env.ATLASWEAVE_TEST_URL).href,
   );
   // Reuse a view as Obsidian does when navigating pages, retaining cursor and draft.
   await page.evaluate(async (source) => {
     const { mount } = await import("/src/canvas.js");
     const host = document.createElement("div");
-    host.className = "rea-test-session";
+    host.className = "atlasweave-test-session";
     host.style.height = "900px";
     document.body.replaceChildren(host);
     window.sessionBoard = mount(host, {
@@ -229,12 +239,15 @@ try {
     await window.sessionBoard.flush();
     window.sessionBoard.destroy();
     const { mount } = await import("/src/canvas.js");
-    window.sessionBoard = mount(document.querySelector(".rea-test-session"), {
-      source: window.sessionSource,
-      title: "Session",
-      editorSession: session,
-      save: async () => {},
-    });
+    window.sessionBoard = mount(
+      document.querySelector(".atlasweave-test-session"),
+      {
+        source: window.sessionSource,
+        title: "Session",
+        editorSession: session,
+        save: async () => {},
+      },
+    );
   });
   await input.waitFor();
   assert.equal(
@@ -260,7 +273,7 @@ try {
   await input.press("Escape");
   assert.equal(
     await page
-      .locator(".node.rea-selected .rea-node-text")
+      .locator(".node.atlasweave-selected .atlasweave-node-text")
       .evaluate((el) => getComputedStyle(el).fontSize),
     "28px",
   );

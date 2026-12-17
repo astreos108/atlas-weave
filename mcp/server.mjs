@@ -11,7 +11,7 @@ import {
 import { BRIDGE_TOOLS, BRIDGE_CAPABILITIES } from "../src/bridge-contract.js";
 const flag = process.argv.indexOf("--bridge-file"),
   bridgeFile =
-    flag >= 0 ? process.argv[flag + 1] : process.env.REA_BOARD_BRIDGE_FILE;
+    flag >= 0 ? process.argv[flag + 1] : process.env.ATLASWEAVE_BRIDGE_FILE;
 if (!bridgeFile) {
   process.stderr.write(
     "Supply --bridge-file /path/to/vault/.obsidian/plugins/atlasweave/bridge.json\n",
@@ -19,7 +19,7 @@ if (!bridgeFile) {
   process.exit(1);
 }
 const server = new Server(
-  { name: "atlas-weave", version: "0.11.0" },
+  { name: "atlas-weave", version: "0.12.0" },
   { capabilities: { tools: {}, resources: {} } },
 );
 server.setRequestHandler(ListToolsRequestSchema, async () => ({

@@ -40,7 +40,7 @@ try {
   await page.addInitScript(() =>
     localStorage.setItem("atlasweave-snap", "false"),
   );
-  await page.goto(process.env.REA_BOARD_TEST_URL || "http://127.0.0.1:5178");
+  await page.goto(process.env.ATLASWEAVE_TEST_URL || "http://127.0.0.1:5178");
   await page.locator(".node").first().waitFor();
   const node = page.getByRole("button", {
       name: "Edit A little idea",
@@ -52,7 +52,10 @@ try {
     });
   const start = await center(node),
     otherStart = await center(other),
-    path = await page.locator(".rea-wires path").first().getAttribute("d");
+    path = await page
+      .locator(".atlasweave-wires path")
+      .first()
+      .getAttribute("d");
   await drag(node, 100, -150);
   await page.waitForFunction(() =>
     localStorage.getItem("atlasweave-board-v1")?.includes("board-layout"),
@@ -61,7 +64,7 @@ try {
   assert.ok(Math.abs(end.x - start.x - 100) < 2);
   assert.ok(Math.abs(end.y - start.y + 150) < 2);
   assert.notEqual(
-    await page.locator(".rea-wires path").first().getAttribute("d"),
+    await page.locator(".atlasweave-wires path").first().getAttribute("d"),
     path,
   );
   const otherEnd = await center(other);
@@ -76,12 +79,12 @@ try {
   await showSource();
   assert.equal(
     await page
-      .locator(".rea-source")
+      .locator(".atlasweave-source")
       .evaluate((el) => el.value ?? el.textContent),
     moved,
   );
   await page.getByRole("button", { name: "Apply changes" }).click();
-  assert.equal(await page.locator(".rea-source-error").innerText(), "");
+  assert.equal(await page.locator(".atlasweave-source-error").innerText(), "");
   // A second drag after zooming must use world coordinates; undo returns the exact source.
   await page.getByRole("button", { name: "Zoom in", exact: true }).click();
   await drag(node, 60, 60);
@@ -120,7 +123,7 @@ try {
   assert.ok(parse(await source()).nodes.every((n) => !n.position));
   // Blank boards can create their first shape, and negative positions remain visible after Fit.
   await showSource();
-  await page.locator(".rea-source").fill("flowchart LR");
+  await page.locator(".atlasweave-source").fill("flowchart LR");
   await page.getByRole("button", { name: "Apply changes" }).click();
   await page.waitForFunction(
     () => document.querySelectorAll(".node").length === 0,

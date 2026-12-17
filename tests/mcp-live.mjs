@@ -3,7 +3,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-const bridgeFile = process.env.REA_BOARD_BRIDGE_FILE,
+const bridgeFile = process.env.ATLASWEAVE_BRIDGE_FILE,
   config = JSON.parse(await readFile(bridgeFile, "utf8"));
 for (const headers of [
   { Authorization: "Bearer invalid" },
@@ -16,7 +16,10 @@ for (const headers of [
   });
   assert.equal(r.status, 403);
 }
-const client = new Client({ name: "rea-board-live-test", version: "0.7.0" }),
+const client = new Client({
+    name: "atlasweave-board-live-test",
+    version: "0.7.0",
+  }),
   transport = new StdioClientTransport({
     command: process.execPath,
     args: [resolve("mcp/server.mjs"), "--bridge-file", bridgeFile],
@@ -38,7 +41,7 @@ try {
   const caps = await call("board_get_capabilities");
   assert.equal(caps.editableDiagram, "flowchart");
   const path =
-    process.env.REA_BOARD_TEST_BOARD ||
+    process.env.ATLASWEAVE_TEST_BOARD ||
     `AtlasWeave tests/MCP verification ${Date.now()}.board`;
   const created = await call("board_create", {
     path,
@@ -99,9 +102,9 @@ try {
     await call("board_read", { path: "../outside.board" }, true),
     /vault-relative/,
   );
-  if (process.env.REA_BOARD_TEST_NOTE) {
+  if (process.env.ATLASWEAVE_TEST_NOTE) {
     const targets = await call("board_note_targets", {
-      path: process.env.REA_BOARD_TEST_NOTE,
+      path: process.env.ATLASWEAVE_TEST_NOTE,
     });
     assert.ok(targets.length);
   }
@@ -110,7 +113,7 @@ try {
   const resource = await client.readResource({ uri: "board://capabilities" });
   assert.ok(resource.contents[0].text.includes("sourceOnlyDiagrams"));
   console.log(
-    `PASS: live SDK MCP discovery (${listed.tools.length} tools), owner-token auth, Origin rejection, create/read/guarded edit/branch expansion, stale-write protection, vault path protection, ${process.env.REA_BOARD_TEST_NOTE ? "note targets tested" : "optional note-target check skipped"}, resources and native view refresh. Example: ${path}`,
+    `PASS: live SDK MCP discovery (${listed.tools.length} tools), owner-token auth, Origin rejection, create/read/guarded edit/branch expansion, stale-write protection, vault path protection, ${process.env.ATLASWEAVE_TEST_NOTE ? "note targets tested" : "optional note-target check skipped"}, resources and native view refresh. Example: ${path}`,
   );
 } finally {
   await client.close();
