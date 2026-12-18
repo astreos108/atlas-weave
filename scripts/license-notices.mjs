@@ -40,4 +40,5 @@ export async function writeNotices(inputs) {
       throw new Error(`Missing license notice for bundled dependency ${id}`);
   }
   await writeFile("THIRD_PARTY_NOTICES.txt", text);
+  return text;
 }

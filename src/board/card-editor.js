@@ -413,7 +413,8 @@ export function createCardEditor({
           fitCode();
         });
         toolbar.append(
-          button("Copy code", "Copy", async () => {
+          button("Copy code", "Copy", async (event) => {
+            if (!event.isTrusted) return;
             try {
               await win.navigator.clipboard.writeText(content.value);
               status("Code copied.");
@@ -453,6 +454,7 @@ export function createCardEditor({
         body.append(preview);
       }
     }
+    root.classList.add("atlasweave-editing-card");
     root.append(panel);
     node.el.classList.add("atlasweave-card-is-editing");
     selectCard(node.id);
@@ -495,6 +497,7 @@ export function createCardEditor({
     closeCardEditor = () => {
       root.removeEventListener("dblclick", saveOnDoubleClickAway, true);
       win.clearTimeout(previewFrame);
+      root.classList.remove("atlasweave-editing-card");
       panel.remove();
       node.el.classList.remove("atlasweave-card-is-editing");
       closeCardEditor = undefined;

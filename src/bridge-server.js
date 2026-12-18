@@ -10,7 +10,7 @@ import {
   validateModel,
 } from "./bridge-operations.js";
 import { parse } from "./model.js";
-import { noteTargets, isLinkableNote } from "./note-links.js";
+import { noteTargets } from "./note-links.js";
 const VIEW = "atlasweave";
 export function createBoardService(app, plugin, hash) {
   const serializeWrite = createKeyedQueue();
@@ -87,12 +87,10 @@ export function createBoardService(app, plugin, hash) {
       vault: app.vault.getName(),
     }),
     board_list: async (a) =>
-      app.vault
-        .getFiles()
-        .filter(
-          (f) =>
-            f.extension === "board" &&
-            f.path.toLowerCase().includes((a.query || "").toLowerCase()),
+      plugin.vaultSearch
+        .boards()
+        .filter((f) =>
+          f.path.toLowerCase().includes((a.query || "").toLowerCase()),
         )
         .slice(0, a.limit || 50)
         .map((f) => ({ path: f.path, title: f.basename })),
@@ -130,9 +128,8 @@ export function createBoardService(app, plugin, hash) {
     },
     board_search_notes: async (a) => {
       const query = a.query.toLowerCase();
-      return app.vault
-        .getMarkdownFiles()
-        .filter(isLinkableNote)
+      return plugin.vaultSearch
+        .notes()
         .filter((f) => {
           const aliases =
             app.metadataCache.getFileCache(f)?.frontmatter?.aliases;
@@ -258,9 +255,12 @@ export async function startBridge(app, plugin) {
       server.listen(0, "127.0.0.1", resolve);
     });
     server.unref();
+    // Vault adapters cannot request owner-only creation. Never truncate an existing
+    // credential (which might have stale permissions or be a symlink).
+    const tempPath = configPath + "." + crypto.randomUUID() + ".tmp";
     try {
       await fs.writeFile(
-        configPath,
+        tempPath,
         JSON.stringify(
           {
             version: 1,
@@ -271,11 +271,12 @@ export async function startBridge(app, plugin) {
           null,
           2,
         ),
-        { mode: 0o600 },
+        { mode: 0o600, flag: "wx" },
       );
-      await fs.chmod(configPath, 0o600);
+      await fs.rename(tempPath, configPath);
     } catch (error) {
       server.close();
+      if (error.code !== "EEXIST") await fs.unlink(tempPath).catch(() => {});
       throw error;
     }
     return {

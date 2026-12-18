@@ -33,7 +33,8 @@ export function createViewport({
     $(".atlasweave-percent").textContent = `${Math.round(board.zoom * 100)}%`;
     const layers = gridLayers(board.zoom, board.pan),
       color = getComputedStyle(root).getPropertyValue("--grid").trim();
-    canvas.style.backgroundImage = layers
+    const visibleLayers = root.dataset.grid === "false" ? [] : layers;
+    canvas.style.backgroundImage = visibleLayers
       .map(
         (l) =>
           `radial-gradient(${l.visible ? color : "transparent"} ${l.radius}px, transparent ${l.radius}px)`,

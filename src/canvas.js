@@ -1249,6 +1249,8 @@ export function mount(root, options) {
       menu.hidden = !open;
       $("[data-action=shapes]").setAttribute("aria-expanded", String(open));
     }
+    if (!e.isTrusted && ["paste", "copy-png", "copy-svg"].includes(action))
+      return;
     if (action) actions[action]?.();
     const t = e.target.closest("[data-tool]")?.dataset.tool;
     if (t) {
@@ -1328,7 +1330,7 @@ export function mount(root, options) {
     if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "c") {
       e.preventDefault();
       e.stopPropagation();
-      copyVisual(e.altKey ? "svg" : "png");
+      if (e.isTrusted) copyVisual(e.altKey ? "svg" : "png");
       return;
     }
     if ((e.metaKey || e.ctrlKey) && e.key === "0") {

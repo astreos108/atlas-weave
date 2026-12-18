@@ -112,8 +112,6 @@ export function createLayout(svg, model, identify, options = {}) {
       "stroke-width": 1.2,
       class: "atlasweave-shape-body",
     });
-    n.shapeEl.style.fill = n.fill;
-    n.shapeEl.style.stroke = n.stroke;
     if (n.shape === "line") {
       n.lineEl = element("line", { class: "atlasweave-standalone-line" });
       n.lineEl.style.stroke = n.stroke;
@@ -122,7 +120,7 @@ export function createLayout(svg, model, identify, options = {}) {
       "text-anchor": "middle",
       class: "atlasweave-node-text",
     });
-    if (n.shape !== "frame")
+    if (n.shape !== "frame" && n.shape !== "text")
       n.el.style.setProperty("--shape-ink", shapeInk(n.fill));
     n.textMarks = element("g", { class: "atlasweave-text-marks" });
     n.linkIndicator = element("g", {
@@ -180,6 +178,10 @@ export function createLayout(svg, model, identify, options = {}) {
       ".edgePaths,.edgeLabels,.atlasweave-wires,.atlasweave-wire-labels,.atlasweave-wire-defs,.cluster",
     )
     .forEach((el) => el.remove());
+  // Editable geometry now owns the styles. Mermaid's embedded ID selectors
+  // would otherwise override the board's strokes, text marks and icons.
+  svg.querySelector(":scope > style")?.remove();
+  svg.style.removeProperty("max-width");
   const labelLayer = element("g", { class: "atlasweave-wire-labels" });
   const wires = element("g", { class: "atlasweave-wires" }),
     defs = element("defs", { class: "atlasweave-wire-defs" });

@@ -150,9 +150,6 @@
 .atlasweave * {
   box-sizing: border-box;
 }
-.atlasweave [hidden] {
-  display: none !important;
-}
 .atlasweave button,
 .atlasweave input,
 .atlasweave textarea,
@@ -233,8 +230,8 @@
 .atlasweave-diagram .node.atlasweave-selected > polygon,
 .atlasweave-diagram .node.atlasweave-selected > path,
 .atlasweave-diagram .node:focus-visible > rect {
-  stroke: var(--purple) !important;
-  stroke-width: 2px !important;
+  stroke: var(--purple);
+  stroke-width: 2px;
   filter: drop-shadow(
     0 3px 8px color-mix(in srgb, var(--purple) 8%, transparent)
   );
@@ -242,8 +239,8 @@
 .atlasweave-diagram .node.atlasweave-target > rect,
 .atlasweave-diagram .node.atlasweave-target > polygon,
 .atlasweave-diagram .node.atlasweave-target > path {
-  stroke: var(--purple) !important;
-  stroke-width: 3px !important;
+  stroke: var(--purple);
+  stroke-width: 3px;
   filter: drop-shadow(
     0 0 8px color-mix(in srgb, var(--purple) 31%, transparent)
   );
@@ -469,7 +466,7 @@
   cursor: pointer;
 }
 .atlasweave-wires .atlasweave-edge-hit {
-  stroke: transparent !important;
+  stroke: transparent;
   stroke-width: 18px;
   fill: none;
   pointer-events: stroke;
@@ -490,19 +487,19 @@
 .atlasweave-wires .atlasweave-selected-edge .atlasweave-edge-line {
   stroke-width: 2.5px;
 }
-.atlasweave-inline-text {
+.atlasweave[data-theme] .atlasweave-inline-text {
   position: absolute;
   transform: translate(-50%, -50%);
   height: 100%;
   min-height: 34px;
-  padding: 5px 7px !important;
-  background: var(--surface) !important;
-  border: 1.5px solid var(--focus) !important;
-  border-radius: 6px !important;
+  padding: 5px 7px;
+  background: var(--surface);
+  border: 1.5px solid var(--focus);
+  border-radius: 6px;
   text-align: center;
-  box-shadow: 0 2px 12px color-mix(in srgb, var(--purple) 8%, transparent) !important;
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--purple) 8%, transparent);
   z-index: 9;
-  outline: none !important;
+  outline: none;
 }
 .atlasweave-zoom {
   position: absolute;
@@ -653,7 +650,7 @@
   padding: 8px 14px;
 }
 .workspace-leaf-content[data-type="atlasweave"] .view-content {
-  padding: 0 !important;
+  padding: 0;
   overflow: hidden;
 }
 @media (max-width: 600px) {
@@ -908,13 +905,13 @@
   white-space: nowrap;
   font-size: 12px;
 }
-.atlasweave-presenting .atlasweave-toolbar,
-.atlasweave-presenting .atlasweave-context,
-.atlasweave-presenting .atlasweave-handles,
-.atlasweave-presenting .atlasweave-resizers,
-.atlasweave-presenting .atlasweave-edge-controls,
-.atlasweave-presenting .atlasweave-zoom {
-  display: none !important;
+.atlasweave.atlasweave-presenting .atlasweave-toolbar,
+.atlasweave.atlasweave-presenting .atlasweave-context,
+.atlasweave.atlasweave-presenting .atlasweave-handles,
+.atlasweave.atlasweave-presenting .atlasweave-resizers,
+.atlasweave.atlasweave-presenting .atlasweave-edge-controls,
+.atlasweave.atlasweave-presenting .atlasweave-zoom {
+  display: none;
 }
 /* Interaction foundation: one origin for the visible grid and world snapping. */
 .atlasweave-canvas {
@@ -924,38 +921,38 @@
     transparent 1.2px
   );
 }
-.atlasweave-title,
-.atlasweave-title-input {
-  position: absolute !important;
+.atlasweave[data-theme] .atlasweave-title,
+.atlasweave[data-theme] .atlasweave-title-input {
+  position: absolute;
   left: 20px;
   top: 16px;
   z-index: 8;
   max-width: calc(100% - 120px);
-  font-weight: 600 !important;
-  font-size: 13px !important;
-  padding: 7px 10px !important;
-  border: 1px solid transparent !important;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--paper) !important;
+  background: var(--paper);
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
 }
-.atlasweave-title:hover {
-  border-color: var(--line) !important;
-  background: var(--surface) !important;
+.atlasweave[data-theme] .atlasweave-title:hover {
+  border-color: var(--line);
+  background: var(--surface);
 }
-.atlasweave-title-input {
+.atlasweave[data-theme] .atlasweave-title-input {
   width: 280px;
   outline: 2px solid var(--purple);
 }
-.atlasweave-recover {
+.atlasweave[data-theme] .atlasweave-recover {
   position: absolute;
   right: 20px;
   bottom: 77px;
   z-index: 8;
-  padding: 10px 16px !important;
-  box-shadow: 0 4px 20px color-mix(in srgb, var(--shadow) 7%, transparent) !important;
+  padding: 10px 16px;
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--shadow) 7%, transparent);
 }
 .atlasweave-guides {
   position: absolute;
@@ -975,8 +972,8 @@
   border: 1.5px solid var(--purple);
 }
 .atlasweave-diagram .node.atlasweave-selected > .atlasweave-shape-body {
-  filter: none !important;
-  stroke-width: 1.2px !important;
+  filter: none;
+  stroke-width: 1.2px;
 }
 .atlasweave button.atlasweave-port {
   width: 9px;
@@ -990,16 +987,16 @@
   height: 9px;
   border-color: var(--purple);
 }
-.atlasweave-quick-add {
+.atlasweave[data-theme] .atlasweave-quick-add {
   position: absolute;
   pointer-events: auto;
   transform: translate(-50%, -50%);
-  width: 19px !important;
-  height: 19px !important;
-  border-radius: 50% !important;
-  padding: 0 !important;
-  font-size: 15px !important;
-  color: var(--purple) !important;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  padding: 0;
+  font-size: 15px;
+  color: var(--purple);
   opacity: 0.85;
   transition:
     opacity 120ms,
@@ -1043,9 +1040,9 @@
 .atlasweave-diagram
   .node:hover:not(.atlasweave-selected)
   .atlasweave-shape-body {
-  stroke: var(--purple) !important;
+  stroke: var(--purple);
 }
-.atlasweave-presenting .atlasweave-title {
+.atlasweave.atlasweave-presenting .atlasweave-title {
   display: none;
 }
 @keyframes atlasweave-appear {
@@ -1057,9 +1054,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .atlasweave * {
-    animation: none !important;
-    transition: none !important;
+  .atlasweave[data-theme][data-grid] * {
+    animation: none;
+    transition: none;
   }
 }
 .atlasweave-frame-node .atlasweave-shape-body {
@@ -1106,15 +1103,12 @@
   color: var(--text-muted);
 }
 .atlasweave-diagram svg {
-  max-width: none !important;
+  max-width: none;
 }
 .atlasweave-offscreen-measure {
   position: absolute;
   left: -100000px;
   top: 0;
-}
-.atlasweave[data-grid="false"] .atlasweave-canvas {
-  background-image: none;
 }
 .atlasweave-background-controls {
   display: flex;
@@ -1185,7 +1179,7 @@
 }
 
 .atlasweave[data-grid="false"] .atlasweave-canvas {
-  background-image: none !important;
+  background-image: none;
 }
 .atlasweave-text-edit {
   position: absolute;
@@ -1199,10 +1193,10 @@
   height: 100%;
   min-height: 0;
   margin: 0;
-  padding: 12px !important;
-  border-radius: 8px !important;
+  padding: 12px;
+  border-radius: 8px;
   text-align: center;
-  box-shadow: none !important;
+  box-shadow: none;
 }
 .atlasweave-text-tools {
   position: absolute;
@@ -1287,7 +1281,8 @@
   font-size: 20px;
 }
 .atlasweave .atlasweave-editor-expanded {
-  height: min(55vh, 420px) !important;
+  min-height: min(55vh, 420px);
+  max-height: min(55vh, 420px);
 }
 .atlasweave-text-preferences {
   display: flex;
@@ -1315,10 +1310,10 @@
 }
 
 .atlasweave .atlasweave-text-marks rect {
-  fill: var(--text-highlight-bg) !important;
-  stroke: none !important;
-  stroke-width: 0 !important;
-  filter: none !important;
+  fill: var(--text-highlight-bg);
+  stroke: none;
+  stroke-width: 0;
+  filter: none;
   rx: 2px;
   ry: 2px;
 }
@@ -1334,7 +1329,8 @@
   height: 1px;
   margin: -1px;
   overflow: hidden;
-  clip-path: inset(50%);
+  opacity: 0;
+  pointer-events: none;
   white-space: nowrap;
 }
 
@@ -1458,7 +1454,7 @@
 .atlasweave .atlasweave-editing > .atlasweave-math-label {
   visibility: hidden;
 }
-.atlasweave .atlasweave-math-content mjx-container[display="true"] {
+.atlasweave .atlasweave-math-content .MathJax[display="true"] {
   width: 100%;
   margin: 0.25em 0;
 }
@@ -1502,9 +1498,9 @@
   filter: none;
 }
 .atlasweave .atlasweave-diagram .node .atlasweave-link-indicator path {
-  fill: none !important;
-  stroke: var(--shape-ink, var(--ink)) !important;
-  filter: none !important;
+  fill: none;
+  stroke: var(--shape-ink, var(--ink));
+  filter: none;
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -1513,13 +1509,12 @@
   overflow-wrap: anywhere;
 }
 
-.atlasweave .atlasweave-text-node .atlasweave-shape-body,
-.atlasweave .atlasweave-line-node .atlasweave-shape-body {
-  fill: transparent !important;
-  stroke: transparent !important;
-}
 .atlasweave .atlasweave-text-node {
-  --shape-ink: var(--ink) !important;
+  --shape-ink: var(--ink);
+}
+.atlasweave .atlasweave-line-node > .atlasweave-shape-body {
+  fill: transparent;
+  stroke: transparent;
 }
 .atlasweave .atlasweave-standalone-line {
   stroke-width: 2;
@@ -1538,7 +1533,7 @@
 }
 
 .atlasweave .atlasweave-text-node > .atlasweave-shape-body {
-  filter: none !important;
+  filter: none;
   pointer-events: none;
 }
 .atlasweave .atlasweave-text-node > .atlasweave-node-text {
@@ -1695,7 +1690,7 @@
   overflow: auto;
   padding: 6px 12px;
 }
-.atlasweave .atlasweave-card-content mjx-container {
+.atlasweave .atlasweave-card-content .MathJax {
   margin: 0.5em 0;
 }
 
@@ -1851,7 +1846,7 @@
   background: var(--surface);
   border: 1px solid var(--line);
 }
-.atlasweave:has(.atlasweave-card-editor) .atlasweave-handles {
+.atlasweave.atlasweave-editing-card .atlasweave-handles {
   visibility: hidden;
 }
 
@@ -1860,7 +1855,6 @@
 }
 .atlasweave .atlasweave-table-actions {
   position: absolute;
-  z-index: 2;
   z-index: 1;
   padding: 2px 6px;
   border: 1px solid var(--line);
@@ -1928,8 +1922,6 @@
 }
 .atlasweave .atlasweave-text-node .atlasweave-shape-body {
   display: none;
-  fill: none !important;
-  stroke: none !important;
 }
 .atlasweave .atlasweave-text-node .atlasweave-link-indicator {
   display: none;
@@ -2069,4 +2061,8 @@
   font: 600 11px system-ui;
   color: var(--muted);
   margin-bottom: 6px;
+}
+
+.atlasweave[data-theme][data-grid] [hidden] {
+  display: none;
 }
