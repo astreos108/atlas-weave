@@ -8,7 +8,7 @@ const project = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const bridgeFile = process.env.ATLASWEAVE_BRIDGE_FILE;
 if (!bridgeFile) {
   process.stderr.write(
-    "Set ATLASWEAVE_BRIDGE_FILE to the credential path shown by your vault configuration. Enable MCP in AtlasWeave first.\n",
+    "Set ATLASWEAVE_BRIDGE_FILE to the discovery file path shown by your vault configuration. Enable MCP in AtlasWeave first.\n",
   );
   process.exit(1);
 }
@@ -27,6 +27,7 @@ const args = JSON.parse(
   transport = new StdioClientTransport({
     command: process.execPath,
     args: [resolve(project, "mcp/server.mjs"), "--bridge-file", bridgeFile],
+    env: { ATLASWEAVE_BRIDGE_KEY: process.env.ATLASWEAVE_BRIDGE_KEY || "" },
     stderr: "pipe",
   });
 try {

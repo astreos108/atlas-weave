@@ -86,6 +86,8 @@ Vault links open native notes/headings/blocks. `.board` links do **not** yet par
 
 There is **no embedded AI, model client or provider API key**. The bridge is **off by default**. Enable **External MCP bridge** in AtlasWeave settings only if needed. Separately enable **Allow MCP note reading** if your assistant needs vault excerpts. The assistant is responsible for its own model connection and any data it sends to its provider.
 
+Existing MCP users must update the standalone adapter and plugin together. Copy the pairing key from AtlasWeave settings and set `ATLASWEAVE_BRIDGE_KEY` in the MCP server’s private environment. Restart the assistant. Keep the key out of shared configuration and version control.
+
 Install this checkout's dependencies with `npm ci`, then configure your MCP client:
 
 ```json
@@ -108,7 +110,7 @@ The [AtlasWeaver skill](skills/atlasweaver/SKILL.md) teaches map selection, sour
 - **Vault read/write:** your board files and settings/recovery data. Note picker reads note titles/metadata. Note content reads through MCP require separate opt-in.
 - **Clipboard:** read only when you paste; write only when you copy. Desktop PNG/SVG uses Electron's clipboard API.
 - **Network:** core editing has no remote service. Optional MCP opens an authenticated listener on `127.0.0.1` with a fresh owner token. Browser Origin requests are rejected. The stdio adapter calls only that local listener. The Ko-fi button opens its external website only on click.
-- **Filesystem:** optional desktop bridge writes an owner-only credential inside the vault's plugin configuration directory. The standalone Node MCP adapter reads the explicit credential path you configure. Board file operations use Obsidian's Vault/FileManager APIs.
+- **Filesystem:** the plugin uses Obsidian secret storage for pairing and the vault adapter for signed discovery metadata. Only the standalone Node MCP adapter reads the configured discovery path directly. Board file operations use Obsidian's Vault/FileManager APIs.
 - **Recovery:** failed-save snapshots contain board source in plugin `data.json`; treat it as private vault data and include it in your own backup policy.
 - **No telemetry, advertisements, automatic updates or dependency installation at runtime.** Obsidian manages plugin updates; developers install build/MCP dependencies deliberately.
 - **Free:** no accounts or payments required for core functionality. Ko-fi donations are optional and do not unlock features.

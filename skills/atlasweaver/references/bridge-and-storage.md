@@ -4,7 +4,7 @@ Use the user's actual checkout and vault paths. Do not infer a particular vault 
 
 1. Install AtlasWeave in Obsidian. Enable **External MCP bridge** in its settings. Enable **Allow MCP note reading** only if the mapping task needs note excerpts.
 2. Install the checkout's Node dependencies with `npm ci`.
-3. Configure the assistant to run `node /path/to/atlas-weave/mcp/server.mjs --bridge-file /path/to/vault/CONFIG_DIR/plugins/atlasweave/bridge.json`. `CONFIG_DIR` is the vault's configured directory; `.obsidian` is only its default. The legacy plugin ID stays stable for existing boards/installations.
+3. Existing MCP users must update the standalone adapter and plugin together. Copy the pairing key from AtlasWeave settings and set `ATLASWEAVE_BRIDGE_KEY` in the MCP server’s private environment. Restart the assistant. Keep the key out of shared configuration and version control. Configure the assistant to run `node /path/to/atlas-weave/mcp/server.mjs --bridge-file /path/to/vault/CONFIG_DIR/plugins/atlasweave/bridge.json`. `CONFIG_DIR` is the vault's configured directory; `.obsidian` is only its default. The legacy plugin ID stays stable for existing boards/installations.
 4. The credential is generated only when enabled, rotates on startup, and is deleted on shutdown. Never print, commit or put it into a prompt.
 
 Fallback if this chat has not discovered the MCP tools:
