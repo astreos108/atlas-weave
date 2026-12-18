@@ -1,16 +1,16 @@
 # AtlasWeave
 
-Build connected diagrams visually inside Obsidian. Link ideas to your notes and source passages, and keep the underlying graph as editable Mermaid text.
+Paste a Mermaid flowchart into Obsidian, move the boxes by hand and click a link to jump to the exact paragraph behind an idea. Your diagram stays in your vault as editable Mermaid text.
 
-[Support development on Ko-fi](https://ko-fi.com/theprasanjitsahoo) · [Releases](https://github.com/astreos108/atlas-weave/releases) · [Report a problem](https://github.com/astreos108/atlas-weave/issues)
+[Install AtlasWeave from Community Plugins](https://community.obsidian.md/plugins/atlasweave) · [Manual install](#manual-install) · [Report a problem](https://github.com/astreos108/atlas-weave/issues)
 
-![An editable Board with a native frame](research/public-release.png)
+![A coffee flowchart pasted into AtlasWeave. Moving the boxes reroutes the arrows. Clicking Taste again opens the highlighted grind test in the brew log.](research/paste-to-passage.gif)
 
-Inspired by visual tools, including Whimsical, Miro, and others. AtlasWeave is an independent project, unaffiliated with those products or with Obsidian.
+I built AtlasWeave because I liked making diagrams in Whimsical and Miro, and I wanted to do that where I already kept my notes. I also wanted to be able to read the connections in plain text without having to write Mermaid syntax every time I changed my mind.
 
-Map a project, explain a process, or organize connected ideas alongside the notes behind them. Add a branch, move a thought with its connector, and follow an inline link back to the source.
+AtlasWeave is free and open source for desktop Obsidian. The optional local MCP bridge is off by default. [Support development on Ko-fi](https://ko-fi.com/theprasanjitsahoo)
 
-[Try AtlasWeave in Obsidian](https://github.com/astreos108/atlas-weave/releases) · [Manual install guide](#install)
+AtlasWeave is an independent project, unaffiliated with Whimsical, Miro or Obsidian.
 
 ## What it does
 
@@ -34,7 +34,9 @@ AtlasWeave uses [Pele](https://pele.run/) for diagram parsing and seed rendering
 
 ## Install
 
-This repository is independently downloadable. **Publication on GitHub does not mean the plugin has passed Obsidian Community review or is listed in the in-app directory.**
+In desktop Obsidian, open **Settings → Community plugins → Browse**, search for **AtlasWeave**, then choose **Install** and **Enable**. You can also [open the Community listing](https://community.obsidian.md/plugins/atlasweave).
+
+### Manual install
 
 1. Download `main.js`, `manifest.json` and `styles.css` from a [release](https://github.com/astreos108/atlas-weave/releases).
 2. Create `CONFIG_DIR/plugins/atlasweave/` inside your vault and put the files there. `CONFIG_DIR` is your vault configuration folder, usually `.obsidian`.
