@@ -191,23 +191,27 @@ export function createBoardService(app, plugin, hash) {
     return handlers[name](args);
   };
 }
+const serializeDiscovery = createKeyedQueue();
+
 export async function startBridge(app, plugin) {
   if (Platform.isDesktopApp) {
     const http = require("node:http"),
-      crypto = require("node:crypto"),
-      fs = require("node:fs/promises"),
-      path = require("node:path");
-    const token = crypto.randomBytes(32).toString("hex"),
+      crypto = require("node:crypto");
+    const secretId = "atlasweave-mcp-pairing";
+    let key = app.secretStorage.getSecret(secretId);
+    if (!key) {
+      key = crypto.randomBytes(32).toString("hex");
+      app.secretStorage.setSecret(secretId, key);
+    }
+    if (!/^[a-f0-9]{64}$/.test(key))
+      throw new Error("Invalid AtlasWeave pairing key in Secret storage");
+    const session = crypto.randomBytes(32).toString("hex"),
       hash = (source) =>
         crypto.createHash("sha256").update(source).digest("hex"),
       call = createBoardService(app, plugin, hash);
-    const configPath = path.join(
-      app.vault.adapter.getBasePath(),
-      app.vault.configDir,
-      "plugins",
-      plugin.manifest.id,
-      "bridge.json",
-    );
+    const { adapter, configDir } = app.vault;
+    const configPath = `${configDir}/plugins/${plugin.manifest.id}/bridge.json`;
+    let token;
     const server = http.createServer(async (req, res) => {
       const send = (code, value) => {
         res.writeHead(code, {
@@ -219,7 +223,8 @@ export async function startBridge(app, plugin) {
       const auth = Buffer.from(req.headers.authorization || ""),
         expected = Buffer.from("Bearer " + token);
       if (
-        req.headers.origin ||
+        !token ||
+        req.headers.origin !== undefined ||
         auth.length !== expected.length ||
         !crypto.timingSafeEqual(auth, expected)
       ) {
@@ -255,40 +260,36 @@ export async function startBridge(app, plugin) {
       server.listen(0, "127.0.0.1", resolve);
     });
     server.unref();
-    // Vault adapters cannot request owner-only creation. Never truncate an existing
-    // credential (which might have stale permissions or be a symlink).
-    const tempPath = configPath + "." + crypto.randomUUID() + ".tmp";
+    const port = server.address().port;
+    const sign = (role) =>
+      crypto
+        .createHmac("sha256", key)
+        .update(`${role}:${port}:${session}`)
+        .digest("hex");
+    token = sign("client");
+    // The discovery file authenticates the endpoint without granting access.
+    const discovery = { version: 2, port, session, proof: sign("server") };
     try {
-      await fs.writeFile(
-        tempPath,
-        JSON.stringify(
-          {
-            version: 1,
-            port: server.address().port,
-            token,
-            vault: app.vault.getName(),
-          },
-          null,
-          2,
-        ),
-        { mode: 0o600, flag: "wx" },
+      await serializeDiscovery(adapter, () =>
+        adapter.write(configPath, JSON.stringify(discovery)),
       );
-      await fs.rename(tempPath, configPath);
     } catch (error) {
       server.close();
-      if (error.code !== "EEXIST") await fs.unlink(tempPath).catch(() => {});
       throw error;
     }
     return {
       call,
       configPath,
+      copyPairingKey() {
+        return navigator.clipboard.writeText(key);
+      },
       close() {
+        token = null;
         server.close();
-        fs.readFile(configPath, "utf8")
-          .then((text) => {
-            if (JSON.parse(text).token === token) return fs.unlink(configPath);
-          })
-          .catch(() => {});
+        return serializeDiscovery(adapter, async () => {
+          const current = JSON.parse(await adapter.read(configPath));
+          if (current.session === session) await adapter.remove(configPath);
+        }).catch(() => {});
       },
     };
   }

@@ -5,9 +5,12 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 const bridgeFile = process.env.ATLASWEAVE_BRIDGE_FILE,
   config = JSON.parse(await readFile(bridgeFile, "utf8"));
+import { authenticateBridge } from "../mcp/pairing.mjs";
+assert.ok(!("token" in config));
+const token = authenticateBridge(config, process.env.ATLASWEAVE_BRIDGE_KEY);
 for (const headers of [
   { Authorization: "Bearer invalid" },
-  { Authorization: `Bearer ${config.token}`, Origin: "https://example.com" },
+  { Authorization: `Bearer ${token}`, Origin: "https://example.com" },
 ]) {
   const r = await fetch(`http://127.0.0.1:${config.port}/rpc`, {
     method: "POST",
@@ -23,6 +26,7 @@ const client = new Client({
   transport = new StdioClientTransport({
     command: process.execPath,
     args: [resolve("mcp/server.mjs"), "--bridge-file", bridgeFile],
+    env: { ATLASWEAVE_BRIDGE_KEY: process.env.ATLASWEAVE_BRIDGE_KEY || "" },
     stderr: "pipe",
   });
 async function call(name, args = {}, error = false) {

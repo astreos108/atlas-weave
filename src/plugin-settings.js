@@ -1,4 +1,4 @@
-import { PluginSettingTab, Platform } from "obsidian";
+import { Notice, PluginSettingTab, Platform } from "obsidian";
 import { DEFAULT_THOUGHT_COLOR, SHAPE_COLORS } from "./appearance.js";
 export class BoardSettings extends PluginSettingTab {
   constructor(app, plugin) {
@@ -114,6 +114,28 @@ export class BoardSettings extends PluginSettingTab {
           key: "bridgeEnabled",
           defaultValue: false,
           disabled: !Platform.isDesktopApp,
+        },
+      },
+      {
+        name: "MCP pairing key",
+        desc: "Enable the bridge, then copy the private key to your MCP client's environment. Keep it out of notes and chats.",
+        render: (setting) => {
+          setting.addButton((button) =>
+            button.setButtonText("Copy pairing key").onClick(async () => {
+              if (!this.plugin.bridge) {
+                new Notice("Enable the external MCP bridge first.");
+                return;
+              }
+              try {
+                await this.plugin.bridge.copyPairingKey();
+                new Notice(
+                  "Pairing key copied. Clear your clipboard after setup.",
+                );
+              } catch {
+                new Notice("Could not copy the pairing key.");
+              }
+            }),
+          );
         },
       },
       {

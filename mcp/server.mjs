@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { authenticateBridge } from "./pairing.mjs";
 import { readFile } from "node:fs/promises";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -19,7 +20,7 @@ if (!bridgeFile) {
   process.exit(1);
 }
 const server = new Server(
-  { name: "atlas-weave", version: "0.13.1" },
+  { name: "atlas-weave", version: "0.13.2" },
   { capabilities: { tools: {}, resources: {} } },
 );
 server.setRequestHandler(ListToolsRequestSchema, async () => ({
@@ -51,17 +52,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         "Board bridge is unavailable. Open Obsidian and enable the external MCP bridge in AtlasWeave settings.",
       );
     }
-    if (
-      !Number.isInteger(config.port) ||
-      config.port < 1 ||
-      config.port > 65535 ||
-      typeof config.token !== "string"
-    )
-      throw new Error("Invalid bridge configuration");
+    const token = authenticateBridge(config, process.env.ATLASWEAVE_BRIDGE_KEY);
     const response = await fetch(`http://127.0.0.1:${config.port}/rpc`, {
       method: "POST",
+      redirect: "error",
       headers: {
-        Authorization: `Bearer ${config.token}`,
+        Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
