@@ -9,16 +9,41 @@ export const isLinkableNote = (file) =>
     );
 const safeTarget = (text) => !/[[\]|\r\n]/.test(text);
 
-export async function suggestNoteLinks(app, sourcePath, query) {
+// Build only on the first search. Keep TFile references so metadata remains live.
+export function createVaultSearch(plugin) {
+  const { vault } = plugin.app;
+  let notes, boards;
+  function invalidate() {
+    notes = undefined;
+    boards = undefined;
+  }
+  for (const event of ["create", "delete", "rename"])
+    plugin.registerEvent(vault.on(event, invalidate));
+  return {
+    notes: () => (notes ??= vault.getMarkdownFiles().filter(isLinkableNote)),
+    boards: () =>
+      (boards ??= vault
+        .getFiles()
+        .filter(
+          (file) =>
+            file.extension === "board" &&
+            !file.path.split("/").some((part) => part.startsWith(".")),
+        )),
+  };
+}
+
+export async function suggestNoteLinks(app, sourcePath, query, search) {
   const separator = query.search(/[#^]/);
   if (separator !== -1 && query[separator] === "^")
     query = query.slice(0, separator) + "#" + query.slice(separator);
   const hash = query.indexOf("#");
   if (hash === -1) {
     const needle = query.toLowerCase().trim();
-    return app.vault
-      .getMarkdownFiles()
-      .filter(isLinkableNote)
+    return (
+      search
+        ? search.notes()
+        : app.vault.getMarkdownFiles().filter(isLinkableNote)
+    )
       .flatMap((file) => {
         const target = file.path.slice(0, -3);
         if (!safeTarget(target)) return [];

@@ -36,7 +36,7 @@ AtlasWeave uses [Pele](https://pele.run/) for diagram parsing and seed rendering
 
 This repository is independently downloadable. **Publication on GitHub does not mean the plugin has passed Obsidian Community review or is listed in the in-app directory.**
 
-1. Download `main.js`, `manifest.json`, `styles.css` and `THIRD_PARTY_NOTICES.txt` from a [release](https://github.com/astreos108/atlas-weave/releases).
+1. Download `main.js`, `manifest.json` and `styles.css` from a [release](https://github.com/astreos108/atlas-weave/releases).
 2. Create `CONFIG_DIR/plugins/atlasweave/` inside your vault and put the files there. `CONFIG_DIR` is your vault configuration folder, usually `.obsidian`.
 3. Enable **AtlasWeave** under Community plugins. Use the ribbon's easel icon or the **New board** command.
 
@@ -141,7 +141,7 @@ Core editing, recovery, export and local MCP remain free. AtlasWeave settings li
 
 ## Credits and license
 
-MIT © 2026 Prasanjit Sahoo. Mermaid, DOMPurify and the MCP SDK retain their upstream licenses; bundled notices are generated in `THIRD_PARTY_NOTICES.txt` and release assets.
+MIT © 2026 Prasanjit Sahoo. Mermaid, DOMPurify and the MCP SDK retain their upstream licenses; the build embeds third-party license notices in `main.js` and generates [a readable copy](THIRD_PARTY_NOTICES.txt).
 
 ### Writing details
 

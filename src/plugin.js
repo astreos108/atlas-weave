@@ -18,7 +18,7 @@ import {
 } from "obsidian";
 import { mount } from "./canvas.js";
 import { BoardSettings } from "./plugin-settings.js";
-import { suggestNoteLinks } from "./inline-note-links.js";
+import { createVaultSearch, suggestNoteLinks } from "./inline-note-links.js";
 import { readBoard, replaceBoard } from "./model.js";
 const VIEW = "atlasweave";
 class BoardView extends FileView {
@@ -97,7 +97,8 @@ class BoardView extends FileView {
         )?.basename,
       setAppearance: (patch) => this.plugin.setAppearance(patch),
       setSnap: (value) => this.plugin.setSnap(value),
-      suggestLinks: (query) => suggestNoteLinks(this.app, file.path, query),
+      suggestLinks: (query) =>
+        suggestNoteLinks(this.app, file.path, query, this.plugin.vaultSearch),
       setTheme: (theme) => this.plugin.setTheme(theme),
       fixedTitle: true,
       ...this.plugin.clipboard,
@@ -228,6 +229,7 @@ export default class AtlasWeave extends Plugin {
     ).fill;
     this.recovery = stored.recovery || {};
     this.disposed = false;
+    this.vaultSearch = createVaultSearch(this);
     this.addSettingTab(new BoardSettings(this.app, this));
     if (Platform.isDesktopApp) {
       const { desktopClipboard } = await import("./desktop-clipboard.js");

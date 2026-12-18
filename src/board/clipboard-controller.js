@@ -306,6 +306,7 @@ export function createClipboardController({
     );
     on(root, "copy", (e) => {
       if (
+        !e.clipboardData ||
         e.target.isContentEditable ||
         e.target.closest?.('[contenteditable="true"]') ||
         /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) ||
