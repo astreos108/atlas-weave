@@ -2,7 +2,7 @@ Third-party licenses for code bundled in main.js
 Generated from esbuild inputs; do not remove license notices.
 
 ========================================================================
-dompurify@3.5.0
+dompurify@3.5.2
 License: (MPL-2.0 OR Apache-2.0)
 
 LICENSE
