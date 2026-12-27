@@ -2,6 +2,7 @@ import { setMarkup, appendMarkup } from "../markup.js";
 import { button, icon } from "../icons.js";
 import { createSizeScrubber } from "../size-scrubber.js";
 import { menuItem, menuKeys } from "./popup-menu.js";
+import { placeToolbar } from "./toolbar-placement.js";
 import {
   convertShape,
   insertOnConnection,
@@ -20,6 +21,7 @@ import {
   arrangeNodes,
   reverseConnector,
   membersFor,
+  FRAME_TITLE_SPACE,
 } from "../domain/board-actions.js";
 import { cardNode, clipboardCard, validCard } from "../content-card.js";
 const ARRANGEMENTS = [
@@ -34,6 +36,8 @@ const ARRANGEMENTS = [
 ];
 /** Below this many screen pixels, handles would cover the shape itself. */
 const SMALL = 60;
+/** Room beside a selected shape for its ports and quick-add buttons. */
+const HANDLE_ROOM = 40;
 const hasText = (n) => !n.card && n.shape !== "line";
 export function createSelectionControls({
   board,
@@ -161,6 +165,103 @@ export function createSelectionControls({
         });
     }
   }
+  /** Screen rectangles a floating toolbar must leave visible. */
+  function toolbarObstacles(selection = board.selection) {
+    const boxes = [];
+    const add = (x, y, width, height) => {
+      const at = toLocal({ x, y });
+      boxes.push({
+        ...at,
+        width: width * board.zoom,
+        height: height * board.zoom,
+      });
+    };
+    for (const n of board.layout.nodes.values()) {
+      const x = n.x - n.width / 2,
+        y = n.y - n.height / 2;
+      // A frame is mostly empty: its members count, and so does its title.
+      if (n.shape === "frame")
+        add(
+          x,
+          y - FRAME_TITLE_SPACE,
+          Math.min(n.width, (n.label?.length || 0) * 9 + 24),
+          FRAME_TITLE_SPACE,
+        );
+      else if (!selection.has(n.id)) add(x, y, n.width, n.height);
+    }
+    for (const link of board.layout.links) {
+      if (!link.edge.label || !link.labelBox) continue;
+      const b = link.labelBox.getBBox();
+      add(b.x, b.y, b.width, b.height);
+    }
+    // Controls that stay in place, in the same coordinates as the canvas.
+    for (const el of [$(".atlasweave-zoom"), $(".atlasweave-title")])
+      if (el?.offsetWidth)
+        boxes.push({
+          x: el.offsetLeft,
+          y: el.offsetTop,
+          width: el.offsetWidth,
+          height: el.offsetHeight,
+        });
+    return boxes;
+  }
+  function toolbarBounds() {
+    const left = $(".atlasweave-toolbar"),
+      start = left?.offsetWidth ? left.offsetLeft + left.offsetWidth + 10 : 10;
+    return {
+      x: start,
+      y: 10,
+      width: canvas.clientWidth - start - 10,
+      height: canvas.clientHeight - 20,
+    };
+  }
+  /** The selection itself, and the ports and plus buttons at its middles. */
+  function clearance(own, room) {
+    const reach = 20,
+      x = own.x + own.width / 2 - reach,
+      y = own.y + own.height / 2 - reach;
+    return [
+      own,
+      {
+        x,
+        y: own.y - room,
+        width: 2 * reach,
+        height: own.height + 2 * room,
+      },
+      {
+        x: own.x - room,
+        y,
+        width: own.width + 2 * room,
+        height: 2 * reach,
+      },
+    ];
+  }
+  let settled = null;
+  /** Put the selection toolbar beside `own`, clear of everything else. */
+  function placeContext(own, room) {
+    const size = { width: context.offsetWidth, height: context.offsetHeight },
+      x = own.x + own.width / 2 - size.width / 2,
+      above = own.y - room - size.height,
+      below = own.y + own.height + room,
+      key = `${[...board.selection].join()}|${board.selectedEdge}`;
+    const at = placeToolbar({
+      size,
+      wanted: [
+        { x, y: above },
+        { x, y: below },
+      ],
+      obstacles: [...toolbarObstacles(), ...clearance(own, room)],
+      bounds: toolbarBounds(),
+      previous:
+        settled?.key === key
+          ? { x: own.x + settled.dx, y: own.y + settled.dy }
+          : null,
+    });
+    settled = { key, dx: at.x - own.x, dy: at.y - own.y };
+    context.style.left = `${at.x + size.width / 2}px`;
+    context.style.top = `${at.y}px`;
+    return { ...at, ...size };
+  }
   function placeControls() {
     drawEdgeControls();
     const resizers = $(".atlasweave-resizers"),
@@ -179,14 +280,19 @@ export function createSelectionControls({
     }
     const n = board.layout.nodes.get(board.selected),
       box = selectionBox();
-    let anchor, belowEdge;
+    let own,
+      room = HANDLE_ROOM;
     placePorts();
     resizers.hidden = !n || (!!n.card && n.card.type !== "code");
     frame.hidden = !box;
     if (box) {
       const topLeft = toLocal({ x: box.x, y: box.y }),
         bottomRight = toLocal({ x: box.x + box.width, y: box.y + box.height });
-      anchor = { x: (topLeft.x + bottomRight.x) / 2, y: topLeft.y - 82 };
+      own = {
+        ...topLeft,
+        width: bottomRight.x - topLeft.x,
+        height: bottomRight.y - topLeft.y,
+      };
       for (const [key, value] of Object.entries({
         left: topLeft.x,
         top: topLeft.y,
@@ -228,56 +334,46 @@ export function createSelectionControls({
     } else if (board.selectedEdge !== null) {
       const link = board.layout.links[board.selectedEdge];
       if (link?.geometry) {
-        const points = link.geometry.points || [link.geometry.label],
-          locals = points.map(toLocal);
-        const endpoints = [link.edge.from, link.edge.to]
-          .map((id) => board.layout.nodes.get(id))
-          .filter(Boolean);
-        const tops = endpoints.map(
-          (node) => toLocal({ x: node.x, y: node.y - node.height / 2 }).y,
+        const points = (link.geometry.points || [link.geometry.label]).map(
+          toLocal,
         );
-        const bottoms = endpoints.map(
-          (node) => toLocal({ x: node.x, y: node.y + node.height / 2 }).y,
-        );
-        belowEdge = Math.max(...bottoms, ...locals.map((p) => p.y)) + 18;
-        anchor = {
-          x:
-            (Math.min(...locals.map((p) => p.x)) +
-              Math.max(...locals.map((p) => p.x))) /
-            2,
-          y:
-            Math.min(
-              ...tops,
-              ...locals.map((p) => p.y),
-              ...(link.labelBox
-                ? [link.labelBox.getBBox().y * board.zoom + board.pan.y]
-                : []),
-            ) - 78,
+        const xs = points.map((p) => p.x),
+          ys = points.map((p) => p.y),
+          x = Math.min(...xs),
+          y = Math.min(...ys);
+        own = {
+          x,
+          y,
+          width: Math.max(...xs) - x,
+          height: Math.max(...ys) - y,
         };
+        room = 18;
       }
     }
-    if (!anchor) {
+    if (!own) {
       context.hidden = true;
       return;
     }
     context.hidden = false;
-    const half = context.offsetWidth / 2;
-    context.style.left = `${Math.max(half + 82, Math.min(canvas.clientWidth - half - 10, anchor.x))}px`;
-    const top =
-      anchor.y < 58
-        ? Math.min(
-            canvas.clientHeight - 55,
-            (box
-              ? toLocal({ x: box.x, y: box.y + box.height }).y
-              : belowEdge !== undefined
-                ? belowEdge - 40
-                : anchor.y + 100) + 40,
-          )
-        : anchor.y;
-    context.style.top = `${Math.max(58, Math.min(canvas.clientHeight - 50, top))}px`;
+    const bar = placeContext(own, room);
     if (!palette.hidden) {
-      palette.style.left = context.style.left;
-      palette.style.top = `${parseFloat(context.style.top) + 48}px`;
+      const size = {
+          width: palette.offsetWidth,
+          height: palette.offsetHeight,
+        },
+        x = bar.x + bar.width / 2 - size.width / 2;
+      // Colors open away from the shape they change.
+      const at = placeToolbar({
+        size,
+        wanted: [
+          { x, y: bar.y + bar.height + 6 },
+          { x, y: bar.y - size.height - 6 },
+        ],
+        obstacles: [...toolbarObstacles(), bar, own],
+        bounds: toolbarBounds(),
+      });
+      palette.style.left = `${at.x + size.width / 2}px`;
+      palette.style.top = `${at.y}px`;
     }
     if (!menu.hidden) placeMenu();
   }
@@ -833,6 +929,8 @@ export function createSelectionControls({
     highlight,
     placePorts,
     placeControls,
+    toolbarObstacles,
+    toolbarBounds,
     selectionControls,
     selectNode,
     selectEdge,

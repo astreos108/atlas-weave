@@ -34,6 +34,7 @@ try {
   for (const file of [
     "browser",
     "keyboard-speed",
+    "toolbar-overlap",
     "paper-speed",
     "paper-speed-task",
     "positioning",

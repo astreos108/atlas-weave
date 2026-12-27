@@ -1,9 +1,9 @@
-AtlasWeave 0.14.0
+AtlasWeave 0.14.1
 
-Build diagrams from the keyboard. Enter starts an idea, Tab adds a child, Shift+Enter adds a sibling, Shift+Tab returns to the parent, arrow keys navigate and Shift+T tidies a branch.
+Floating selection, text formatting and color toolbars now choose nearby free space on dense boards, avoiding cards, frame titles and connector labels. Placement stays steady while panning.
 
-This release improves typing focus, selection, repeated duplication, spacing guides, frame titles, connector targeting and routing. It adds connection insertion, bulk typography, text sizing choices and persistent local viewport positions.
+Verified selection and text editing toolbars on the central card of Dense Toolbar QA in the clean AtlasWeave-Paper-QA vault, Obsidian 1.16.2. Automated regression coverage checks 102 toolbar placements.
 
-Verified Enter-to-start, immediate typing, child creation, Shift+Tab parent navigation and saved-board reopen in a clean vault using Obsidian 1.16.2. Automated editor suites and reproducible builds pass. Dense boards can still have contextual toolbars cover neighboring content. Real IME composition, trackpad feel and full app restart restoration have not been verified in this run.
+When the entire view is occupied, the toolbar docks at an edge and may cover a card there. Table and code editors remain overlay panels.
 
-Install or update through Obsidian Community plugins. For manual installation, copy main.js, manifest.json and styles.css into .obsidian/plugins/atlasweave and reload the plugin. Third-party notices are embedded in main.js.
+Update through Obsidian Community plugins or copy main.js, manifest.json and styles.css into .obsidian/plugins/atlasweave and reload.

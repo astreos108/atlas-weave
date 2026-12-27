@@ -1195,7 +1195,6 @@
 .atlasweave-text-tools {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 6px);
   transform: translateX(-50%);
   display: flex;
   gap: 1px;

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: clear toolbars
+
+- Selection, text and color toolbars no longer cover neighboring cards, frame titles or connection labels. They take the closest free spot, and stay put while you pan.
+- When cards fill the whole view, the toolbar moves to the top or bottom edge so the cards beside your selection stay visible.
+
 ## 0.14.0 — Keyboard and editor workflow
 
 - Place a card and type at once. Creating a card and its first text is one undo.

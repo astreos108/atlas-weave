@@ -41,7 +41,7 @@ real editor. **No row has been confirmed inside Obsidian yet**; see [QA](QA.md).
 | P1 | 28 | Quiet bend handles | All handles always visible | Fails | No proximity rule | Only the nearest or focused handle shows | Verified fixed (browser) |
 | P2 | 29 | One list picker | Separate button and dropdown | Fails | Split controls | One menu with drawn previews, a selected state and arrow keys | Verified fixed (browser) |
 | P2 | 30 | Scrub or type a size | Dropdown only | Fails | Missing feature | Drag sideways or type; one drag is one undo | Verified fixed (browser) |
-| P2 | 31 | Compact contextual controls | Presentation order showed on every card | Fails | Wrong context | Order moved to the presenter bar; toolbars are shorter | Partially fixed: a toolbar can still cover a close neighbour on a dense board |
+| P2 | 31 | Compact contextual controls | Presentation order showed on every card | Fails | Wrong context | Order moved to the presenter bar; toolbars are shorter | Verified fixed (browser): `tests/toolbar-overlap.mjs`; when cards fill the view, an edge card can still be covered |
 | P2 | 32 | Compact exterior frame title | Title inside; counter shown | Fails | As 22 | Left-aligned above the box, no counter | Verified fixed (browser) |
 | P2 | 33 | One thought per card | Not available | Fails | Missing feature | Optional split action, only when a card holds several paragraphs | Verified fixed (browser) |
 | P2 | 34 | Icon alignment menu | Text dropdown | Fails | Text-only control | Eight labelled icons with tooltips and keys | Verified fixed (browser) |
@@ -49,7 +49,7 @@ real editor. **No row has been confirmed inside Obsidian yet**; see [QA](QA.md).
 | P2 | 36 | Shape shortcuts | No keys for table, code or LaTeX | Fails | Missing feature | B, K and M, shown in tooltips; inactive while typing | Verified fixed (browser) |
 | P2 | 37 | Italic and highlight icons | Odd glyph and unclear marker | Fails | Glyphs | Serif italic I and a redrawn highlighter | Verified fixed (browser) |
 
-Totals: 34 verified fixed in the browser, 1 partially fixed,
+Totals: 35 verified fixed in the browser, 0 partially fixed,
 2 not reproduced on main, 0 reproduced and outstanding.
 
 ## The six-box task
