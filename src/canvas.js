@@ -411,10 +411,14 @@ export function mount(root, options) {
         if (editAfter) startText(editAfter, null, { fresh });
         return;
       }
+      // Plain Mermaid that was never arranged here, opened rather than pasted.
+      const unplaced =
+        !!model?.nodes.length && model.nodes.every((n) => !n.position);
+      if (unplaced) for (const e of model.edges) e.routing ??= "auto";
       const result = await mermaid.render(
         `atlasweave-${uid}-${ticket}`,
         source,
-        model?.nodes.length && model.nodes.every((n) => !n.position)
+        unplaced
           ? sizeForImport(model, source, doc, resolveBoardLinkTitle)
           : null,
       );

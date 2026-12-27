@@ -203,22 +203,36 @@ test("2", "imported line breaks become lines; all text is shown", async () => {
   await ui.close();
 });
 test("1", "an imported plan has no line through a card", async () => {
-  const ui = await open("flowchart LR\n");
-  await ui.paste(plan);
-  await ui.page.waitForTimeout(500);
-  const m = await ui.model(),
-    drawn = await lines(ui);
-  drawn.forEach(({ points }, i) => {
-    for (const n of m.nodes)
-      if (n.shape === "rect")
-        assert.ok(
-          !points.some((p) => inside(p, n)),
-          `${m.edges[i].from}-${m.edges[i].to} runs behind ${n.id}`,
-        );
-  });
-  const bends = drawn.reduce((sum, { d }) => sum + curves(d).bends, 0);
-  assert.ok(bends <= drawn.length * 2, `${bends} bends`);
-  await ui.close();
+  for (const how of ["pasted", "opened"]) {
+    const ui = await open(how === "pasted" ? "flowchart LR\n" : plan);
+    if (how === "pasted") await ui.paste(plan);
+    await ui.page.waitForTimeout(500);
+    const cards = await ui.page.locator(".node").evaluateAll((els) =>
+      els.map((el) => {
+        const { e, f } = el.transform.baseVal.consolidate().matrix,
+          b = el.querySelector(".atlasweave-shape-body").getBBox();
+        return {
+          id: el.id,
+          rect: el.querySelector("rect.atlasweave-shape-body") !== null,
+          position: { x: e + b.x + b.width / 2, y: f + b.y + b.height / 2 },
+          size: { width: b.width, height: b.height },
+        };
+      }),
+    );
+    assert.equal(cards.length, 34, how);
+    const drawn = await lines(ui);
+    drawn.forEach(({ points }, i) => {
+      for (const n of cards)
+        if (n.rect)
+          assert.ok(
+            !points.some((p) => inside(p, n)),
+            `${how}: line ${i} runs behind ${n.id}`,
+          );
+    });
+    const bends = drawn.reduce((sum, { d }) => sum + curves(d).bends, 0);
+    assert.ok(bends <= drawn.length * 2, `${how}: ${bends} bends`);
+    await ui.close();
+  }
 });
 test("1", "a card in the middle of a straight line is passed", async () => {
   for (const [b, c] of [

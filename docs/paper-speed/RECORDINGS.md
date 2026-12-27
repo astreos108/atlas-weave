@@ -3,8 +3,13 @@
 Base: 0.14.1 (`ff6103b`). Each row has at least one case in
 `tests/recording-findings.mjs` with the same number. "On 0.14.1" is what that
 case observed on the released code. All boards in the tests are synthetic.
-"Browser" means automated Chrome with the real editor. **No row has been
-confirmed inside Obsidian yet.**
+"Browser" means automated Chrome with the real editor.
+
+**Inside Obsidian** (synthetic test vault, looked at only): row 1 drawing, row 2,
+row 3, a labelled stem (row 10) and row 16 look right. That check also showed that
+a Mermaid file that is opened, not pasted, still drew straight lines through
+cards; it now routes like a paste. Clicking, typing and dragging are not yet
+checked in Obsidian.
 
 | # | Finding | On 0.14.1 | Change | Status |
 |---|---|---|---|---|
@@ -31,4 +36,4 @@ confirmed inside Obsidian yet.**
 - Boards already saved keep their card sizes and positions. Automatic lines on
   them may take different routes than before; chosen sides, ports and bends do not.
 - Stems, sides and hops are drawn, not saved. Other Mermaid viewers route their own way.
-- Native Obsidian and trackpad feel are untested for these changes.
+- Clicks, drags and trackpad feel in Obsidian are untested for these changes.
