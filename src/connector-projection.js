@@ -317,28 +317,70 @@ export function planConnectors(edges, nodes) {
         : [];
     })
     .sort((x, y) => x.distance - y.distance || x.index - y.index);
+  const others = (edge, index) =>
+    plan.flatMap((item, i) =>
+      item?.points && i !== index && (!edge._stem || item.stem !== edge._stem)
+        ? [item.points]
+        : [],
+    );
+  // Every branch of a stem turns at the same place; the rest of it may move.
+  const held = ({ _stem }) =>
+    _stem && trunks.has(_stem)
+      ? _stem.endsWith("from")
+        ? "start"
+        : "end"
+      : null;
+  const movable = ({ edge, points, a, b }) =>
+    points && routed(edge) && !edge.waypoints?.length && a !== b;
+  const apart = ({ edge, points, a, b }, index) =>
+    separateLane(
+      points,
+      others(edge, index),
+      [...obstaclesFor(nodes, edge), a, b],
+      held(edge),
+    );
   for (const { edge, index, a, b } of order) {
     if (edge._stem && trunks.has(edge._stem))
       edge._trunk = trunks.get(edge._stem);
-    const others = plan
-      .filter(
-        (item) => item?.points && (!edge._stem || item.stem !== edge._stem),
-      )
-      .map((item) => item.points);
-    const geo = routeConnection(a, b, edge, nodes.values(), a === b, others);
-    if (geo.points && routed(edge) && !edge.waypoints?.length && a !== b) {
-      if (!edge._stem || !trunks.has(edge._stem)) {
-        const before = geo.points;
-        geo.points = separateLane(before, others, [
-          ...obstaclesFor(nodes, edge),
-          a,
-          b,
-        ]);
-        if (edge._stem && before.length > 2)
-          trunks.set(edge._stem, trunkOf(geo.points, edge));
-      }
+    const geo = routeConnection(
+        a,
+        b,
+        edge,
+        nodes.values(),
+        a === b,
+        others(edge, index),
+      ),
+      item = { edge, a, b, geo, points: geo.points, stem: edge._stem };
+    if (movable(item)) {
+      item.points = apart(item, index);
+      if (edge._stem && !trunks.has(edge._stem) && geo.points.length > 2)
+        trunks.set(edge._stem, trunkOf(item.points, edge));
     }
-    plan[index] = { edge, a, b, geo, points: geo.points, stem: edge._stem };
+    plan[index] = item;
+  }
+  // A line planned early could not see the ones that came after it.
+  for (const stem of trunks.keys()) {
+    const branches = plan.flatMap((item, index) =>
+      item?.stem === stem && movable(item)
+        ? [
+            {
+              item,
+              points: item.points,
+              others: others(item.edge, index),
+              boxes: [...obstaclesFor(nodes, item.edge), item.a, item.b],
+            },
+          ]
+        : [],
+    );
+    for (const [item, points] of separateStem(
+      branches,
+      stem.endsWith("from"),
+    ) || [])
+      item.points = item.geo.points = points;
+  }
+  for (const { index } of order) {
+    const item = plan[index];
+    if (movable(item)) item.points = item.geo.points = apart(item, index);
   }
   return plan;
 }
@@ -401,90 +443,135 @@ export function insetEndpoints(points, gap = GAP) {
   }
   return ps;
 }
+const between = (p, q, r, s) =>
+  Math.min(Math.max(p, q), Math.max(r, s)) -
+  Math.max(Math.min(p, q), Math.min(r, s));
+/** How often a route runs on top of other routes, and how often it crosses. */
+function congestion(path, previous) {
+  let overlaps = 0,
+    crossings = 0;
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = path[i],
+      b = path[i + 1],
+      upright = a.x === b.x;
+    for (const route of previous)
+      for (let j = 0; j < route.length - 1; j++) {
+        const c = route[j],
+          d = route[j + 1];
+        if (upright === (c.x === d.x)) {
+          const apart = upright ? Math.abs(a.x - c.x) : Math.abs(a.y - c.y);
+          const shared = upright
+            ? between(a.y, b.y, c.y, d.y)
+            : between(a.x, b.x, c.x, d.x);
+          // A shorter overlap is progress, even if one move cannot end it.
+          if (apart < 7 && shared > 12)
+            overlaps += 1 + Math.min(shared, 400) / 400;
+        } else if (
+          upright
+            ? between(a.x, a.x, c.x, d.x) >= 0 &&
+              between(c.y, c.y, a.y, b.y) >= 0
+            : between(a.y, a.y, c.y, d.y) >= 0 &&
+              between(c.x, c.x, a.x, b.x) >= 0
+        )
+          crossings++;
+      }
+  }
+  return { overlaps, crossings };
+}
+const LANES = [14, -14, 28, -28, 42, -42, 56, -56];
+const laneCost = ({ overlaps, crossings }, path, boxes) =>
+  overlaps * 1000 + crossings * 40 + countHits(path, boxes, 6) * 5000;
+/**
+ * The route with stretch `i` moved sideways, or null when an end would no
+ * longer leave or arrive the way it did, with room for the arrow.
+ */
+function moveStretch(points, i, shift) {
+  const axis = points[i].x === points[i + 1].x ? "x" : "y",
+    path = points.map((p) => ({ ...p }));
+  path[i][axis] += shift;
+  path[i + 1][axis] += shift;
+  const keeps = (p, q, r) => {
+    const was = q[axis] - p[axis],
+      is = r[axis] - p[axis];
+    return (
+      Math.sign(was) === Math.sign(is) &&
+      Math.abs(is) >= Math.min(18, Math.abs(was))
+    );
+  };
+  if (i === 1 && !keeps(points[0], points[1], path[1])) return null;
+  if (
+    i === points.length - 3 &&
+    !keeps(points.at(-1), points.at(-2), path.at(-2))
+  )
+    return null;
+  return path;
+}
 /**
  * Lines that would run on top of each other move apart, one stretch at a
- * time. A move never crosses a card and prefers fewer crossings.
+ * time. A move never crosses a card and prefers fewer crossings. `held` keeps
+ * the stretch after the start, or before the end, where it is.
  */
-export function separateLane(points, previous, boxes = []) {
+export function separateLane(points, previous, boxes = [], held = null) {
   if (points.length < 4 || !previous.length) return points;
-  const between = (p, q, r, s) =>
-    Math.min(Math.max(p, q), Math.max(r, s)) -
-    Math.max(Math.min(p, q), Math.min(r, s));
-  const rate = (path) => {
-    let overlaps = 0,
-      crossings = 0;
-    for (let i = 0; i < path.length - 1; i++) {
-      const a = path[i],
-        b = path[i + 1],
-        upright = a.x === b.x;
-      for (const route of previous)
-        for (let j = 0; j < route.length - 1; j++) {
-          const c = route[j],
-            d = route[j + 1];
-          if (upright === (c.x === d.x)) {
-            const apart = upright ? Math.abs(a.x - c.x) : Math.abs(a.y - c.y);
-            const shared = upright
-              ? between(a.y, b.y, c.y, d.y)
-              : between(a.x, b.x, c.x, d.x);
-            if (apart < 7 && shared > 12) overlaps++;
-          } else if (
-            upright
-              ? between(a.x, a.x, c.x, d.x) >= 0 &&
-                between(c.y, c.y, a.y, b.y) >= 0
-              : between(a.y, a.y, c.y, d.y) >= 0 &&
-                between(c.x, c.x, a.x, b.x) >= 0
-          )
-            crossings++;
-        }
-    }
-    return { overlaps, crossings };
-  };
-  let best = points,
-    current = rate(points);
+  const current = congestion(points, previous);
   if (!current.overlaps && !current.crossings) return points;
-  const total = (r, path, shift) =>
-    r.overlaps * 1000 +
-    r.crossings * 40 +
-    countHits(path, boxes, 6) * 5000 +
-    Math.abs(shift);
-  for (let i = 1; i < best.length - 2; i++) {
-    let score = total(current, best, 0),
+  let best = points;
+  const first = held === "start" ? 2 : 1,
+    last = best.length - (held === "end" ? 4 : 3);
+  for (let i = first; i <= last; i++) {
+    // Only the moved stretch and its two neighbours can cost something else.
+    const cost = (path) => {
+      const part = path.slice(i - 1, i + 3);
+      return laneCost(congestion(part, previous), part, boxes);
+    };
+    let score = cost(best),
       chosen = null;
-    const upright = best[i].x === best[i + 1].x,
-      axis = upright ? "x" : "y";
-    for (const shift of [14, -14, 28, -28, 42, -42, 56, -56]) {
-      const path = best.map((p) => ({ ...p }));
-      path[i][axis] += shift;
-      path[i + 1][axis] += shift;
-      // The ends keep leaving and arriving the way they did, with room for
-      // the arrow.
-      const keeps = (p, q, r) => {
-        const was = q[axis] - p[axis],
-          is = r[axis] - p[axis];
-        return (
-          Math.sign(was) === Math.sign(is) &&
-          Math.abs(is) >= Math.min(18, Math.abs(was))
-        );
-      };
-      if (i === 1 && !keeps(best[0], best[1], path[1])) continue;
-      if (
-        i === best.length - 3 &&
-        !keeps(best.at(-1), best.at(-2), path.at(-2))
-      )
-        continue;
-      const r = rate(path),
-        value = total(r, path, shift);
+    for (const shift of LANES) {
+      const path = moveStretch(best, i, shift);
+      if (!path) continue;
+      const value = cost(path) + Math.abs(shift);
       if (value < score) {
         score = value;
-        chosen = { path, r };
+        chosen = path;
       }
     }
-    if (chosen) {
-      best = chosen.path;
-      current = chosen.r;
-    }
+    if (chosen) best = chosen;
   }
   return simplify(best);
+}
+/**
+ * A stem on top of another line moves as a whole, so its branches still part
+ * at one place. `branches` hold each route, the lines around it and the cards
+ * it must miss. Returns the new routes, or null when staying is best.
+ */
+function separateStem(branches, fromStart) {
+  const turning = branches.filter(({ points }) => points.length > 3);
+  const cost = (routes) =>
+    routes.reduce(
+      (sum, path, k) =>
+        sum +
+        laneCost(congestion(path, turning[k].others), path, turning[k].boxes),
+      0,
+    );
+  const now = turning.map(({ points }) => points);
+  if (!now.some((path, k) => congestion(path, turning[k].others).overlaps))
+    return null;
+  let score = cost(now),
+    chosen = null;
+  for (const shift of LANES) {
+    const moved = now.map((path) =>
+      moveStretch(path, fromStart ? 1 : path.length - 3, shift),
+    );
+    if (moved.includes(null)) continue;
+    const value = cost(moved) + Math.abs(shift);
+    if (value < score) {
+      score = value;
+      chosen = moved;
+    }
+  }
+  return (
+    chosen && new Map(turning.map(({ item }, k) => [item, simplify(chosen[k])]))
+  );
 }
 const HOP = 6;
 /** Radius of the rounded corner at a point of the route. */

@@ -146,3 +146,59 @@ test("same size uses the middle width and never hides text", () => {
   for (const n of model.nodes)
     assert.deepEqual(n.size, { width: 200, height: 140 });
 });
+/** Longest stretch two routes share, when neither is a branch of the other. */
+const onTop = (p, q) => {
+  let longest = 0;
+  for (let i = 1; i < p.length; i++)
+    for (let j = 1; j < q.length; j++)
+      for (const [axis, across] of [
+        ["x", "y"],
+        ["y", "x"],
+      ]) {
+        const [a, b, c, d] = [p[i - 1], p[i], q[j - 1], q[j]];
+        if (a[across] !== b[across] || c[across] !== d[across]) continue;
+        if (Math.abs(a[across] - c[across]) >= 4) continue;
+        longest = Math.max(
+          longest,
+          Math.min(Math.max(a[axis], b[axis]), Math.max(c[axis], d[axis])) -
+            Math.max(Math.min(a[axis], b[axis]), Math.min(c[axis], d[axis])),
+        );
+      }
+  return longest;
+};
+const separated = (list, pairs) => {
+  const board = nodes(...list);
+  const plan = planConnectors(
+    pairs.map(([from, to]) => ({ from, to, label: "", routing: "auto" })),
+    board,
+  );
+  for (const [i, p] of plan.entries()) {
+    const others = list.filter(
+      (n) => n.id !== p.edge.from && n.id !== p.edge.to,
+    );
+    assert.equal(countHits(p.points, others, 1), 0, "clear of other cards");
+    for (const q of plan.slice(0, i))
+      if (!p.stem || p.stem !== q.stem)
+        assert.ok(
+          onTop(p.points, q.points) <= 20,
+          `${p.edge.from}-${p.edge.to} runs on ${q.edge.from}-${q.edge.to}`,
+        );
+  }
+};
+/** Cards a to i on a three by three grid; `pairs` like "ab" connect a to b. */
+const grid = (ids, pairs) =>
+  separated(
+    [...ids].map((id) => {
+      const at = "abcdefghi".indexOf(id);
+      return box(id, (at % 3) * 380, Math.floor(at / 3) * 220);
+    }),
+    pairs.split(" ").map((pair) => [...pair]),
+  );
+test("a line planned early still moves off one that came later", () =>
+  grid("abcdfghi", "ca bg"));
+test("the branches of a stem keep off lines that are not part of it", () => {
+  grid("abcghi", "bi ai gc");
+  grid("abcdefghi", "ge fd fh");
+});
+test("two stems never run on top of each other", () =>
+  grid("abcdefghi", "fe ce bf bc"));

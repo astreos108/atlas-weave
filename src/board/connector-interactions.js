@@ -11,6 +11,8 @@ import {
 } from "../connector-guides.js";
 import { dragSegment, dragBend } from "../connector-routing.js";
 import { nextId } from "../model.js";
+/** Screen pixels around a card in which a new line is not yet a new card. */
+const CHANGED_MIND = 40;
 const opposite = { left: "right", right: "left", top: "bottom", bottom: "top" };
 export function createConnectorInteractions({
   board,
@@ -316,11 +318,16 @@ export function createConnectorInteractions({
   function previewConnection(e) {
     const at = toWorld(e.clientX, e.clientY);
     const source = board.layout.nodes.get(board.drag.from);
+    const within = (margin) =>
+      source.shape !== "frame" &&
+      Math.abs(at.x - source.x) <= source.width / 2 + margin / board.zoom &&
+      Math.abs(at.y - source.y) <= source.height / 2 + margin / board.zoom;
+    const found = within(8) ? null : dropTarget(at, board.drag.from);
+    // Letting go right beside the card a line came from takes the line back.
+    // The plus button asks for a new card, so there any drag away counts.
     const home =
-      Math.abs(at.x - source.x) <= source.width / 2 + 8 / board.zoom &&
-      Math.abs(at.y - source.y) <= source.height / 2 + 8 / board.zoom &&
-      source.shape !== "frame";
-    const pointed = home ? board.drag.from : dropTarget(at, board.drag.from);
+      within(8) || (!found && !board.drag.quickAdd && within(CHANGED_MIND));
+    const pointed = home ? board.drag.from : found;
     board.drag.target = home ? null : pointed;
     if (home) {
       board.drag.newThought = null;

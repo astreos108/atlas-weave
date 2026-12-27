@@ -3,8 +3,10 @@
 ## Unreleased: less manual routing
 
 - Clicking anywhere in a card you are editing keeps you editing and moves the caret.
-- Double-clicking a tight gap or right beside a line no longer adds a card.
+- Double-clicking a tight gap or right beside a line no longer adds a card. Neither does letting go of a new line right beside the card it came from.
 - Imported Mermaid shows its line breaks and all of its text, in cards of one width.
+- Opened and imported Mermaid files get automatic connectors too, not only pasted ones.
+- Separate connectors keep apart instead of running on top of each other.
 - Automatic connectors take shorter routes, go around cards, share stems when they branch or join, and hop once at every crossing. The preview has the same bends as the result.
 - A label you move stays with its part of the line when the line reroutes.
 - Spacing guides find equal gaps in wide rows and show the distances.

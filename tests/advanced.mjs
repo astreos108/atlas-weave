@@ -60,6 +60,11 @@ try {
   assert.equal(await page.locator(".node").count(), 3);
   assert.equal((await model()).edges.length, 2);
   // Real corner resizing increases the geometry, keeps the opposing corner fixed, and survives reopening.
+  // Fit first: at another zoom the drag can snap Alpha flush against Beta,
+  // which leaves no line between them to select below.
+  await page.getByRole("button", { name: "Fit diagram", exact: true }).click();
+  // The view glides into place; measure the cards once they stand still.
+  await page.waitForTimeout(350);
   await node("Alpha").click();
   const old = await node("Alpha").boundingBox(),
     handle = page.getByRole("button", {
