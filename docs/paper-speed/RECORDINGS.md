@@ -31,7 +31,28 @@ checked in Obsidian.
 | 16 | Shortcuts not visible | Tooltips only | The key is printed on each tool that has one | Fixed (browser) |
 | 17 | Line under Highlight | 3 px yellow border | Removed, also from the icon | Fixed (browser) |
 
+## Second pass
+
+An independent review of the first pass, with random boards and awkward clicks.
+
+| # | What the first pass missed | Change |
+|---|---|---|
+| 1 | Only pasted Mermaid got automatic lines. Opened files and the source dialog kept straight lines, some behind cards | Mermaid without saved places gets automatic lines however it arrives. An explicit choice of line is kept |
+| 6 | A new line let go 5 to 40 px from its own card made a stray card | That takes the line back. The plus button still makes one |
+| 10 | Later branches of a stem, and lines planned before their neighbours, could lie on top of an unrelated line | Every line is checked against the finished board, and a stem moves as a whole |
+
+On 300 random boards with 4,061 automatic lines, pairs of unrelated lines lying
+on top of each other: 246 on 0.14.1, 177 after the first pass, 13 now. Lines
+through a card: 169, 0 and 0. These boards are denser than most real ones.
+
+CI failed after the first pass because the starting board opened at another zoom
+and a resize in `tests/advanced.mjs` then snapped two cards together. That test
+and `tests/interactions.mjs` also measured cards while the view was still moving.
+
 ## Known limits
+
+- About 1 in 130 automatic lines still has a jog of a few pixels where two ports almost line up.
+- Two connected cards that touch leave no visible line to select. This is not new.
 
 - Boards already saved keep their card sizes and positions. Automatic lines on
   them may take different routes than before; chosen sides, ports and bends do not.

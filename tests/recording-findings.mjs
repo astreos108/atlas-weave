@@ -116,6 +116,27 @@ test(
     await ui.close();
   },
 );
+test("6", "a line let go beside its own card adds nothing", async () => {
+  const ui = await open(
+    board([card("a", 0, 0), card("b", 400, 0), card("c", 0, 130)]),
+  );
+  const drop = async (to) => {
+    await ui.click(0, 0);
+    await ui.drag([80, 0], to);
+    const m = await ui.model();
+    return [m.nodes.length, m.edges.length];
+  };
+  for (const to of [
+    [86, 2],
+    [100, 10],
+    [112, -20],
+  ])
+    assert.deepEqual(await drop(to), [3, 0], String(to));
+  // A close neighbour still connects, and open space still gets a card.
+  assert.deepEqual(await drop([40, 72]), [3, 1]);
+  assert.deepEqual(await drop([220, -260]), [4, 2]);
+  await ui.close();
+});
 test("4", "a selection box survives losing the pointer or window", async () => {
   for (const type of ["blur", "lostpointercapture", "pointercancel"]) {
     const ui = await open(board([card("a", 0, 0), card("b", 400, 200)]));
@@ -202,38 +223,43 @@ test("2", "imported line breaks become lines; all text is shown", async () => {
   assert.ok(m.nodes.some((n) => n.label.includes("\n")));
   await ui.close();
 });
-test("1", "an imported plan has no line through a card", async () => {
-  for (const how of ["pasted", "opened"]) {
-    const ui = await open(how === "pasted" ? "flowchart LR\n" : plan);
-    if (how === "pasted") await ui.paste(plan);
-    await ui.page.waitForTimeout(500);
-    const cards = await ui.page.locator(".node").evaluateAll((els) =>
-      els.map((el) => {
-        const { e, f } = el.transform.baseVal.consolidate().matrix,
-          b = el.querySelector(".atlasweave-shape-body").getBBox();
-        return {
-          id: el.id,
-          rect: el.querySelector("rect.atlasweave-shape-body") !== null,
-          position: { x: e + b.x + b.width / 2, y: f + b.y + b.height / 2 },
-          size: { width: b.width, height: b.height },
-        };
-      }),
-    );
-    assert.equal(cards.length, 34, how);
-    const drawn = await lines(ui);
-    drawn.forEach(({ points }, i) => {
-      for (const n of cards)
-        if (n.rect)
-          assert.ok(
-            !points.some((p) => inside(p, n)),
-            `${how}: line ${i} runs behind ${n.id}`,
-          );
-    });
-    const bends = drawn.reduce((sum, { d }) => sum + curves(d).bends, 0);
-    assert.ok(bends <= drawn.length * 2, `${how}: ${bends} bends`);
-    await ui.close();
-  }
+const clearPlan = async (ui) => {
+  await ui.page.waitForTimeout(500);
+  const m = await ui.model(),
+    drawn = await lines(ui);
+  drawn.forEach(({ points }, i) => {
+    for (const n of m.nodes)
+      if (n.shape === "rect")
+        assert.ok(
+          !points.some((p) => inside(p, n)),
+          `${m.edges[i].from}-${m.edges[i].to} runs behind ${n.id}`,
+        );
+  });
+  const bends = drawn.reduce((sum, { d }) => sum + curves(d).bends, 0);
+  assert.ok(bends <= drawn.length * 2, `${bends} bends`);
+};
+test("1", "a pasted plan has no line through a card", async () => {
+  const ui = await open("flowchart LR\n");
+  await ui.paste(plan);
+  await clearPlan(ui);
+  await ui.close();
 });
+test(
+  "1",
+  "an opened plan has no line through a card, also once edited",
+  async () => {
+    const ui = await open(plan);
+    // The first change writes places and routing into the source.
+    const at = await ui.page.locator(".node").first().boundingBox(),
+      x = at.x + at.width / 2;
+    await ui.page.mouse.move(x, at.y + at.height / 2);
+    await ui.page.mouse.down();
+    await ui.page.mouse.move(x, at.y, { steps: 6 });
+    await ui.page.mouse.up();
+    await clearPlan(ui);
+    await ui.close();
+  },
+);
 test("1", "a card in the middle of a straight line is passed", async () => {
   for (const [b, c] of [
     [

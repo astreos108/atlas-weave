@@ -411,7 +411,7 @@ export function mount(root, options) {
         if (editAfter) startText(editAfter, null, { fresh });
         return;
       }
-      // Plain Mermaid that was never arranged here, opened rather than pasted.
+      // Plain Mermaid: nobody has placed a card or chosen a kind of line yet.
       const unplaced =
         !!model?.nodes.length && model.nodes.every((n) => !n.position);
       if (unplaced) for (const e of model.edges) e.routing ??= "auto";
