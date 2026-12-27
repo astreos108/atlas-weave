@@ -504,6 +504,21 @@ export function mount(root, options) {
   /** Move between ideas, edit them and add siblings without the pointer. */
   function navigate(e) {
     if (e.metaKey || e.ctrlKey || e.altKey || !layout || !model) return false;
+    if (e.key === "Enter" && !selected && tool !== "connect") {
+      add("rect");
+      return true;
+    }
+    if (e.key === "Tab" && e.shiftKey && selected) {
+      const parent = model.edges.find((edge) => edge.to === selected)?.from;
+      if (parent) {
+        selected = parent;
+        selection = new Set([parent]);
+        selectedEdge = null;
+        selectionControls();
+        reveal(parent);
+      }
+      return true;
+    }
     if (e.key === "Enter" && selected && tool !== "connect") {
       if (e.shiftKey) sibling();
       else startText(selected);
