@@ -2240,3 +2240,8 @@
 .atlasweave [data-edge].atlasweave-selected-edge:focus {
   outline: none;
 }
+
+/* Obsidian tooltips require HTMLElement.isShown; diagram targets are SVG. */
+.atlasweave svg [aria-label] {
+  --no-tooltip: true;
+}
