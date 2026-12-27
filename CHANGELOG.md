@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: paper-speed editing
+## 0.14.0 — Keyboard and editor workflow
 
 - Place a card and type at once. Creating a card and its first text is one undo.
 - Repeat Cmd+D to continue a row or column at the spacing you set. Hover Duplicate to preview it.
