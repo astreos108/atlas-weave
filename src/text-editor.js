@@ -1,6 +1,7 @@
 import { icon } from "./icons.js";
 import { createSizeScrubber } from "./size-scrubber.js";
 import { menuItem, menuKeys } from "./board/popup-menu.js";
+import { placeToolbar } from "./board/toolbar-placement.js";
 import { textSize } from "./model.js";
 import { setMarkup } from "./markup.js";
 import { inlineLinkPicker } from "./inline-link-picker.js";
@@ -40,6 +41,13 @@ export function createTextEditor({
   onExpand,
   onOpenLink,
   suggestLinks,
+  toolbarObstacles = () => [],
+  toolbarBounds = () => ({
+    x: 10,
+    y: 10,
+    width: root.clientWidth - 20,
+    height: root.clientHeight - 20,
+  }),
 }) {
   const localAbort = new doc.defaultView.AbortController();
   const abortEditor = () => localAbort.abort();
@@ -105,23 +113,38 @@ export function createTextEditor({
     selected = { start: input.selectionStart, end: input.selectionEnd };
     syncAlignment();
   };
-  /** Tools stay inside the board and never cover the text being edited. */
+  let settled = null;
+  /** Tools stay inside the board, clear of this text and the cards around it. */
   const placeTools = () => {
     const box = wrapper.getBoundingClientRect(),
       host = root.getBoundingClientRect(),
-      toolWidth = tools.offsetWidth;
-    const center = Math.max(
-      host.left + toolWidth / 2 + 12,
-      Math.min(host.right - toolWidth / 2 - 12, box.left + box.width / 2),
-    );
-    tools.style.left = `${center - box.left}px`;
-    const above = tools.offsetHeight + 6;
-    const below = box.top - above < host.top + 4;
-    tools.style.top = below ? `${box.height + 6}px` : "auto";
-    tools.style.bottom = below ? "auto" : "calc(100% + 6px)";
-    footer.style.top = below
-      ? `${box.height + tools.offsetHeight + 12}px`
-      : "calc(100% + 6px)";
+      size = { width: tools.offsetWidth, height: tools.offsetHeight },
+      own = {
+        x: box.left - host.left,
+        y: box.top - host.top,
+        width: box.width,
+        height: box.height,
+      },
+      x = own.x + (own.width - size.width) / 2;
+    const at = placeToolbar({
+      size,
+      wanted: [
+        { x, y: own.y - size.height - 6 },
+        { x, y: own.y + own.height + 6 },
+      ],
+      obstacles: [...toolbarObstacles(), own],
+      bounds: toolbarBounds(),
+      previous: settled && { x: x + settled.dx, y: own.y + settled.dy },
+    });
+    settled = { dx: at.x - x, dy: at.y - own.y };
+    tools.style.left = `${at.x - own.x + size.width / 2}px`;
+    tools.style.top = `${at.y - own.y}px`;
+    // The counter sits under the text, or under the tools when they are there.
+    const under = at.y - own.y - own.height;
+    footer.style.top =
+      under >= 0 && under < 30
+        ? `${own.height + under + size.height + 6}px`
+        : "calc(100% + 6px)";
   };
   const update = () => {
     if (previousValue !== input.value) {

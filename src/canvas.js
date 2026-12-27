@@ -277,6 +277,8 @@ export function mount(root, options) {
     closeMenu,
     tidy,
     bindSelectionActions,
+    toolbarObstacles,
+    toolbarBounds,
   } = createSelectionControls({
     board: {
       get selection() {
@@ -905,6 +907,8 @@ export function mount(root, options) {
     fitText,
     positionEditor,
   } = createTextSession({
+    toolbarObstacles,
+    toolbarBounds,
     board: {
       get editing() {
         return editing;
