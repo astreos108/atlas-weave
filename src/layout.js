@@ -277,10 +277,10 @@ export function createLayout(svg, model, identify, options = {}) {
   /** The largest size, up to the chosen one, that shows every line. */
   function fittingSize(n) {
     const chosen = n.textSize || 16;
-    for (let size = chosen; size > 8; size--)
+    for (let size = chosen; size >= 6; size--)
       if (textLines(n, size).length * Math.ceil(size * 1.4) <= n.height - 28)
         return size;
-    return Math.min(chosen, 8);
+    return Math.min(chosen, 6);
   }
   /** Height a growing box needs for its current text. */
   function neededHeight(n) {
