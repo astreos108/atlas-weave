@@ -256,6 +256,21 @@ try {
     check(away < 200, `connection: toolbar is ${Math.round(away)}px away`);
     await page.close();
   }
+  // Quick zoom steps overlap their glide; the toolbar must follow the last one.
+  {
+    const page = await open(source(grid(5, 5, 60, 40)));
+    await page.setViewportSize({ width: 680, height: 720 });
+    await page.getByRole("button", { name: "Fit diagram" }).click();
+    await page.waitForTimeout(400);
+    const p = await centre(page, 12);
+    await page.mouse.click(p.x, p.y);
+    for (let i = 0; i < 5; i++)
+      await page.getByRole("button", { name: "Zoom in" }).click();
+    await page.waitForTimeout(400);
+    const { hidden } = await covered(page, ".atlasweave-context");
+    check(!hidden.length, `quick zoom: covers ${JSON.stringify(hidden)}`);
+    await page.close();
+  }
   // With no free place left, the cards beside the selection stay visible.
   {
     const page = await open(source(grid(9, 12, 20, 20)));
