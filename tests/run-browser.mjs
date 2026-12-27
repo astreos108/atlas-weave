@@ -34,6 +34,7 @@ try {
   for (const file of [
     "browser",
     "paper-speed",
+    "paper-speed-task",
     "positioning",
     "advanced",
     "connector-editing",

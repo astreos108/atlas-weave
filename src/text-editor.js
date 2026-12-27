@@ -338,7 +338,11 @@ export function createTextEditor({
     const box = listButton.getBoundingClientRect(),
       host = wrapper.getBoundingClientRect();
     listMenu.style.left = `${box.left - host.left}px`;
-    listMenu.style.top = `${box.bottom - host.top + 6}px`;
+    // Beyond the tools, away from the text being formatted.
+    const above = tools.getBoundingClientRect().top < host.top;
+    const room = root.getBoundingClientRect().top + 4;
+    const top = box.top - listMenu.offsetHeight - 8;
+    listMenu.style.top = `${(above && top > room ? top : box.bottom + 6) - host.top}px`;
     (
       listMenu.querySelector('[aria-checked="true"]') ||
       listMenu.firstElementChild

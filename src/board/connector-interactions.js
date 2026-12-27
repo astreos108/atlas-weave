@@ -63,16 +63,29 @@ export function createConnectorInteractions({
       },
     );
   }
-  /** Outline where something will land, without a connector. */
-  function showGhost(box) {
+  /** Outline where things will land: the new one first, then any it moves. */
+  function showGhost(boxes) {
+    const [box, ...shifted] = [boxes].flat().filter(Boolean);
     const preview = $(".atlasweave-preview"),
       rect = $(".atlasweave-thought-ghost");
     preview.toggleAttribute("hidden", !box);
     rect.toggleAttribute("hidden", !box);
     $(".atlasweave-preview-line").setAttribute("d", "");
+    preview
+      .querySelectorAll(".atlasweave-shift-ghost")
+      .forEach((el) => el.remove());
     if (box) placeGhost(box);
+    for (const other of shifted) {
+      const el = rect.cloneNode();
+      el.classList.replace(
+        "atlasweave-thought-ghost",
+        "atlasweave-shift-ghost",
+      );
+      preview.append(el);
+      placeGhost(other, el);
+    }
   }
-  function placeGhost(box) {
+  function placeGhost(box, el = $(".atlasweave-thought-ghost")) {
     const p = toLocal({
       x: box.x - box.width / 2,
       y: box.y - box.height / 2,
@@ -83,7 +96,7 @@ export function createConnectorInteractions({
       width: box.width * board.zoom,
       height: box.height * board.zoom,
     }))
-      $(".atlasweave-thought-ghost").setAttribute(key, value);
+      el.setAttribute(key, value);
   }
   function child(side = "right", from = board.selected, box, edit = true) {
     if (

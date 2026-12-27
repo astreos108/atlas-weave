@@ -2222,3 +2222,21 @@
   fill-opacity: 0.22;
   stroke-opacity: 1;
 }
+.atlasweave .atlasweave-shift-ghost {
+  fill: transparent;
+  stroke: var(--muted);
+  stroke-width: 1.5px;
+  stroke-dasharray: 4 4;
+}
+/* Shift-click selects shapes, never their text. Editors opt back in. */
+.atlasweave-diagram {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.atlasweave .atlasweave-live-surface {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.atlasweave [data-edge].atlasweave-selected-edge:focus {
+  outline: none;
+}

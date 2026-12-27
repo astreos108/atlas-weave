@@ -347,11 +347,7 @@ export function mount(root, options) {
     removeSelection,
     showGhost: (box) => showGhost(box),
     getDefaultBoxColor: () => defaultBoxColor,
-    snapshotModel() {
-      const next = structuredClone(model);
-      freezePositions(next);
-      return next;
-    },
+    snapshotModel,
   });
   function selectionControls() {
     keepFocus(buildSelectionControls);
@@ -474,6 +470,12 @@ export function mount(root, options) {
         }
     }
   }
+  /** The model as drawn: every object with the geometry it has on screen. */
+  function snapshotModel() {
+    const next = structuredClone(model);
+    freezePositions(next);
+    return next;
+  }
   function change(fn, opts) {
     if (disposed) return;
     if (!model) {
@@ -481,8 +483,7 @@ export function mount(root, options) {
       status("This Mermaid syntax is edited as source.", true);
       return;
     }
-    const next = structuredClone(model);
-    freezePositions(next);
+    const next = snapshotModel();
     try {
       fn(next);
       const text = serialize(next);
@@ -770,9 +771,7 @@ export function mount(root, options) {
   }
   function planDuplicate() {
     if (!selection.size || !model || !layout) return null;
-    const next = structuredClone(model);
-    freezePositions(next);
-    const { nodes, offset } = duplicatePlan(next);
+    const { nodes, offset } = duplicatePlan(snapshotModel());
     const edge = (axis, size, sign) =>
       nodes.map((n) => n.position[axis] + (sign * n.size[size]) / 2);
     const left = Math.min(...edge("x", "width", -1)),
@@ -1067,6 +1066,7 @@ export function mount(root, options) {
     moveEdge,
     previewConnection,
     showGhost,
+    snapshotModel,
     revealEdgeHandle,
     drawGuides,
     view,

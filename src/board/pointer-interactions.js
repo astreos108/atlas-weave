@@ -6,7 +6,7 @@ import {
 } from "../domain/board-actions.js";
 import { resizeBox } from "../domain/resize-box.js";
 import { alignMove } from "../alignment.js";
-import { insertionSlot, insertOnConnection } from "../domain/branches.js";
+import { insertOnConnection, previewInsertion } from "../domain/branches.js";
 import { distanceToRoute, pickNode } from "./hit-target.js";
 export function createPointerInteractions({
   board,
@@ -36,6 +36,7 @@ export function createPointerInteractions({
   moveEdge,
   previewConnection,
   showGhost,
+  snapshotModel,
   revealEdgeHandle,
   drawGuides,
   view,
@@ -253,7 +254,8 @@ export function createPointerInteractions({
     }
     return best;
   }
-  function previewInsertion(index) {
+  function markInsertion(index) {
+    if (board.drag.insertEdge === index) return;
     board.drag.insertEdge = index;
     canvas
       .querySelectorAll(".atlasweave-insert-target")
@@ -265,14 +267,14 @@ export function createPointerInteractions({
     canvas
       .querySelectorAll(`[data-edge="${index}"]`)
       .forEach((el) => el.classList.add("atlasweave-insert-target"));
-    const { edge } = board.layout.links[index];
-    const n = board.layout.nodes.get(board.drag.id);
-    const slot = insertionSlot(
-      board.layout.nodes.get(edge.from),
-      board.layout.nodes.get(edge.to),
-      n,
+    const m = snapshotModel();
+    showGhost(
+      previewInsertion(
+        m,
+        index,
+        m.nodes.find((n) => n.id === board.drag.id),
+      ),
     );
-    showGhost({ ...slot.position, width: n.width, height: n.height });
   }
   function visiblePeers() {
     const r = canvas.getBoundingClientRect();
@@ -519,7 +521,7 @@ export function createPointerInteractions({
         }));
     }
     board.layout.redraw();
-    previewInsertion(insertionTarget(e));
+    markInsertion(insertionTarget(e));
     placeControls();
   }
   /** Edges worth meeting while resizing: siblings, never the frame's insides. */

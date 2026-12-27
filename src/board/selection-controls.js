@@ -5,6 +5,7 @@ import { menuItem, menuKeys } from "./popup-menu.js";
 import {
   convertShape,
   insertOnConnection,
+  previewInsertion,
   separateThoughts,
   splitThoughts,
   tidyBranch,
@@ -637,21 +638,10 @@ export function createSelectionControls({
     ...getDefaultBoxColor(),
     size: { width: 160, height: 80 },
   });
-  /** Try an edit on a copy, to show its result before anything changes. */
-  function rehearse(edit) {
-    try {
-      const m = snapshotModel();
-      return edit(m);
-    } catch {
-      return null;
-    }
-  }
-  const slotPreview = () =>
-    rehearse((m) => {
-      const node = newIdea(m);
-      const { position } = insertOnConnection(m, board.selectedEdge, node);
-      return { ...position, ...node.size };
-    });
+  const slotPreview = () => {
+    const m = snapshotModel();
+    return previewInsertion(m, board.selectedEdge, newIdea(m));
+  };
   function tidy() {
     const id = board.selected;
     if (id) change((m) => tidyBranch(m, id));

@@ -19,7 +19,7 @@ function requireGeometry(nodes) {
 }
 
 /** Enlarge the frames around moved members. Frames never shrink here. */
-function growOwners(model, ids) {
+function growOwners(model, ids, recursive = true) {
   const owners = frameOwners(model);
   let level = new Set(ids);
   while (level.size) {
@@ -43,7 +43,75 @@ function growOwners(model, ids) {
       frame.size = { width: right - left, height: bottom - top };
       next.add(frame.id);
     }
-    level = next;
+    level = recursive ? next : new Set();
+  }
+}
+
+/**
+ * Move one object along an axis together with whatever it would run into, then
+ * do the same for every frame that has to grow around it. Nothing ends up
+ * covered, and no bystander is swallowed by a growing frame.
+ */
+function makeRoom(model, id, { axis, sign, shift }, still) {
+  const span = axis === "x" ? "width" : "height";
+  const owners = frameOwners(model);
+  const find = (id) => model.nodes.find((n) => n.id === id);
+  const edgeOf = (n) => n.position[axis] + (sign * n.size[span]) / 2;
+  const blocked = new Set(still);
+  for (const id of still)
+    for (let at = owners.get(id); at; at = owners.get(at.id))
+      blocked.add(at.id);
+  const siblings = (n) =>
+    model.nodes.filter(
+      (other) =>
+        other.id !== n.id &&
+        owners.get(other.id) === owners.get(n.id) &&
+        !blocked.has(other.id) &&
+        other.position &&
+        other.size,
+    );
+  /** Push siblings beyond `edge` that `box`, once moved, would touch. */
+  const push = (first, distance) => {
+    const moving = new Set(first);
+    for (const id of moving) {
+      const node = find(id);
+      const box = boxOf(node);
+      box[axis] += sign * distance;
+      for (const other of siblings(node))
+        if (
+          !moving.has(other.id) &&
+          (other.position[axis] - node.position[axis]) * sign > 0 &&
+          touches(box, boxOf(other), 20)
+        )
+          moving.add(other.id);
+    }
+    moveNodes(
+      model,
+      moving,
+      axis === "x" ? sign * distance : 0,
+      axis === "y" ? sign * distance : 0,
+    );
+    return moving;
+  };
+  let moved = push([id], shift);
+  for (let frame = owners.get(id); frame; frame = owners.get(frame.id)) {
+    const before = edgeOf(frame);
+    growOwners(model, moved, false);
+    const growth = (edgeOf(frame) - before) * sign;
+    if (growth <= 0) return;
+    const box = boxOf(frame);
+    const hit = siblings(frame).filter(
+      (n) => (edgeOf(n) - before) * sign > 0 && touches(box, boxOf(n), 20),
+    );
+    moved = new Set([
+      frame.id,
+      ...(hit.length
+        ? push(
+            hit.map((n) => n.id),
+            growth,
+          )
+        : []),
+    ]);
   }
 }
 
@@ -63,7 +131,7 @@ export function insertionSlot(from, to, size) {
     end = to[axis] - (sign * to[span]) / 2;
   const room = (end - start) * sign;
   // Keep the rhythm the row already has, within a legible range.
-  const gap = Math.max(40, Math.min(120, room));
+  const gap = Math.max(40, Math.min(80, room));
   const shift = Math.max(0, size[span] + 2 * gap - room);
   const fits = room >= size[span] + 80;
   return {
@@ -97,37 +165,7 @@ export function insertOnConnection(model, index, node) {
     throw new Error("Only an unconnected idea can join a connection");
   requireGeometry([from, to, { ...node, position: { x: 0, y: 0 } }]);
   const slot = insertionSlot(boxOf(from), boxOf(to), node.size);
-  if (slot.shift) {
-    const owners = frameOwners(model);
-    const owner = owners.get(to.id);
-    const blocked = new Set([from.id, node.id]);
-    for (let at = owners.get(from.id); at; at = owners.get(at.id))
-      blocked.add(at.id);
-    const siblings = model.nodes.filter(
-      (n) => owners.get(n.id) === owner && !blocked.has(n.id) && n.size,
-    );
-    // Push only what the move would otherwise run into.
-    const moving = new Set([to.id]);
-    const delta = slot.sign * slot.shift;
-    for (const id of moving) {
-      const before = boxOf(model.nodes.find((n) => n.id === id));
-      const after = { ...before, [slot.axis]: before[slot.axis] + delta };
-      for (const n of siblings)
-        if (
-          !moving.has(n.id) &&
-          (n.position[slot.axis] - before[slot.axis]) * slot.sign > 0 &&
-          touches(after, boxOf(n), 20)
-        )
-          moving.add(n.id);
-    }
-    moveNodes(
-      model,
-      moving,
-      slot.axis === "x" ? delta : 0,
-      slot.axis === "y" ? delta : 0,
-    );
-    growOwners(model, moving);
-  }
+  if (slot.shift) makeRoom(model, to.id, slot, new Set([from.id, node.id]));
   if (existing) existing.position = slot.position;
   else model.nodes.push({ ...node, position: slot.position });
   updateFrameMembership(model, [node.id]);
@@ -149,6 +187,34 @@ export function insertOnConnection(model, index, node) {
     delete second[key];
   model.edges.splice(index, 1, first, second);
   return slot;
+}
+
+/** Boxes an insertion would create or move, without touching the model. */
+export function previewInsertion(model, index, node) {
+  const next = structuredClone(model);
+  try {
+    insertOnConnection(
+      next,
+      index,
+      next.nodes.find((n) => n.id === node.id) || structuredClone(node),
+    );
+  } catch {
+    return null;
+  }
+  const before = new Map(model.nodes.map((n) => [n.id, n.position]));
+  const placed = next.nodes.find((n) => n.id === node.id);
+  return [
+    placed,
+    ...next.nodes.filter((n) => {
+      const was = before.get(n.id);
+      return (
+        n !== placed &&
+        n.shape !== "frame" &&
+        was &&
+        (was.x !== n.position.x || was.y !== n.position.y)
+      );
+    }),
+  ].map(boxOf);
 }
 
 const SIDE = (from, to) =>
