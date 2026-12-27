@@ -6,8 +6,8 @@ function containingFrame(frames, point, geometry) {
     .filter(
       ({ box }) =>
         box &&
-        Math.abs(point.x - box.x) <= box.width / 2 &&
-        Math.abs(point.y - box.y) <= box.height / 2,
+        Math.abs(point.x - box.x) + (point.width || 0) / 2 <= box.width / 2 &&
+        Math.abs(point.y - box.y) + (point.height || 0) / 2 <= box.height / 2,
     )
     .sort((a, b) => a.box.width * a.box.height - b.box.width * b.box.height)
     .at(0)?.frame;

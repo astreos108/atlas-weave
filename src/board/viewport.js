@@ -154,15 +154,21 @@ export function createViewport({
   }
   function bindWheel() {
     on(
-      canvas,
+      root,
       "wheel",
       (e) => {
+        if (
+          e.target.closest(
+            "textarea,input,select,[contenteditable=true],.atlasweave-card-editor",
+          )
+        )
+          return;
         e.preventDefault();
         if (board.drag) return;
         if (e.ctrlKey || e.metaKey) {
           const r = canvas.getBoundingClientRect();
           scale(
-            Math.exp(-e.deltaY * 0.008),
+            Math.exp(-Math.max(-80, Math.min(80, e.deltaY)) * 0.003),
             e.clientX - r.left,
             e.clientY - r.top,
           );

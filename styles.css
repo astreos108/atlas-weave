@@ -2066,3 +2066,21 @@
 .atlasweave[data-theme][data-grid] [hidden] {
   display: none;
 }
+
+.atlasweave .atlasweave-text-size {
+  width: 58px;
+  cursor: ew-resize;
+}
+.atlasweave .atlasweave-selection-font {
+  width: 58px;
+}
+.atlasweave button.atlasweave-edge-bend,
+.atlasweave button.atlasweave-edge-segment {
+  opacity: 0.3;
+}
+.atlasweave button.atlasweave-edge-bend:hover,
+.atlasweave button.atlasweave-edge-segment:hover,
+.atlasweave button.atlasweave-edge-bend:focus-visible,
+.atlasweave button.atlasweave-edge-segment:focus-visible {
+  opacity: 1;
+}

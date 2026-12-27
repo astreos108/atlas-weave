@@ -65,7 +65,7 @@ export function createTextSession({
       : edge.labelWidth || 180;
     const worldHeight = n
       ? n.shape === "frame"
-        ? Math.min(80, n.height - 20)
+        ? 36
         : n.height - (n.shape === "text" ? 0 : 28)
       : Math.max(60, (edge.labelFontSize || 13) * 4);
     foreign.setAttribute(
@@ -85,7 +85,7 @@ export function createTextSession({
       "y",
       n
         ? n.shape === "frame"
-          ? -n.height / 2 + 10
+          ? -n.height / 2 - 36
           : -n.height / 2 + (n.shape === "text" ? 0 : 14)
         : board.layout.links[edgeIndex].geometry.label.y - worldHeight / 2,
     );
@@ -177,10 +177,15 @@ export function createTextSession({
         n && !["frame", "text"].includes(n.shape)
           ? n.verticalAlign || "middle"
           : undefined,
-      alignment: n?.textAlign || (n?.shape === "text" ? "left" : "center"),
+      alignment:
+        n?.textAlign ||
+        (["text", "frame"].includes(n?.shape) ? "left" : "center"),
       alignments: n?.textAlignments || [],
       outlineStyle: n?.outlineStyle,
-      getPreferences: () => preferences.textPreferences,
+      getPreferences: () =>
+        n?.shape === "frame"
+          ? { ...preferences.textPreferences, counterEnabled: false }
+          : preferences.textPreferences,
       onCommit: () => {
         finishText();
         canvas.focus();
@@ -212,7 +217,7 @@ export function createTextSession({
     if (n?.shape === "frame") {
       const at = toLocal({
         x: n.x - n.width / 2 + 18 + worldWidth / 2,
-        y: n.y - n.height / 2 + 10 + worldHeight / 2,
+        y: n.y - n.height / 2 - 36 + worldHeight / 2,
       });
       wrapper.style.width = `${worldWidth * board.zoom}px`;
       wrapper.style.height = `${worldHeight * board.zoom}px`;
@@ -239,6 +244,10 @@ export function createTextSession({
     input.focus();
     input.select();
     editor.update();
+    // Rich normalization may replace DOM children. Restore focus and selection
+    // after the first projection so the first keystroke belongs to this editor.
+    input.focus();
+    input.select();
   }
   function getEditorSession() {
     return board.editing
@@ -253,7 +262,7 @@ export function createTextSession({
           fontSize: board.editing.getFontSize(),
           viewport: { zoom: board.zoom, pan: { ...board.pan } },
         }
-      : null;
+      : { viewport: { zoom: board.zoom, pan: { ...board.pan } } };
   }
   function restoreEditorSession(session) {
     if (!session) return;
@@ -266,6 +275,7 @@ export function createTextSession({
       board.pan = { ...session.viewport.pan };
       view();
     }
+    if (!session.id && session.edgeIndex == null) return;
     startText(session.id, session.edgeIndex);
     if (board.editing) {
       board.editing.input.value = session.value;

@@ -5,7 +5,11 @@ import {
   CONNECTOR_COLORS,
   SHAPE_COLORS,
 } from "../appearance.js";
-import { arrangeNodes, reverseConnector } from "../domain/board-actions.js";
+import {
+  arrangeNodes,
+  reverseConnector,
+  membersFor,
+} from "../domain/board-actions.js";
 import {
   orderedPresentationNodes,
   setPresentationPosition,
@@ -53,9 +57,12 @@ export function createSelectionControls({
     return { x, y, width: right - x, height: bottom - y };
   }
   function highlight() {
+    const visibleSelection = board.model
+      ? membersFor(board.model, board.selection, board.layout?.nodes)
+      : board.selection;
     diagram.querySelectorAll(".node").forEach((el) => {
       const id = nodeId(el);
-      el.classList.toggle("atlasweave-selected", board.selection.has(id));
+      el.classList.toggle("atlasweave-selected", visibleSelection.has(id));
       el.classList.toggle(
         "atlasweave-target",
         board.drag?.target === id || board.keyboardConnect === id,
@@ -230,7 +237,7 @@ export function createSelectionControls({
           : board.selectedEdge !== null
             ? `${button("text", "Edit connection label", 'data-selection="edge-text"')}<button aria-label="Connection color" title="Connection color" data-selection="color"><span class="atlasweave-color-dot"></span></button><select aria-label="Connector direction" class="atlasweave-edge-direction"><option value="one">One-way</option><option value="both">Two-way</option></select>${button("reverse", "Reverse connector", 'data-selection="reverse-edge"')}<select aria-label="Connector routing" class="atlasweave-edge-routing"><option value="auto">Auto</option><option value="straight">Straight</option><option value="orthogonal">Right angle</option></select><select aria-label="Connection label width" class="atlasweave-edge-width" title="Label width"><option value="0">Auto width</option><option value="100">Narrow</option><option value="160">Medium</option><option value="240">Wide</option><option value="320">Extra wide</option></select><select aria-label="Connection text size" class="atlasweave-edge-font"><option value="13">13 px</option><option value="16">16 px</option><option value="20">20 px</option><option value="24">24 px</option><option value="32">32 px</option></select>${button("arrange", "Reset connector route", 'data-selection="reset-route"')}${button("trash", "Delete connection", 'data-selection="delete"')}`
             : board.selection.size > 1
-              ? `<span class="atlasweave-selection-count">${board.selection.size} shapes</span><button aria-label="Shape color" title="Shape color" data-selection="color"><span class="atlasweave-color-dot"></span></button>${button("duplicate", "Duplicate shapes (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete shapes", 'data-selection="delete"')}<select class="atlasweave-arrangement" aria-label="Arrange selection"><option value="">Arrange…</option><option value="left">Align left</option><option value="center">Align centers</option><option value="right">Align right</option><option value="top">Align top</option><option value="middle">Align middles</option><option value="bottom">Align bottom</option><option value="distribute-x">Distribute horizontally</option><option value="distribute-y">Distribute vertically</option></select>`
+              ? `<span class="atlasweave-selection-count">${board.selection.size} shapes</span><input type="number" min="8" max="96" step="1" aria-label="Selected text size" title="Text size for selected shapes" class="atlasweave-selection-font" placeholder="px"><button aria-label="Shape color" title="Shape color" data-selection="color"><span class="atlasweave-color-dot"></span></button>${button("duplicate", "Duplicate shapes (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete shapes", 'data-selection="delete"')}<select class="atlasweave-arrangement" aria-label="Arrange selection"><option value="">Arrange…</option><option value="left">Align left</option><option value="center">Align centers</option><option value="right">Align right</option><option value="top">Align top</option><option value="middle">Align middles</option><option value="bottom">Align bottom</option><option value="distribute-x">Distribute horizontally</option><option value="distribute-y">Distribute vertically</option></select>`
               : "",
     );
     if (n) {
@@ -441,6 +448,15 @@ export function createSelectionControls({
       }
     });
     on(context, "change", (e) => {
+      if (e.target.matches(".atlasweave-selection-font")) {
+        const size = Math.max(8, Math.min(96, Number(e.target.value) || 16));
+        const ids = new Set(board.selection);
+        change((m) => {
+          for (const node of m.nodes)
+            if (ids.has(node.id)) node.textSize = size;
+        });
+        return;
+      }
       if (e.target.matches(".atlasweave-arrangement")) {
         const mode = e.target.value;
         if (mode) change((m) => arrangeNodes(m, [...board.selection], mode));

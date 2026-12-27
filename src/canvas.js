@@ -626,8 +626,10 @@ export function mount(root, options) {
         target: "@shape:" + n.id,
       }));
   }
+  let duplicateDirection = null;
   function duplicate() {
     if (!selection.size) return;
+    canvas.focus({ preventScroll: true });
     change((m) => {
       const originals = membersFor(m, selection);
       const nodes = m.nodes.filter((n) => originals.has(n.id));
@@ -646,7 +648,9 @@ export function mount(root, options) {
         nodes,
         m.nodes,
         preferences.snapping,
+        duplicateDirection,
       );
+      duplicateDirection = { x: dx, y: dy };
       const map = new Map();
       for (const n of [...m.nodes])
         if (originals.has(n.id)) {

@@ -55,7 +55,7 @@ export function placeConnectedThought(parent, nodes, side, snap, drop) {
   return box;
 }
 
-export function duplicateOffset(nodes, occupied, snap) {
+export function duplicateOffset(nodes, occupied, snap, preferred) {
   const bounds = (axis, size) => [
     Math.min(...nodes.map((n) => n.position[axis] - n.size[size] / 2)),
     Math.max(...nodes.map((n) => n.position[axis] + n.size[size] / 2)),
@@ -81,13 +81,27 @@ export function duplicateOffset(nodes, occupied, snap) {
     ys.add(boundary(box.top, "floor"));
     ys.add(boundary(box.bottom, "ceil"));
   }
+  if (
+    preferred &&
+    Number.isFinite(preferred.x) &&
+    Number.isFinite(preferred.y) &&
+    !obstacles.some(
+      (b) =>
+        preferred.x > b.left &&
+        preferred.x < b.right &&
+        preferred.y > b.top &&
+        preferred.y < b.bottom,
+    )
+  )
+    return { ...preferred };
   let best = { x: 0, y: 0 },
     distance = Infinity;
   for (const x of xs)
     for (const y of ys) {
       const d = x * x + y * y;
       if (
-        d >= distance ||
+        d > distance ||
+        (d === distance && (best.x > x || (best.x === x && best.y >= y))) ||
         obstacles.some(
           (b) => x > b.left && x < b.right && y > b.top && y < b.bottom,
         )

@@ -53,6 +53,7 @@ export function createPointerInteractions({
     hideMenus();
     const n = board.layout.nodes.get(board.selected);
     board.drag = {
+      pointerId: e.pointerId,
       kind: "resize",
       id: board.selected,
       corner,
@@ -150,7 +151,11 @@ export function createPointerInteractions({
         if (!board.layout) return;
         const point = toWorld(e.clientX, e.clientY);
         if (board.tool === "line") {
-          board.drag = { kind: "line", start: snapped(point, e) };
+          board.drag = {
+            pointerId: e.pointerId,
+            kind: "line",
+            start: snapped(point, e),
+          };
           canvas.setPointerCapture(e.pointerId);
         } else {
           add(
@@ -173,6 +178,7 @@ export function createPointerInteractions({
         }
         selectNode(id, false, true);
         board.drag = {
+          pointerId: e.pointerId,
           kind: "node",
           id,
           ids: [
@@ -193,6 +199,7 @@ export function createPointerInteractions({
         board.selectedEdge = null;
         selectionControls();
         board.drag = {
+          pointerId: e.pointerId,
           kind: "marquee",
           x: e.clientX,
           y: e.clientY,
@@ -292,6 +299,11 @@ export function createPointerInteractions({
       board.selection = new Set(board.drag.base);
       for (const n of board.layout?.nodes.values() || [])
         if (
+          (n.shape !== "frame" ||
+            (n.x - n.width / 2 >= a.x &&
+              n.x + n.width / 2 <= b.x &&
+              n.y - n.height / 2 >= a.y &&
+              n.y + n.height / 2 <= b.y)) &&
           n.x + n.width / 2 >= a.x &&
           n.x - n.width / 2 <= b.x &&
           n.y + n.height / 2 >= a.y &&
@@ -310,6 +322,7 @@ export function createPointerInteractions({
           board.drag.corner,
           { x: p.x - board.drag.start.x, y: p.y - board.drag.start.y },
           {
+            symmetric: e.altKey,
             snap: preferences.snapping && !e.altKey,
             others: e.altKey
               ? []
@@ -386,9 +399,19 @@ export function createPointerInteractions({
         ? { x: 0, y: 0, guides: [] }
         : alignMove(
             { ...target, width: moving.width, height: moving.height },
-            [...board.layout.nodes.values()].filter(
-              (n) => !board.drag.ids.includes(n.id),
-            ),
+            [...board.layout.nodes.values()].filter((n) => {
+              if (board.drag.ids.includes(n.id) || n.shape === "frame")
+                return false;
+              const r = canvas.getBoundingClientRect();
+              const a = toWorld(r.left, r.top),
+                b = toWorld(r.right, r.bottom);
+              return (
+                n.x + n.width / 2 >= a.x &&
+                n.x - n.width / 2 <= b.x &&
+                n.y + n.height / 2 >= a.y &&
+                n.y - n.height / 2 <= b.y
+              );
+            }),
             6 / board.zoom,
           ),
       dx = target.x + aligned.x - primary.x,
@@ -431,7 +454,10 @@ export function createPointerInteractions({
       win,
       "pointermove",
       (e) => {
-        if (board.drag?.kind !== "pan" || e.pointerId !== board.drag.pointerId)
+        if (
+          !board.drag ||
+          (board.drag.pointerId != null && e.pointerId !== board.drag.pointerId)
+        )
           return;
         e.stopPropagation();
         queuePointer(e);
@@ -444,8 +470,9 @@ export function createPointerInteractions({
         type,
         (e) => {
           if (
-            board.drag?.kind === "pan" &&
-            e.pointerId === board.drag.pointerId
+            board.drag &&
+            (board.drag.pointerId == null ||
+              e.pointerId === board.drag.pointerId)
           )
             endDrag(e, type === "pointercancel");
         },
@@ -466,6 +493,8 @@ export function createPointerInteractions({
     drawGuides([]);
     const done = board.drag;
     board.drag = null;
+    if (e.pointerId != null && canvas.hasPointerCapture(e.pointerId))
+      canvas.releasePointerCapture(e.pointerId);
     delete canvas.dataset.resizeCursor;
     canvas.classList.remove("panning", "atlasweave-dragging");
     $(".atlasweave-preview").setAttribute("hidden", "");
@@ -613,7 +642,7 @@ export function createPointerInteractions({
   function bindPointerBlur() {
     on(win, "blur", (e) => {
       board.spacePan = false;
-      if (board.drag?.kind === "pan") endDrag(e, true);
+      if (board.drag) endDrag(e, true);
     });
   }
   function cancelPointerFrame() {

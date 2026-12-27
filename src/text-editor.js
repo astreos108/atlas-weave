@@ -232,26 +232,24 @@ export function createTextEditor({
     return b;
   };
   action("Bold", "B", () => wrap("**"));
-  action("Italic", "𝘐", () => wrap("*"));
+  action("Italic", "𝐼", () => wrap("*"));
   setMarkup(
     action("Highlight", "", () => wrap("==")),
     icon("highlighter"),
   );
-  action("Numbered list", "1.", () => {
-    outlineStyle = undefined;
-    input.value = listLines(input.value, selected.start, selected.end, true);
-    input.focus();
-    update();
-  });
   const outlineControl = doc.createElement("select");
   outlineControl.className = "atlasweave-outline-style";
   outlineControl.setAttribute("aria-label", "Outline numbering style");
   const prompt = doc.createElement("option");
   prompt.value = "";
-  prompt.textContent = "Outline";
+  prompt.textContent = "List ▾";
   prompt.disabled = true;
   outlineControl.append(prompt);
-  for (const style of outlineStyles) {
+  for (const style of [
+    { id: "bullet", icon: "•", label: "Bullets" },
+    { id: "number", icon: "1.", label: "Numbered" },
+    ...outlineStyles,
+  ]) {
     const option = doc.createElement("option");
     option.value = style.id;
     option.textContent = style.icon + " · " + style.label;
@@ -261,13 +259,16 @@ export function createTextEditor({
   on(outlineControl, "pointerdown", remember);
   on(outlineControl, "keydown", (event) => event.stopPropagation());
   on(outlineControl, "change", () => {
-    outlineStyle = outlineControl.value;
+    const listType = outlineControl.value;
+    outlineStyle = ["bullet", "number"].includes(listType)
+      ? undefined
+      : listType;
     outlineControl.value = "";
     const value = listLines(
       input.value,
       selected.start,
       selected.end,
-      true,
+      listType !== "bullet",
       outlineStyle,
     );
     const { last } = paragraphRange(input.value, selected.start, selected.end);
@@ -278,11 +279,6 @@ export function createTextEditor({
     replace({ value, start: caret, end: caret });
   });
   tools.append(outlineControl);
-  action("Bullet list", "•", () => {
-    input.value = listLines(input.value, selected.start, selected.end, false);
-    input.focus();
-    update();
-  });
   const picker = inlineLinkPicker({
     doc,
     input,
@@ -349,25 +345,45 @@ export function createTextEditor({
     target.focus();
     target.select();
   }
-  const sizeControl = doc.createElement("select");
+  const sizeControl = doc.createElement("input");
+  sizeControl.type = "number";
+  sizeControl.min = "8";
+  sizeControl.max = "96";
+  sizeControl.step = "1";
   sizeControl.className = "atlasweave-text-size";
   sizeControl.setAttribute("aria-label", "Text size");
-  sizeControl.title = "Text size (px)";
-  for (const size of [
-    ...new Set([10, 12, 13, 14, 16, 18, 20, 24, 28, 32, 36, 48, fontSize]),
-  ].sort((a, b) => a - b)) {
-    const option = doc.createElement("option");
-    option.value = String(size);
-    option.textContent = size + " px";
-    sizeControl.append(option);
-  }
+  sizeControl.title = "Text size in pixels. Drag horizontally to adjust.";
   const setFontSize = (size) => {
+    size = Math.max(8, Math.min(96, Number(size) || 16));
     sizeControl.value = String(size);
     input.style.fontSize = size + "px";
     input.style.lineHeight = Math.ceil(size * 1.4) + "px";
   };
   setFontSize(fontSize);
-  on(sizeControl, "pointerdown", remember);
+  let sizeDrag;
+  on(sizeControl, "pointerdown", (event) => {
+    remember();
+    sizeDrag = {
+      x: event.clientX,
+      value: Number(sizeControl.value),
+      moved: false,
+    };
+    sizeControl.setPointerCapture(event.pointerId);
+  });
+  on(sizeControl, "pointermove", (event) => {
+    if (!sizeDrag) return;
+    const delta = event.clientX - sizeDrag.x;
+    if (Math.abs(delta) < 4 && !sizeDrag.moved) return;
+    sizeDrag.moved = true;
+    setFontSize(sizeDrag.value + Math.round(delta / 3));
+    update();
+  });
+  const finishSizeDrag = () => {
+    sizeDrag = null;
+  };
+  on(sizeControl, "pointerup", finishSizeDrag);
+  on(sizeControl, "pointercancel", finishSizeDrag);
+  on(sizeControl, "lostpointercapture", finishSizeDrag);
   on(sizeControl, "keydown", (event) => event.stopPropagation());
   on(sizeControl, "change", () => {
     setFontSize(Number(sizeControl.value));
@@ -638,7 +654,7 @@ export function createTextEditor({
       const mod = e.metaKey || e.ctrlKey,
         key = e.key.toLowerCase();
       if (
-        e.target === input &&
+        input.contains(e.target) &&
         mod &&
         (["a", "b", "i", "k", "z", "home", "end"].includes(key) ||
           (e.shiftKey && key === "h") ||

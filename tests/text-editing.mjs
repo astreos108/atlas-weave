@@ -67,6 +67,8 @@ try {
   const node = () => page.locator('.node[id*="flowchart-a-"]');
   await node().waitFor();
   await node().dblclick();
+  await page.keyboard.type("Immediate typing");
+  assert.equal(await input.evaluate((el) => el.value), "Immediate typing");
   const nb = await node().boundingBox(),
     ib = await input.boundingBox();
   assert.ok(ib.width > nb.width * 0.8, "live editor uses the shape text width");
@@ -126,8 +128,8 @@ try {
   await input.fill("one\ntwo\nthree");
   await input.press("ControlOrMeta+a");
   await page
-    .getByRole("button", { name: "Numbered list", exact: true })
-    .click();
+    .getByRole("combobox", { name: "Outline numbering style" })
+    .selectOption("number");
   assert.equal(
     await input.evaluate((el) => el.value ?? el.textContent),
     "1. one\n2. two\n3. three",

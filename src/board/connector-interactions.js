@@ -151,7 +151,21 @@ export function createConnectorInteractions({
   function hitNode(x, y, exclude) {
     const p = toWorld(x, y);
     for (const n of [...board.layout.nodes.values()].reverse()) {
-      if (n.id === exclude || ["frame", "text"].includes(n.shape)) continue;
+      if (n.id === exclude || n.shape === "text") continue;
+      // Frames accept a connection at their border, leaving their interior
+      // available for child shapes and deliberate new thoughts.
+      if (n.shape === "frame") {
+        const dx = Math.abs(p.x - n.x),
+          dy = Math.abs(p.y - n.y);
+        const tolerance = 12 / board.zoom;
+        if (dx > n.width / 2 + tolerance || dy > n.height / 2 + tolerance)
+          continue;
+        if (
+          Math.min(Math.abs(dx - n.width / 2), Math.abs(dy - n.height / 2)) >
+          tolerance
+        )
+          continue;
+      }
       const dx = Math.abs(p.x - n.x) / (n.width / 2 + 8 / board.zoom),
         dy = Math.abs(p.y - n.y) / (n.height / 2 + 8 / board.zoom);
       if (n.shape === "diamond" ? dx + dy <= 1.12 : dx <= 1 && dy <= 1)
@@ -327,7 +341,10 @@ export function createConnectorInteractions({
   function moveEdge(e) {
     const d = board.drag,
       link = board.layout.links[d.edgeIndex],
-      p = snapped(toWorld(e.clientX, e.clientY), e);
+      p =
+        d.action === "label" || d.action === "label-width"
+          ? toWorld(e.clientX, e.clientY)
+          : snapped(toWorld(e.clientX, e.clientY), e);
     if (
       !d.moved &&
       Math.hypot(e.clientX - d.clientX, e.clientY - d.clientY) < 3

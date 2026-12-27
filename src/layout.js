@@ -245,7 +245,7 @@ export function createLayout(svg, model, identify, options = {}) {
       labelLayer.append(labelGroup);
     }
     wires.append(g);
-    return { edge, path, hit, label, labelBox, geometry: null };
+    return { edge, path, hit, label, labelBox, marker, geometry: null };
   });
   function position(n) {
     n.el.setAttribute("transform", `translate(${n.x},${n.y})`);
@@ -342,8 +342,22 @@ export function createLayout(svg, model, identify, options = {}) {
       Math.floor((n.height - (n.shape === "text" ? 0 : 28)) / lineHeight),
     );
     const lines =
-      n.shape === "frame" ? allLines.slice(0, 2) : allLines.slice(0, capacity);
+      n.shape === "frame" ? allLines.slice(0, 1) : allLines.slice(0, capacity);
     n.textOverflow = n.shape !== "frame" && allLines.length > capacity;
+    if (n.textOverflow && lines.length) {
+      const last = lines[lines.length - 1];
+      const runs = last.runs.map((run) => ({ ...run }));
+      const available = Math.max(0, n.width - inset - last.indent);
+      const width = () =>
+        runs.reduce((sum, run) => sum + measure(run.text, run), 0);
+      while (runs.length && width() + measure("…", {}) > available) {
+        const run = runs[runs.length - 1];
+        run.text = Array.from(run.text).slice(0, -1).join("");
+        if (!run.text) runs.pop();
+      }
+      runs.push({ text: "…" });
+      lines[lines.length - 1] = { ...last, runs };
+    }
     if (n.shape === "diamond")
       n.shapeEl.setAttribute(
         "points",
@@ -404,7 +418,7 @@ export function createLayout(svg, model, identify, options = {}) {
       x += line.indent;
       const y =
         n.shape === "frame"
-          ? -n.height / 2 + 12 + fontSize + i * lineHeight
+          ? -n.height / 2 - 12 + i * lineHeight
           : (n.verticalAlign === "top"
               ? -1
               : n.verticalAlign === "bottom"
@@ -461,16 +475,6 @@ export function createLayout(svg, model, identify, options = {}) {
         x += w + (/^\s+$/.test(run.text) ? extra : 0);
       }
     });
-    if (n.textOverflow) {
-      const hint = element("tspan", {
-        x: n.width / 2 - 16,
-        y: n.height / 2 - 9,
-        class: "atlasweave-text-truncated",
-        "text-anchor": "end",
-      });
-      hint.textContent = "…";
-      n.textEl.append(hint);
-    }
     const title = element("title");
     title.textContent = n.label;
     if (n.textOverflow) n.textEl.append(title);
@@ -573,6 +577,16 @@ export function createLayout(svg, model, identify, options = {}) {
         edge.from === edge.to,
       );
       if (geo.points) {
+        const tipRuns = [geo.points.slice(-2)];
+        if (edge.bidirectional) tipRuns.push(geo.points.slice(0, 2));
+        const available = Math.min(
+          ...tipRuns.map(([p, q]) =>
+            p && q ? Math.hypot(q.x - p.x, q.y - p.y) : 28,
+          ),
+        );
+        const arrowSize = Math.max(2.5, Math.min(7, available / 4));
+        link.marker.setAttribute("markerWidth", arrowSize);
+        link.marker.setAttribute("markerHeight", arrowSize);
         if (!edge.waypoints?.length)
           geo.points = separateLane(geo.points, routes);
         geo.d = connectorPath(insetEndpoints(geo.points), routes);
