@@ -1,4 +1,7 @@
 /** Durable frame membership and arrangement rules. No UI or storage dependencies. */
+
+/** A frame's title sits outside its box and needs this much room above it. */
+export const FRAME_TITLE_SPACE = 36;
 function containingFrame(frames, point, geometry) {
   if (!point) return null;
   return frames
@@ -142,10 +145,17 @@ export function createFrame(model, { id, label = "Frame", ids }) {
       40,
     top =
       Math.floor(
-        Math.min(...ns.map((n) => n.position.y - n.size.height / 2)) / 20,
+        Math.min(
+          ...ns.map(
+            (n) =>
+              n.position.y -
+              n.size.height / 2 -
+              (n.shape === "frame" ? FRAME_TITLE_SPACE : 0),
+          ),
+        ) / 20,
       ) *
         20 -
-      80,
+      40,
     bottom =
       Math.ceil(
         Math.max(...ns.map((n) => n.position.y + n.size.height / 2)) / 20,
@@ -178,7 +188,7 @@ export function removeNodes(model, ids, { deleteFrameContents = false } = {}) {
       if (node.shape === "frame") continue;
       const other = containingFrame(
         remainingFrames,
-        node.position,
+        storedGeometry(node),
         storedGeometry,
       );
       if (other) other.members.push(id);

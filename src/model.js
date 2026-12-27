@@ -188,6 +188,12 @@ function flattenSubgraphs(source) {
     `%% board-layout: ${JSON.stringify(metadata)}`,
   ].join("\n");
 }
+/** Text sizes the saved format accepts, for shapes and connector labels. */
+export const TEXT_SIZE = { min: 10, max: 48 };
+export const textSize = (value, fallback = 16) =>
+  Math.round(
+    Math.max(TEXT_SIZE.min, Math.min(TEXT_SIZE.max, Number(value) || fallback)),
+  );
 // A deliberately small, lossless editing contract. Other Mermaid stays editable as source.
 export function parse(source) {
   const lines = expandSimpleFlowchart(flattenSubgraphs(source))
@@ -223,6 +229,8 @@ export function parse(source) {
           )
             return null;
           if (p.textWrap !== undefined && typeof p.textWrap !== "boolean")
+            return null;
+          if (p.sizing !== undefined && !["fixed", "fit"].includes(p.sizing))
             return null;
           if (!p || typeof p !== "object") return null;
           if (saved.version === 1 || p.x !== undefined || p.y !== undefined)
@@ -461,6 +469,7 @@ export function parse(source) {
         )
           return null;
         if (p.textWrap !== undefined) node.textWrap = p.textWrap;
+        if (p.sizing) node.sizing = p.sizing;
         if (p.verticalAlign) node.verticalAlign = p.verticalAlign;
         if (p.textAlign !== undefined) node.textAlign = p.textAlign;
         if (p.textAlignments !== undefined)
@@ -518,6 +527,7 @@ export function serialize(model) {
           n.card ||
           n.outlineStyle ||
           n.textSize ||
+          n.sizing ||
           n.verticalAlign ||
           n.textAlign ||
           n.textAlignments ||
@@ -536,6 +546,7 @@ export function serialize(model) {
           ...(n.outlineStyle ? { outlineStyle: n.outlineStyle } : {}),
           ...(n.textSize ? { textSize: n.textSize } : {}),
           ...(n.shape === "text" ? { textWrap: !!n.textWrap } : {}),
+          ...(n.sizing ? { sizing: n.sizing } : {}),
           ...(n.verticalAlign ? { verticalAlign: n.verticalAlign } : {}),
           ...(n.textAlign ? { textAlign: n.textAlign } : {}),
           ...(n.textAlignments?.length
@@ -594,6 +605,7 @@ export function serialize(model) {
       n.presentationOrder ||
       n.outlineStyle ||
       n.textSize ||
+      n.sizing ||
       n.verticalAlign ||
       n.textAlign ||
       n.textAlignments?.length,

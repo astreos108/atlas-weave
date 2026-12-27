@@ -75,16 +75,14 @@ export function resizeBox(
       });
     }
   }
+  // The dragged edge keeps its snapped position; the opposite edge mirrors it.
   if (symmetric) {
     if (/[we]/.test(handle)) {
-      next.width = Math.max(minWidth, box.width + 2 * (next.width - box.width));
+      next.width = Math.max(minWidth, 2 * next.width - box.width);
       next.x = box.x;
     }
     if (/[ns]/.test(handle)) {
-      next.height = Math.max(
-        minHeight,
-        box.height + 2 * (next.height - box.height),
-      );
+      next.height = Math.max(minHeight, 2 * next.height - box.height);
       next.y = box.y;
     }
   }

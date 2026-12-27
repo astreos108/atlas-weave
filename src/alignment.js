@@ -1,6 +1,12 @@
-// World coordinates; thresholds are converted from screen pixels by the caller.
+const NEARBY = 160;
+/**
+ * World coordinates; thresholds are converted from screen pixels by the caller.
+ * Peers may carry `rank`: lower ranks (the active group) win over higher ones,
+ * then nearby peers win over distant ones, then the smallest correction wins.
+ */
 export function alignMove(box, others, threshold = 6) {
-  const result = { x: 0, y: 0, guides: [] };
+  const result = { x: 0, y: 0, guides: [], matched: { x: false, y: false } };
+  const spacings = [];
   const candidates = [...others];
   for (const axis of ["x", "y"]) {
     const size = axis === "x" ? "width" : "height",
@@ -23,6 +29,7 @@ export function alignMove(box, others, threshold = 6) {
               delta,
               value,
               gap,
+              tier: (n.rank || 0) * 2 + (gap > NEARBY ? 1 : 0),
               start:
                 Math.min(
                   box[cross] - box[crossSize] / 2,
@@ -37,7 +44,10 @@ export function alignMove(box, others, threshold = 6) {
         }
     }
     matches.sort(
-      (a, b) => Math.abs(a.delta) - Math.abs(b.delta) || a.gap - b.gap,
+      (a, b) =>
+        a.tier - b.tier ||
+        Math.abs(a.delta) - Math.abs(b.delta) ||
+        a.gap - b.gap,
     );
     // Match the gap between two nearby peers when extending a row/column,
     // or place the moving card exactly between its two neighbors.
@@ -76,29 +86,43 @@ export function alignMove(box, others, threshold = 6) {
       (!matches.length || Math.abs(spacing.delta) < Math.abs(matches[0].delta))
     ) {
       result[axis] = spacing.delta;
-      const line = (start, end) => ({
-        axis: cross,
-        value: box[cross],
-        start,
-        end,
-        kind: "spacing",
-      });
-      result.guides.push(line(spacing.start, spacing.end));
-      const near = spacing.target > spacing.b[axis] ? spacing.b : spacing.a;
-      const direction = spacing.target > near[axis] ? 1 : -1;
-      result.guides.push(
-        line(
-          near[axis] + (direction * near[size]) / 2,
-          spacing.target - (direction * box[size]) / 2,
-        ),
-      );
+      result.matched[axis] = true;
+      spacings.push({ ...spacing, axis, cross, size });
     } else if (matches.length) {
       result[axis] = matches[0].delta;
+      result.matched[axis] = true;
       for (const match of matches.filter(
         (m) => Math.abs(m.delta - result[axis]) < 0.01,
       ))
         result.guides.push({ axis, ...match });
     }
+  }
+  // Drawn last: the gap markers belong on the line the card ends up on.
+  for (const { axis, cross, size, start, end, a, b, target } of spacings) {
+    const value = box[cross] + result[cross];
+    const line = (from, to) => ({
+      axis: cross,
+      value,
+      start: Math.min(from, to),
+      end: Math.max(from, to),
+      kind: "spacing",
+    });
+    if (target > a[axis] && target < b[axis]) {
+      result.guides.push(
+        line(start, target - box[size] / 2),
+        line(target + box[size] / 2, end),
+      );
+      continue;
+    }
+    const near = target > b[axis] ? b : a;
+    const direction = target > near[axis] ? 1 : -1;
+    result.guides.push(
+      line(start, end),
+      line(
+        near[axis] + (direction * near[size]) / 2,
+        target - (direction * box[size]) / 2,
+      ),
+    );
   }
   return result;
 }

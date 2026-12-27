@@ -70,8 +70,9 @@ try {
   await page.locator(".atlasweave-canvas").focus();
   await page.keyboard.press("ControlOrMeta+a");
   await page
-    .getByRole("combobox", { name: "Arrange selection", exact: true })
-    .selectOption("left");
+    .getByRole("button", { name: "Arrange selection", exact: true })
+    .click();
+  await page.getByRole("menuitem", { name: "Align left", exact: true }).click();
   const aligned = await model();
   assert.equal(
     aligned.nodes[0].position.x - aligned.nodes[0].size.width / 2,

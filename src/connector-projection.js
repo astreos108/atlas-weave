@@ -49,10 +49,34 @@ export function projectedEdges(edges, nodes) {
       groups.set(key, bucket);
     }
   }
-  for (const group of groups.values()) {
+  for (const [key, group] of groups) {
     group.sort((a, b) => a.coordinate - b.coordinate || a.index - b.index);
+    if (sharesStem(group, result)) {
+      const e = result[group[0].index];
+      const side = e.fromSide;
+      const a = nodes.get(e.from);
+      const axis = ["left", "right"].includes(side) ? "x" : "y";
+      const span = axis === "x" ? "width" : "height";
+      const sign = ["right", "bottom"].includes(side) ? 1 : -1;
+      const start = a[axis] + (sign * a[span]) / 2;
+      const room = Math.min(
+        ...group.map(({ index }) => {
+          const b = nodes.get(result[index].to);
+          return (b[axis] - start) * sign - b[span] / 2;
+        }),
+      );
+      for (const { index } of group) {
+        result[index].fromRatio = 0;
+        result[index]._fromShared = true;
+        result[index]._stem = key;
+        if (room > 0) result[index]._trunk = start + (sign * room) / 2;
+      }
+      continue;
+    }
     group.forEach((slot, i) => {
       const e = result[slot.index];
+      if (group.length > 1)
+        e[slot.prefix === "from" ? "_fromShared" : "_toShared"] = true;
       if (e[slot.prefix + "Ratio"] === undefined)
         e[slot.prefix + "Ratio"] =
           group.length === 1
@@ -64,6 +88,42 @@ export function projectedEdges(edges, nodes) {
   }
   return result;
 }
+/**
+ * One idea leading to several reads as a single stem that branches. That is
+ * only unambiguous when every connector leaves the same port the same way and
+ * nobody placed a port, bend or label by hand.
+ */
+function sharesStem(group, edges) {
+  if (group.length < 2 || group.some((slot) => slot.prefix !== "from"))
+    return false;
+  const first = edges[group[0].index];
+  return group.every(({ index }) => {
+    const e = edges[index];
+    return (
+      e.routing === "auto" &&
+      !e.label &&
+      !e.bidirectional &&
+      !e.waypoints?.length &&
+      !e.fromRatio &&
+      e.from !== e.to &&
+      (e.color || "") === (first.color || "") &&
+      !!e.dotted === !!first.dotted
+    );
+  });
+}
+const TIP = 14;
+/** Arrowhead length in world units, sized so tips never swallow a short run. */
+export function tipLength(points, bidirectional = false) {
+  const inset = insetEndpoints(points);
+  const run = (p, q) => (p && q ? Math.hypot(q.x - p.x, q.y - p.y) : TIP * 4);
+  const last = run(inset.at(-2), inset.at(-1));
+  const available = !bidirectional
+    ? last * 0.8
+    : inset.length === 2
+      ? last * 0.6
+      : Math.min(last, run(inset[0], inset[1])) * 0.8;
+  return Math.max(5, Math.min(TIP, available));
+}
 export function insetEndpoints(points, gap = 9) {
   if (points.length < 2) return points;
   const ps = points.map((p) => ({ ...p }));
@@ -74,7 +134,7 @@ export function insetEndpoints(points, gap = 9) {
     const a = ps[i],
       b = points[j],
       distance = Math.hypot(b.x - a.x, b.y - a.y),
-      d = Math.min(gap, distance / 3);
+      d = Math.min(gap, distance / 6);
     if (distance) {
       a.x += ((b.x - a.x) * d) / distance;
       a.y += ((b.y - a.y) * d) / distance;

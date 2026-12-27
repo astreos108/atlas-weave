@@ -148,7 +148,10 @@ function autoWireGeometry(a, b, edge) {
     const between = (a, b) =>
       Math.max(
         Math.min(a, b),
-        Math.min(Math.max(a, b), (a + b) / 2 + (edge._lane || 0)),
+        Math.min(
+          Math.max(a, b),
+          edge._trunk ?? (a + b) / 2 + (edge._lane || 0),
+        ),
       );
     let middle;
     if (u.x && v.x) {
@@ -202,6 +205,54 @@ function autoWireGeometry(a, b, edge) {
     points: [start, end],
   };
 }
+/**
+ * Neighbours that already face each other read best with one straight line.
+ * A port nobody placed by hand may slide along its side to make that possible;
+ * saved ratios, shared ports and diamond corners stay where they are.
+ */
+export function directRoute(a, b, edge) {
+  const dx = b.x - a.x,
+    dy = b.y - a.y;
+  const horizontal = edge.fromSide
+    ? !!SIDES[edge.fromSide].x
+    : Math.abs(dx) - (a.width + b.width) / 2 >=
+      Math.abs(dy) - (a.height + b.height) / 2;
+  const axis = horizontal ? "x" : "y",
+    across = horizontal ? "y" : "x",
+    span = horizontal ? "width" : "height",
+    acrossSpan = horizontal ? "height" : "width";
+  const sign = Math.sign(b[axis] - a[axis]);
+  if (!sign) return null;
+  for (const [side, direction] of [
+    [edge.fromSide, sign],
+    [edge.toSide, -sign],
+  ])
+    if (side && SIDES[side][axis] !== direction) return null;
+  const start = a[axis] + (sign * a[span]) / 2,
+    end = b[axis] - (sign * b[span]) / 2;
+  if ((end - start) * sign <= 0) return null;
+  const range = (node, ratio, shared) => {
+    const half = node[acrossSpan] / 2;
+    if (node.shape === "diamond") return [node[across], node[across]];
+    if (ratio || shared)
+      return [
+        node[across] + (ratio || 0) * half,
+        node[across] + (ratio || 0) * half,
+      ];
+    const reach = half * (node.shape === "round" ? 0.3 : 0.7);
+    return [node[across] - reach, node[across] + reach];
+  };
+  const from = range(a, edge.fromRatio, edge._fromShared),
+    to = range(b, edge.toRatio, edge._toShared);
+  const low = Math.max(from[0], to[0]),
+    high = Math.min(from[1], to[1]);
+  if (low > high) return null;
+  const at = Math.max(low, Math.min(high, (a[across] + b[across]) / 2));
+  return pathGeometry([
+    { [axis]: start, [across]: at },
+    { [axis]: end, [across]: at },
+  ]);
+}
 export function wireGeometry(a, b, self = false, edge = {}) {
   edge = {
     ...edge,
@@ -225,7 +276,9 @@ export function wireGeometry(a, b, self = false, edge = {}) {
       { x: x + 30, y: y + 12 },
       { x, y: y + 12 },
     ]);
-  } else {
+  } else if (edge.routing === "auto" && a.width && b.width)
+    geo = directRoute(a, b, edge);
+  if (!geo) {
     let routing = edge.routing;
     if (routing === "auto") {
       const {

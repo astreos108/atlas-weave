@@ -6,6 +6,8 @@ import {
 } from "../domain/board-actions.js";
 import { resizeBox } from "../domain/resize-box.js";
 import { alignMove } from "../alignment.js";
+import { insertionSlot, insertOnConnection } from "../domain/branches.js";
+import { distanceToRoute, pickNode } from "./hit-target.js";
 export function createPointerInteractions({
   board,
   $,
@@ -33,6 +35,8 @@ export function createPointerInteractions({
   placePorts,
   moveEdge,
   previewConnection,
+  showGhost,
+  revealEdgeHandle,
   drawGuides,
   view,
   syncSelection,
@@ -58,6 +62,8 @@ export function createPointerInteractions({
       id: board.selected,
       corner,
       start: toWorld(e.clientX, e.clientY),
+      clientX: e.clientX,
+      clientY: e.clientY,
       x: n.x,
       y: n.y,
       width: n.width,
@@ -116,9 +122,17 @@ export function createPointerInteractions({
       finishText();
       canvas.focus({ preventScroll: true });
       hideMenus();
-      const node = e.target.closest(".node"),
-        id = nodeId(node),
-        edge = e.target.closest("[data-edge]");
+      const edge = e.target.closest("[data-edge]"),
+        direct = nodeId(e.target.closest(".node")),
+        id =
+          edge || !board.layout
+            ? direct
+            : pickNode(
+                board.layout.nodes,
+                toWorld(e.clientX, e.clientY),
+                board.zoom,
+                direct,
+              );
       if ((e.ctrlKey || e.metaKey) && openLink) {
         const item = id
           ? board.model.nodes.find((n) => n.id === id)
@@ -149,6 +163,8 @@ export function createPointerInteractions({
           return;
         }
         if (!board.layout) return;
+        // The new object's editor takes focus; the press must not take it back.
+        e.preventDefault();
         const point = toWorld(e.clientX, e.clientY);
         if (board.tool === "line") {
           board.drag = {
@@ -177,6 +193,7 @@ export function createPointerInteractions({
           return;
         }
         selectNode(id, false, true);
+        const owners = frameOwners(board.model, board.layout.nodes);
         board.drag = {
           pointerId: e.pointerId,
           kind: "node",
@@ -184,7 +201,9 @@ export function createPointerInteractions({
           ids: [
             ...membersFor(board.model, board.selection, board.layout.nodes),
           ],
-          frameMembers: frameOwners(board.model, board.layout.nodes),
+          frameMembers: owners,
+          insertable: canInsert(id),
+          additive: e.shiftKey,
           start: toWorld(e.clientX, e.clientY),
           clientX: e.clientX,
           clientY: e.clientY,
@@ -210,8 +229,75 @@ export function createPointerInteractions({
       }
     });
   }
+  /** A single unconnected idea can be dropped onto a connection. */
+  function canInsert(id) {
+    const n = board.layout.nodes.get(id);
+    return (
+      board.selection.size === 1 &&
+      !["frame", "text", "line"].includes(n.shape) &&
+      !board.model.edges.some((edge) => edge.from === id || edge.to === id)
+    );
+  }
+  function insertionTarget(e) {
+    if (!board.drag.insertable || e.altKey) return null;
+    const n = board.layout.nodes.get(board.drag.id);
+    let best = null,
+      distance = 14 / board.zoom;
+    for (const [index, link] of board.layout.links.entries()) {
+      if (!link.geometry?.points || link.edge.from === link.edge.to) continue;
+      const gap = distanceToRoute(link.geometry.points, n);
+      if (gap <= distance) {
+        best = index;
+        distance = gap;
+      }
+    }
+    return best;
+  }
+  function previewInsertion(index) {
+    board.drag.insertEdge = index;
+    canvas
+      .querySelectorAll(".atlasweave-insert-target")
+      .forEach((el) => el.classList.remove("atlasweave-insert-target"));
+    if (index === null) {
+      showGhost(null);
+      return;
+    }
+    canvas
+      .querySelectorAll(`[data-edge="${index}"]`)
+      .forEach((el) => el.classList.add("atlasweave-insert-target"));
+    const { edge } = board.layout.links[index];
+    const n = board.layout.nodes.get(board.drag.id);
+    const slot = insertionSlot(
+      board.layout.nodes.get(edge.from),
+      board.layout.nodes.get(edge.to),
+      n,
+    );
+    showGhost({ ...slot.position, width: n.width, height: n.height });
+  }
+  function visiblePeers() {
+    const r = canvas.getBoundingClientRect();
+    const a = toWorld(r.left, r.top),
+      b = toWorld(r.right, r.bottom);
+    const owner = board.drag.frameMembers.get(board.drag.id);
+    return [...board.layout.nodes.values()]
+      .filter(
+        (n) =>
+          !board.drag.ids.includes(n.id) &&
+          n.shape !== "frame" &&
+          n.x + n.width / 2 >= a.x &&
+          n.x - n.width / 2 <= b.x &&
+          n.y + n.height / 2 >= a.y &&
+          n.y - n.height / 2 <= b.y,
+      )
+      .map((n) => ({
+        ...board.layout.alignmentBox(n.id),
+        // Peers in the same frame are the group being arranged.
+        rank: board.drag.frameMembers.get(n.id) === owner ? 0 : 1,
+      }));
+  }
   function updatePointer(e) {
     if (!board.drag) {
+      revealEdgeHandle(e);
       if (
         !board.layout ||
         board.externalEditing ||
@@ -316,6 +402,16 @@ export function createPointerInteractions({
       return;
     }
     if (board.drag.kind === "resize") {
+      if (
+        !board.drag.moved &&
+        Math.hypot(
+          e.clientX - board.drag.clientX,
+          e.clientY - board.drag.clientY,
+        ) < 3
+      )
+        return;
+      // Option mirrors the resize; Cmd or Ctrl turns snapping off.
+      const free = e.metaKey || e.ctrlKey;
       const p = toWorld(e.clientX, e.clientY),
         next = resizeBox(
           board.drag,
@@ -323,12 +419,8 @@ export function createPointerInteractions({
           { x: p.x - board.drag.start.x, y: p.y - board.drag.start.y },
           {
             symmetric: e.altKey,
-            snap: preferences.snapping && !e.altKey,
-            others: e.altKey
-              ? []
-              : [...board.layout.nodes.values()].filter(
-                  (n) => n.id !== board.drag.id && n.shape !== "frame",
-                ),
+            snap: preferences.snapping && !free,
+            others: free ? [] : resizePeers(),
             threshold: 6 / board.zoom,
             ...(board.layout.nodes.get(board.drag.id)?.shape === "text"
               ? { minWidth: 16, minHeight: 24 }
@@ -342,32 +434,31 @@ export function createPointerInteractions({
         );
         next.width = board.drag.width * factor;
         next.height = board.drag.height * factor;
+        const lean = e.altKey ? 0 : 0.5;
         next.x =
           board.drag.x +
-          ((next.width - board.drag.width) *
-            (board.drag.corner.includes("e") ? 1 : -1)) /
-            2;
+          (next.width - board.drag.width) *
+            (board.drag.corner.includes("e") ? lean : -lean);
         next.y =
           board.drag.y +
-          ((next.height - board.drag.height) *
-            (board.drag.corner.includes("s") ? 1 : -1)) /
-            2;
+          (next.height - board.drag.height) *
+            (board.drag.corner.includes("s") ? lean : -lean);
       }
       board.drag.moved = true;
       const resized = board.layout.nodes.get(board.drag.id);
       if (resized.shape === "text") resized.textWrap = true;
       const actual = board.layout.resize(board.drag.id, next);
+      // Text may need more room than was asked for: keep the anchored edge.
+      const anchor = e.altKey && resized.shape !== "text" ? 0 : 0.5;
       board.layout.move(board.drag.id, {
         x:
           next.x +
-          ((actual.width - next.width) *
-            (board.drag.corner.includes("w") ? -1 : 1)) /
-            2,
+          (actual.width - next.width) *
+            (board.drag.corner.includes("w") ? -anchor : anchor),
         y:
           next.y +
-          ((actual.height - next.height) *
-            (board.drag.corner.includes("n") ? -1 : 1)) /
-            2,
+          (actual.height - next.height) *
+            (board.drag.corner.includes("n") ? -anchor : anchor),
       });
       drawGuides(next.guides);
       board.layout.redraw();
@@ -383,39 +474,33 @@ export function createPointerInteractions({
     )
       return;
     board.drag.moved = true;
-    canvas.setPointerCapture(e.pointerId);
+    // A move applied after the fact (a modifier, a frame) has no live pointer.
+    if (e.isTrusted) canvas.setPointerCapture(e.pointerId);
     canvas.classList.add("atlasweave-dragging");
     const p = toWorld(e.clientX, e.clientY),
       primary = board.drag.positions[board.drag.id],
-      target = snapped(
-        {
-          x: primary.x + p.x - board.drag.start.x,
-          y: primary.y + p.y - board.drag.start.y,
-        },
-        e,
-      ),
+      raw = {
+        x: primary.x + p.x - board.drag.start.x,
+        y: primary.y + p.y - board.drag.start.y,
+      },
+      target = snapped(raw, e),
+      box = board.layout.alignmentBox(board.drag.id),
       moving = board.layout.nodes.get(board.drag.id),
+      // Neighbours are tested against the true pointer position. The grid only
+      // decides an axis no neighbour claims.
       aligned = e.altKey
-        ? { x: 0, y: 0, guides: [] }
+        ? { x: 0, y: 0, guides: [], matched: {} }
         : alignMove(
-            { ...target, width: moving.width, height: moving.height },
-            [...board.layout.nodes.values()].filter((n) => {
-              if (board.drag.ids.includes(n.id) || n.shape === "frame")
-                return false;
-              const r = canvas.getBoundingClientRect();
-              const a = toWorld(r.left, r.top),
-                b = toWorld(r.right, r.bottom);
-              return (
-                n.x + n.width / 2 >= a.x &&
-                n.x - n.width / 2 <= b.x &&
-                n.y + n.height / 2 >= a.y &&
-                n.y - n.height / 2 <= b.y
-              );
-            }),
+            {
+              ...box,
+              x: raw.x + box.x - moving.x,
+              y: raw.y + box.y - moving.y,
+            },
+            visiblePeers(),
             6 / board.zoom,
           ),
-      dx = target.x + aligned.x - primary.x,
-      dy = target.y + aligned.y - primary.y;
+      dx = (aligned.matched.x ? raw.x + aligned.x : target.x) - primary.x,
+      dy = (aligned.matched.y ? raw.y + aligned.y : target.y) - primary.y;
     drawGuides(aligned.guides);
     for (const id of board.drag.ids) {
       const before = board.drag.positions[id];
@@ -434,11 +519,59 @@ export function createPointerInteractions({
         }));
     }
     board.layout.redraw();
+    previewInsertion(insertionTarget(e));
     placeControls();
   }
+  /** Edges worth meeting while resizing: siblings, never the frame's insides. */
+  function resizePeers() {
+    const frame = board.layout.nodes.get(board.drag.id).shape === "frame";
+    const inside = membersFor(board.model, [board.drag.id], board.layout.nodes);
+    return [...board.layout.nodes.values()]
+      .filter((n) => !inside.has(n.id) && (frame || n.shape !== "frame"))
+      .map((n) => board.layout.alignmentBox(n.id));
+  }
   let pointerFrame = 0,
-    pendingPointer = null;
+    pendingPointer = null,
+    lastPointer = null;
+  const MODIFIERS = {
+    Alt: "altKey",
+    Shift: "shiftKey",
+    Meta: "metaKey",
+    Control: "ctrlKey",
+  };
+  /** Pressing or releasing a modifier applies at once, without a wiggle. */
+  function modifierChanged(e) {
+    const key = MODIFIERS[e.key];
+    if (!key || !board.drag?.moved || !lastPointer) return;
+    if (e.key === "Alt") e.preventDefault();
+    queuePointer({ ...lastPointer, [key]: e.type === "keydown" });
+  }
+  const snapshotPointer = (e) => ({
+    type: e.type,
+    target: e.target,
+    pointerId: e.pointerId,
+    pointerType: e.pointerType,
+    buttons: e.buttons,
+    clientX: e.clientX,
+    clientY: e.clientY,
+    altKey: e.altKey,
+    shiftKey: e.shiftKey,
+    metaKey: e.metaKey,
+    ctrlKey: e.ctrlKey,
+  });
   function queuePointer(e) {
+    // The button came up somewhere we could not see it. Finish where the
+    // object last was instead of letting it follow the pointer.
+    if (
+      board.drag &&
+      e.type === "pointermove" &&
+      e.pointerType === "mouse" &&
+      e.buttons === 0
+    ) {
+      endDrag(lastPointer || e, !lastPointer);
+      return;
+    }
+    if (board.drag) lastPointer = snapshotPointer(e);
     pendingPointer = e;
     if (!pointerFrame)
       pointerFrame = win.requestAnimationFrame(() => {
@@ -448,7 +581,17 @@ export function createPointerInteractions({
         if (latest) updatePointer(latest);
       });
   }
+  /** Settle a gesture before a command that changes the board. */
+  function settleDrag() {
+    if (board.drag)
+      endDrag(
+        lastPointer || {},
+        !lastPointer || !["node", "resize"].includes(board.drag.kind),
+      );
+  }
   function bindPointerMovement() {
+    on(win, "keydown", modifierChanged, { capture: true });
+    on(win, "keyup", modifierChanged, { capture: true });
     on(canvas, "pointermove", queuePointer);
     on(
       win,
@@ -493,6 +636,13 @@ export function createPointerInteractions({
     drawGuides([]);
     const done = board.drag;
     board.drag = null;
+    lastPointer = null;
+    if (done?.kind === "node") {
+      showGhost(null);
+      canvas
+        .querySelectorAll(".atlasweave-insert-target")
+        .forEach((el) => el.classList.remove("atlasweave-insert-target"));
+    }
     if (e.pointerId != null && canvas.hasPointerCapture(e.pointerId))
       canvas.releasePointerCapture(e.pointerId);
     delete canvas.dataset.resizeCursor;
@@ -597,6 +747,13 @@ export function createPointerInteractions({
         );
         board.layout.redraw();
       } else {
+        if (done.insertEdge != null) {
+          change((m) => {
+            const node = m.nodes.find((n) => n.id === done.id);
+            insertOnConnection(m, done.insertEdge, node);
+          });
+          return;
+        }
         const positions = board.layout.positions(),
           edges = board.layout.links.map((l) => structuredClone(l.edge));
         change((m) => {
@@ -616,6 +773,17 @@ export function createPointerInteractions({
           m.edges = edges;
         });
       }
+    }
+    if (
+      done.kind === "node" &&
+      !done.moved &&
+      !cancel &&
+      !done.additive &&
+      board.selection.size > 1
+    ) {
+      // A plain click inside a multi-selection means just this object.
+      selectNode(done.id);
+      return;
     }
     placeControls();
     highlight();
@@ -653,6 +821,7 @@ export function createPointerInteractions({
     bindPointerEvents,
     bindPointerBlur,
     endDrag,
+    settleDrag,
     cancelPointerFrame,
   };
 }

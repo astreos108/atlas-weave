@@ -16,6 +16,7 @@ import {
   loadMathJax,
   finishRenderMath,
 } from "obsidian";
+import { createViewportStore } from "./viewport-store.js";
 import { mount } from "./canvas.js";
 import { BoardSettings } from "./plugin-settings.js";
 import { createVaultSearch, suggestNoteLinks } from "./inline-note-links.js";
@@ -84,7 +85,11 @@ class BoardView extends FileView {
         this.app.setting.openTabById(this.plugin.manifest.id);
       },
       setTextPreferences: (patch) => this.plugin.setTextPreferences(patch),
-      editorSession: this.plugin.editorSessions.get(file.path),
+      editorSession:
+        this.plugin.editorSessions.get(file.path) ||
+        this.plugin.viewports.get(file.path),
+      onViewport: (viewport) =>
+        this.plugin.viewports.set(this.boardPath, viewport),
       renderMath: (source, display) => {
         const rendered = renderMath(source, display);
         void finishRenderMath().catch(() => {});
@@ -141,6 +146,7 @@ class BoardView extends FileView {
   }
   async onRename(file) {
     await super.onRename(file);
+    this.plugin.viewports.rename(this.boardPath, file.path);
     this.boardPath = file.path;
     this.board?.setTitle(file.basename);
   }
@@ -204,6 +210,7 @@ export default class AtlasWeave extends Plugin {
   }
   async onload() {
     this.editorSessions = new Map();
+    this.viewports = createViewportStore(this.app);
     const stored = (await this.loadData()) || {};
     this.settings = {
       palette: "studio",

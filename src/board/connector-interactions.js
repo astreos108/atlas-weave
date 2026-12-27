@@ -1,4 +1,7 @@
-import { placeConnectedThought } from "../thought-placement.js";
+import { placeConnectedThought, siblingGap } from "../thought-placement.js";
+import { frameOwners, updateFrameMembership } from "../domain/board-actions.js";
+import { convertShape } from "../domain/branches.js";
+import { connectionTarget } from "./hit-target.js";
 import { connectorPath, insetEndpoints } from "../connector-projection.js";
 import {
   magneticAttachment,
@@ -32,13 +35,55 @@ export function createConnectorInteractions({
   selectionControls,
 }) {
   function thoughtPosition(from, side, drop, event) {
+    const nodes = board.layout.nodes;
+    const parent = nodes.get(from);
+    const owner = frameOwners(board.model, nodes).get(from);
+    const frame = owner && nodes.get(owner.id);
+    const stays =
+      frame &&
+      (!drop ||
+        (Math.abs(drop.x - frame.x) <= frame.width / 2 &&
+          Math.abs(drop.y - frame.y) <= frame.height / 2));
+    const neighbours = board.model.edges.flatMap((e) =>
+      e.from === from
+        ? [nodes.get(e.to)]
+        : e.to === from
+          ? [nodes.get(e.from)]
+          : [],
+    );
     return placeConnectedThought(
-      board.layout.nodes.get(from),
-      board.layout.nodes.values(),
+      parent,
+      nodes.values(),
       side,
       preferences.snapping && !event?.altKey,
       drop,
+      {
+        frame: stays ? frame : null,
+        gap: siblingGap(parent, neighbours, side),
+      },
     );
+  }
+  /** Outline where something will land, without a connector. */
+  function showGhost(box) {
+    const preview = $(".atlasweave-preview"),
+      rect = $(".atlasweave-thought-ghost");
+    preview.toggleAttribute("hidden", !box);
+    rect.toggleAttribute("hidden", !box);
+    $(".atlasweave-preview-line").setAttribute("d", "");
+    if (box) placeGhost(box);
+  }
+  function placeGhost(box) {
+    const p = toLocal({
+      x: box.x - box.width / 2,
+      y: box.y - box.height / 2,
+    });
+    for (const [key, value] of Object.entries({
+      x: p.x,
+      y: p.y,
+      width: box.width * board.zoom,
+      height: box.height * board.zoom,
+    }))
+      $(".atlasweave-thought-ghost").setAttribute(key, value);
   }
   function child(side = "right", from = board.selected, box, edit = true) {
     if (
@@ -78,12 +123,13 @@ export function createConnectorInteractions({
             : {}),
           toRatio: 0,
         });
+        updateFrameMembership(m, [id]);
         board.selection = new Set([id]);
         board.selected = id;
         board.selectedEdge = null;
         board.hoveredNode = null;
       },
-      { editAfter: edit ? id : null },
+      { editAfter: edit ? id : null, fresh: true },
     );
   }
   function bindQuickAdd() {
@@ -123,12 +169,13 @@ export function createConnectorInteractions({
     });
   }
   function connect(from, to, fromSide, targetAttachment) {
-    if (
-      from === to ||
-      [from, to].some((id) => board.layout.nodes.get(id)?.shape === "text")
-    )
-      return;
+    if (from === to) return;
+    // Floating labels become shapes in place when something connects to them.
+    const labels = [from, to]
+      .filter((id) => board.layout.nodes.get(id)?.shape === "text")
+      .map((id) => [id, board.layout.fitText(id, { shape: "rect" })]);
     change((m) => {
+      for (const [id, size] of labels) convertShape(m, id, "rect", size);
       if (!m.edges.some((e) => e.from === from && e.to === to))
         m.edges.push({
           from,
@@ -174,12 +221,13 @@ export function createConnectorInteractions({
     return null;
   }
   function startConnect(e, from, fromSide, quickAdd = false) {
-    if (board.layout.nodes.get(from)?.shape === "text") return;
+    if (board.layout.nodes.get(from)?.shape === "line") return;
     finishText();
     hideMenus();
     selectNode(from);
     board.drag = {
       kind: "connect",
+      pointerId: e.pointerId,
       from,
       fromSide,
       quickAdd,
@@ -242,24 +290,33 @@ export function createConnectorInteractions({
     );
     const rect = $(".atlasweave-thought-ghost");
     rect.toggleAttribute("hidden", !ghost);
-    if (ghost) {
-      const p = toLocal({
-        x: target.x - target.width / 2,
-        y: target.y - target.height / 2,
-      });
-      for (const [key, value] of Object.entries({
-        x: p.x,
-        y: p.y,
-        width: target.width * board.zoom,
-        height: target.height * board.zoom,
-      }))
-        rect.setAttribute(key, value);
-    }
+    if (ghost) placeGhost(target);
+  }
+  /** An existing idea near the pointer always wins over making a new one. */
+  function dropTarget(p, from) {
+    const skip = new Set();
+    const owners = frameOwners(board.model, board.layout.nodes);
+    for (
+      let at = owners.get(from);
+      at && !skip.has(at.id);
+      at = owners.get(at.id)
+    )
+      skip.add(at.id);
+    return connectionTarget(board.layout.nodes, p, board.zoom, {
+      exclude: from,
+      skip,
+    });
   }
   function previewConnection(e) {
-    const pointed = hitNode(e.clientX, e.clientY);
-    board.drag.target = pointed === board.drag.from ? null : pointed;
-    if (pointed === board.drag.from) {
+    const at = toWorld(e.clientX, e.clientY);
+    const source = board.layout.nodes.get(board.drag.from);
+    const home =
+      Math.abs(at.x - source.x) <= source.width / 2 + 8 / board.zoom &&
+      Math.abs(at.y - source.y) <= source.height / 2 + 8 / board.zoom &&
+      source.shape !== "frame";
+    const pointed = home ? board.drag.from : dropTarget(at, board.drag.from);
+    board.drag.target = home ? null : pointed;
+    if (home) {
       board.drag.newThought = null;
       $(".atlasweave-preview").setAttribute("hidden", "");
       drawGuides([]);
@@ -302,11 +359,17 @@ export function createConnectorInteractions({
     const link = board.layout.links[board.selectedEdge];
     board.drag = {
       kind: "edge",
+      pointerId: e.pointerId,
       action: kind,
       index,
       edgeIndex: board.selectedEdge,
       original: structuredClone(link.edge),
-      points: structuredClone(link.geometry.points),
+      points: link.geometry.points.map((p) => ({ ...p })),
+      // Where the label is drawn now, even if it was placed automatically.
+      label: {
+        x: link.geometry.label.x - link.geometry.baseLabel.x,
+        y: link.geometry.label.y - link.geometry.baseLabel.y,
+      },
       start: toWorld(e.clientX, e.clientY),
       clientX: e.clientX,
       clientY: e.clientY,
@@ -353,7 +416,8 @@ export function createConnectorInteractions({
     d.moved = true;
     link.edge = structuredClone(d.original);
     if (d.action === "from" || d.action === "to") {
-      d.target = hitNode(e.clientX, e.clientY);
+      const other = d.action === "from" ? d.original.to : d.original.from;
+      d.target = dropTarget(toWorld(e.clientX, e.clientY), other);
       const n = d.target
           ? board.layout.nodes.get(d.target)
           : { ...p, width: 0, height: 0, shape: "rect" },
@@ -362,9 +426,7 @@ export function createConnectorInteractions({
           toWorld(e.clientX, e.clientY),
           board.zoom,
           !e.altKey,
-          board.layout.nodes.get(
-            d.action === "from" ? d.original.to : d.original.from,
-          ),
+          board.layout.nodes.get(other),
         ),
         prefix = d.action === "from" ? "from" : "to";
       drawGuides(d.target ? attachmentGuides(n, attachment) : []);
@@ -375,20 +437,10 @@ export function createConnectorInteractions({
       if (prefix === "from") link.previewFrom = n;
       else link.previewTo = n;
     } else if (d.action === "label") {
-      const aligned = connectorAlignment(
-        toWorld(e.clientX, e.clientY),
-        connectorAnchors(d.edgeIndex),
-        board.zoom,
-        !e.altKey,
-      );
-      for (const axis of ["x", "y"])
-        if (aligned.guides.some((g) => g.axis === axis))
-          p[axis] = aligned.point[axis];
-      drawGuides(aligned.guides);
-      const before = d.original.labelOffset || { x: 0, y: 0 };
+      // Labels go exactly where they are put: no grid and no magnets.
       link.edge.labelOffset = {
-        x: before.x + p.x - d.start.x,
-        y: before.y + p.y - d.start.y,
+        x: Math.round((d.label.x + p.x - d.start.x) * 100) / 100,
+        y: Math.round((d.label.y + p.y - d.start.y) * 100) / 100,
       };
     } else if (d.action === "label-width") {
       link.edge.labelWidth = Math.max(
@@ -423,19 +475,33 @@ export function createConnectorInteractions({
     delete link.previewFrom;
     delete link.previewTo;
     link.edge = structuredClone(d.original);
+    let label = null;
     if (!cancel && d.moved) {
       if (d.action === "from" || d.action === "to") {
-        if (d.target) next[d.action] = d.target;
-        else {
+        if (d.target) {
+          next[d.action] = d.target;
+          if (board.layout.nodes.get(d.target).shape === "text")
+            label = [
+              d.target,
+              board.layout.fitText(d.target, { shape: "rect" }),
+            ];
+        } else {
           board.layout.redraw();
           selectionControls();
           return;
         }
       }
       change((m) => {
+        if (label) convertShape(m, label[0], "rect", label[1]);
         m.edges[d.edgeIndex] = next;
       });
-    } else board.layout.redraw();
+    } else if (d.moved) board.layout.redraw();
+    else {
+      // A plain press. Redrawing here would replace the pressed text and the
+      // browser would never report the double-click that edits it.
+      placeControls();
+      return;
+    }
     selectionControls();
   }
 
@@ -463,6 +529,16 @@ export function createConnectorInteractions({
         y2: b.y,
       }))
         line.setAttribute(k, v);
+      if (g.port) {
+        // Where the line will attach if released now, before anything snaps.
+        const dot = doc.createElementNS("http://www.w3.org/2000/svg", "circle");
+        dot.setAttribute("cx", a.x);
+        dot.setAttribute("cy", a.y);
+        dot.setAttribute("r", 4);
+        dot.classList.add("atlasweave-connector-port");
+        svg.append(dot);
+        continue;
+      }
       if (g.kind) line.classList.add("atlasweave-connector-guide");
       svg.append(line);
       if (g.point) {
@@ -471,7 +547,10 @@ export function createConnectorInteractions({
         dot.setAttribute("cx", at.x);
         dot.setAttribute("cy", at.y);
         dot.setAttribute("r", 4);
-        dot.classList.add("atlasweave-connector-snap");
+        dot.classList.add(
+          "atlasweave-connector-port",
+          "atlasweave-connector-snap",
+        );
         svg.append(dot);
       }
     }
@@ -483,6 +562,7 @@ export function createConnectorInteractions({
     hitNode,
     startConnect,
     previewConnection,
+    showGhost,
     startEdgeDrag,
     moveEdge,
     endEdge,

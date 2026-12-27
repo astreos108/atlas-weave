@@ -1,4 +1,5 @@
 import { createTextEditor } from "../text-editor.js";
+import { FRAME_TITLE_SPACE } from "../domain/board-actions.js";
 export function createTextSession({
   board,
   doc,
@@ -18,34 +19,33 @@ export function createTextSession({
   view,
   change,
   placeControls,
+  onClickAway,
+  getSource,
+  undo,
 }) {
-  function startText(id = null, edgeIndex = null) {
+  /**
+   * `fresh`: this object was just made, so its first text joins that change.
+   * `caret`: a client point to put the caret at, instead of selecting all.
+   */
+  function startText(
+    id = null,
+    edgeIndex = null,
+    { fresh = false, caret = null } = {},
+  ) {
     finishText();
     hideMenus();
     const n = id && board.layout?.nodes.get(id),
       edge = edgeIndex !== null && board.model?.edges[edgeIndex];
     if (!n && !edge) return;
     if (n?.card) return cardEditor.editCard(n);
-    let p, width;
     if (n) {
       board.selection = new Set([id]);
       board.selected = id;
       board.selectedEdge = null;
-      p = toLocal(n);
-      width = Math.max(100, n.width * board.zoom - 26);
     } else {
       board.selection.clear();
       board.selected = null;
       board.selectedEdge = edgeIndex;
-      const a = board.layout.nodes.get(edge.from),
-        b = board.layout.nodes.get(edge.to);
-      p = toLocal(
-        board.layout.links[edgeIndex]?.geometry?.label || {
-          x: (a.x + b.x) / 2,
-          y: (a.y + b.y) / 2,
-        },
-      );
-      width = (edge.labelWidth || 180) * board.zoom;
     }
     const foreign = doc.createElementNS(
       "http://www.w3.org/2000/svg",
@@ -59,13 +59,13 @@ export function createTextSession({
     foreign.append(host);
     const worldWidth = n
       ? n.shape === "frame"
-        ? Math.min(n.width - 36, Math.max(180, n.label.length * 9))
+        ? Math.min(n.width - 8, Math.max(160, n.label.length * 10))
         : n.width -
           (n.shape === "text" ? 0 : n.shape === "diamond" ? n.width * 0.55 : 32)
       : edge.labelWidth || 180;
     const worldHeight = n
       ? n.shape === "frame"
-        ? 36
+        ? FRAME_TITLE_SPACE - 4
         : n.height - (n.shape === "text" ? 0 : 28)
       : Math.max(60, (edge.labelFontSize || 13) * 4);
     foreign.setAttribute(
@@ -73,7 +73,7 @@ export function createTextSession({
       n
         ? -n.width / 2 +
             (n.shape === "frame"
-              ? 18
+              ? 4
               : n.shape === "diamond"
                 ? n.width * 0.275
                 : n.shape === "text"
@@ -85,7 +85,7 @@ export function createTextSession({
       "y",
       n
         ? n.shape === "frame"
-          ? -n.height / 2 - 36
+          ? -n.height / 2 - FRAME_TITLE_SPACE + 4
           : -n.height / 2 + (n.shape === "text" ? 0 : 14)
         : board.layout.links[edgeIndex].geometry.label.y - worldHeight / 2,
     );
@@ -105,6 +105,7 @@ export function createTextSession({
       ? { width: n.width, height: n.height, x: n.x, y: n.y }
       : null;
     let explicitResize = false;
+    const freshSource = fresh ? getSource() : null;
     const resizeEditor = (size) => {
       board.layout.resize(n.id, size);
       board.layout.move(n.id, {
@@ -121,12 +122,10 @@ export function createTextSession({
       foreign.setAttribute("y", -n.height / 2 + (n.shape === "text" ? 0 : 14));
       foreign.setAttribute("width", n.width - inset);
       foreign.setAttribute("height", n.height - (n.shape === "text" ? 0 : 28));
-      wrapper.style.width = `${n.width * board.zoom}px`;
-      wrapper.style.height = `${n.height * board.zoom}px`;
-      wrapper.style.top = `${toLocal(n).y}px`;
-      if (n.shape === "text") wrapper.style.left = `${toLocal(n).x}px`;
+      positionEditor();
     };
     const editor = createTextEditor({
+      countable: n?.shape !== "frame",
       doc,
       root,
       signal: signal,
@@ -167,10 +166,11 @@ export function createTextSession({
           (canvas.clientHeight - 130) / board.zoom,
         );
         const height = Math.min(limit, surface.scrollHeight + 28);
-        if (n.shape !== "frame" && height > n.height + 2) {
+        if (n.shape !== "frame" && !n.sizing && height > n.height + 2) {
           resizeEditor({ width: n.width, height });
         } else {
           board.layout.resize(n.id, { width: n.width, height: n.height });
+          if (n.sizing === "fit") editor.setDisplaySize(n.fontSize);
         }
       },
       verticalAlign:
@@ -186,50 +186,70 @@ export function createTextSession({
         n?.shape === "frame"
           ? { ...preferences.textPreferences, counterEnabled: false }
           : preferences.textPreferences,
-      onCommit: () => {
+      onCommit: (away = false) => {
         finishText();
-        canvas.focus();
+        canvas.focus({ preventScroll: true });
+        if (away === true) onClickAway();
       },
+      // Undo before typing anything takes back the object that was just made.
+      onUndoPast: fresh
+        ? () => {
+            finishText(true);
+            canvas.focus({ preventScroll: true });
+            undo();
+          }
+        : null,
       onCancel: () => {
         finishText(true);
-        canvas.focus();
+        canvas.focus({ preventScroll: true });
       },
     });
     const { input, wrapper } = editor;
-    const editorWidth = Math.min(width, canvas.clientWidth - 32),
-      height = n
-        ? n.shape === "frame"
-          ? 52
-          : n.height * board.zoom - 4
-        : Math.max(70, (edge.labelFontSize || 13) * board.zoom * 4);
-    wrapper.style.width = `${editorWidth}px`;
-    wrapper.style.height = `${Math.min(canvas.clientHeight - 130, Math.max(40, height))}px`;
-    wrapper.style.left = `${Math.max(16 + editorWidth / 2, Math.min(canvas.clientWidth - 16 - editorWidth / 2, p.x))}px`;
-    wrapper.style.top = `${Math.max(80 + height / 2, Math.min(canvas.clientHeight - 40 - height / 2, n?.shape === "frame" ? toLocal({ x: n.x, y: n.y - n.height / 2 }).y + 30 : p.y))}px`;
-    if (n?.shape === "text") {
-      wrapper.style.width = `${n.width * board.zoom}px`;
-      wrapper.style.height = `${n.height * board.zoom}px`;
-      wrapper.style.left = `${p.x}px`;
-      wrapper.style.top = `${p.y}px`;
-    }
+    /** Keep the formatting tools with the text while the view moves. */
+    const positionEditor = () => {
+      const zoom = board.zoom;
+      let center, size;
+      if (n?.shape === "frame") {
+        size = { width: worldWidth, height: worldHeight };
+        center = {
+          x: n.x - n.width / 2 + 4 + worldWidth / 2,
+          y: n.y - n.height / 2 - FRAME_TITLE_SPACE + 4 + worldHeight / 2,
+        };
+      } else if (n) {
+        size = { width: n.width, height: n.height };
+        center = n;
+      } else {
+        const label = board.layout.links[edgeIndex]?.geometry?.label;
+        size = {
+          width: edge.labelWidth || 180,
+          height: Math.max(60, (edge.labelFontSize || 13) * 4),
+        };
+        center = label;
+      }
+      const at = toLocal(center);
+      const height = Math.min(
+        canvas.clientHeight - 130,
+        Math.max(24, size.height * zoom),
+      );
+      wrapper.style.width = `${size.width * zoom}px`;
+      wrapper.style.height = `${height}px`;
+      wrapper.style.left = `${at.x}px`;
+      wrapper.style.top = `${Math.max(80 + height / 2, Math.min(canvas.clientHeight - 40 - height / 2, at.y))}px`;
+    };
+    positionEditor();
     if (n) input.classList.add("atlasweave-node-editor");
     else input.classList.add("atlasweave-connector-editor");
-    if (n?.shape === "frame") {
-      const at = toLocal({
-        x: n.x - n.width / 2 + 18 + worldWidth / 2,
-        y: n.y - n.height / 2 - 36 + worldHeight / 2,
-      });
-      wrapper.style.width = `${worldWidth * board.zoom}px`;
-      wrapper.style.height = `${worldHeight * board.zoom}px`;
-      wrapper.style.left = `${at.x}px`;
-      wrapper.style.top = `${at.y}px`;
-    }
     board.editing = {
       input,
       editor,
       id,
       edgeIndex,
       foreign,
+      freshSource,
+      position() {
+        positionEditor();
+        editor.placeTools();
+      },
       originalSize,
       didExplicitResize: () => explicitResize,
       getFontSize: () => fontSize,
@@ -247,7 +267,8 @@ export function createTextSession({
     // Rich normalization may replace DOM children. Restore focus and selection
     // after the first projection so the first keystroke belongs to this editor.
     input.focus();
-    input.select();
+    if (caret) editor.placeCaret(caret.x, caret.y);
+    else input.select();
   }
   function getEditorSession() {
     return board.editing
@@ -336,26 +357,32 @@ export function createTextSession({
       .forEach((el) => el.classList.remove("atlasweave-editing"));
     if (commit) {
       const value = current.input.value;
-      change((m) => {
-        if (current.id) {
-          const n = m.nodes.find((n) => n.id === current.id);
-          if (n) {
-            n.label = value || "Untitled";
-            n.textAlignments = alignments;
-            if (current.editor.getVerticalAlign())
-              n.verticalAlign = current.editor.getVerticalAlign();
-            const outlineStyle = current.editor.getOutlineStyle();
-            if (outlineStyle) n.outlineStyle = outlineStyle;
-            else delete n.outlineStyle;
+      change(
+        (m) => {
+          if (current.id) {
+            const n = m.nodes.find((n) => n.id === current.id);
+            if (n) {
+              n.label = value || "Untitled";
+              n.textAlignments = alignments;
+              if (current.editor.getVerticalAlign())
+                n.verticalAlign = current.editor.getVerticalAlign();
+              const outlineStyle = current.editor.getOutlineStyle();
+              if (outlineStyle) n.outlineStyle = outlineStyle;
+              else delete n.outlineStyle;
+              if (current.getFontSize() !== current.originalFontSize)
+                n.textSize = current.getFontSize();
+            }
+          } else if (m.edges[current.edgeIndex]) {
+            m.edges[current.edgeIndex].label = value;
             if (current.getFontSize() !== current.originalFontSize)
-              n.textSize = current.getFontSize();
+              m.edges[current.edgeIndex].labelFontSize = current.getFontSize();
           }
-        } else if (m.edges[current.edgeIndex]) {
-          m.edges[current.edgeIndex].label = value;
-          if (current.getFontSize() !== current.originalFontSize)
-            m.edges[current.edgeIndex].labelFontSize = current.getFontSize();
-        }
-      });
+        },
+        {
+          amend:
+            current.freshSource !== null && current.freshSource === getSource(),
+        },
+      );
     }
     placeControls();
   }
@@ -377,5 +404,6 @@ export function createTextSession({
     getEditorSession,
     restoreEditorSession,
     fitText,
+    positionEditor: () => board.editing?.position(),
   };
 }

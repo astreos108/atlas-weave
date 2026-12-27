@@ -206,6 +206,17 @@ export const outlineStyles = [
   { id: "decimal", label: "Decimal outline", icon: "1.1" },
 ];
 
+/** Which picker choice describes the list at `offset`, if there is one. */
+export function listStyleAt(value, offset, outlineStyle) {
+  const lines = value.split("\n");
+  const row = value.slice(0, offset).split("\n").length - 1;
+  const item = listItem.exec(lines[row]);
+  if (!item) return null;
+  if (!item[2]) return "bullet";
+  const { first, last } = outlineBounds(lines, row, row);
+  return findOutline(lines, first, last, outlineStyle) || "number";
+}
+
 const listDepth = (indent) =>
   Math.floor(indent.replaceAll("\t", "  ").length / 2);
 

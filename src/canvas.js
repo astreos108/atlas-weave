@@ -8,7 +8,10 @@ import { createClipboardController } from "./board/clipboard-controller.js";
 import { createSourceDialog } from "./board/source-dialog.js";
 import { createCardEditor } from "./board/card-editor.js";
 import { cardNode, cardTypes } from "./content-card.js";
-import { duplicateOffset } from "./thought-placement.js";
+import { duplicateOffset, learnedOffset } from "./thought-placement.js";
+import { pickNode } from "./board/hit-target.js";
+import { neighbourInDirection } from "./board/keyboard-navigation.js";
+import { summarizeChange } from "./domain/change-summary.js";
 import { orderedPresentationNodes } from "./domain/presentation-order.js";
 import {
   DEFAULT_BOARD_PAPER,
@@ -61,18 +64,22 @@ export function mount(root, options) {
     title = options.title || "Untitled board",
     suppressClick = false,
     keyboardConnect = null,
+    notice = null,
+    clickedAway = 0,
+    lastDuplicate = null,
+    viewTimer = 0,
     defaultBoxColor = thoughtColor(
       options.defaultBoxColor || DEFAULT_THOUGHT_COLOR.fill,
     );
   setMarkup(
     root,
     `<main class="atlasweave-workspace"><div class="atlasweave-canvas" tabindex="0" aria-label="Board. Drag shapes to move. Double-click to edit text."><div class="atlasweave-transform"><div class="atlasweave-diagram"></div></div><div class="atlasweave-empty" hidden>A little room to think.<small>Add a shape to get started.</small></div></div>
-    <button class="atlasweave-title" aria-label="Rename board" title="Rename board"></button><button class="atlasweave-recover" data-action="fit" hidden>Zoom to content</button><svg class="atlasweave-guides"></svg><div class="atlasweave-paste-menu atlasweave-popover" hidden role="menu"></div><nav class="atlasweave-toolbar" aria-label="Board tools">${button("select", "Select (V)", 'data-tool="select"')}${button("hand", "Pan (H or Space)", 'data-tool="hand"')}<i></i> ${button("rect", "Shapes", 'data-action="shapes" aria-expanded="false"')}${button("text", "Place text (T)", 'data-tool="text"')}${button("line", "Draw line (L)", 'data-tool="line"')}<div class="atlasweave-shape-menu atlasweave-popover" aria-label="Shape choices" hidden>${button("rect", "Add rectangle (R)", 'data-tool="rect"')}${button("round", "Add pill (O)", 'data-tool="round"')}${button("diamond", "Add decision (D)", 'data-tool="diamond"')}${button("table", "Add table", 'data-tool="table"')}${button("source", "Add code block", 'data-tool="code"')}${button("latex", "Add LaTeX block", 'data-tool="latex"')}</div>${button("connect", "Connect shapes (C)", 'data-tool="connect"')}${button("frame", "Frame selection", 'data-action="frame"')}<i></i>${button("more", "More board options", 'data-action="more" aria-expanded="false"')}</nav>
+    <button class="atlasweave-title" aria-label="Rename board" title="Rename board"></button><button class="atlasweave-recover" data-action="fit" hidden>Zoom to content</button><svg class="atlasweave-guides"></svg><div class="atlasweave-paste-menu atlasweave-popover" hidden role="menu"></div><nav class="atlasweave-toolbar" aria-label="Board tools">${button("select", "Select (V)", 'data-tool="select"')}${button("hand", "Pan (H or Space)", 'data-tool="hand"')}<i></i> ${button("rect", "Shapes", 'data-action="shapes" aria-expanded="false"')}${button("text", "Place text (T)", 'data-tool="text"')}${button("line", "Draw line (L)", 'data-tool="line"')}<div class="atlasweave-shape-menu atlasweave-popover" aria-label="Shape choices" hidden>${button("rect", "Add rectangle (R)", 'data-tool="rect"')}${button("round", "Add pill (O)", 'data-tool="round"')}${button("diamond", "Add decision (D)", 'data-tool="diamond"')}${button("table", "Add table (B)", 'data-tool="table"')}${button("source", "Add code block (K)", 'data-tool="code"')}${button("latex", "Add LaTeX block (M)", 'data-tool="latex"')}</div>${button("connect", "Connect shapes (C)", 'data-tool="connect"')}${button("frame", "Frame selection", 'data-action="frame"')}<i></i>${button("more", "More board options", 'data-action="more" aria-expanded="false"')}</nav>
     <div class="atlasweave-more atlasweave-popover" hidden role="menu" aria-label="Board options"><div class="atlasweave-board-name"></div><div class="atlasweave-menu-actions">${button("board", "New board", 'data-action="new"')}${button("import", "Import file", 'data-action="import"')}${button("source", "Mermaid source", 'data-action="source"')}${button("arrange", "Auto layout", 'data-action="arrange"')}${button("export", "Export Markdown", 'data-action="export"')}${button("image", "Copy as PNG (⌘⇧C)", 'data-action="copy-png"')}${button("vector", "Copy as SVG", 'data-action="copy-svg"')}${button("grid", "Snap to grid", 'data-action="snap"')}${button("dots", "Show grid dots", 'data-action="grid"')}${button("present", "Present board", 'data-action="present"')}${button("support", "Support development on Ko-fi", 'data-action="support"')}</div><div class="atlasweave-background-controls" role="group" aria-label="Board background"><button data-background="ivory" aria-label="Ivory background" title="Ivory background"><span class="atlasweave-background-swatch atlasweave-bg-ivory"></span></button><button data-background="ice" aria-label="Ice background" title="Ice background"><span class="atlasweave-background-swatch atlasweave-bg-ice"></span></button><button data-background="sage" aria-label="Sage background" title="Sage background"><span class="atlasweave-background-swatch atlasweave-bg-sage"></span></button><input class="atlasweave-background-hex" aria-label="Background hex color" title="Background hex color" placeholder="${DEFAULT_BOARD_PAPER}" maxlength="7" spellcheck="false"></div><div class="atlasweave-text-preferences"><button data-action="counter" aria-label="Character counter" title="Character counter" aria-pressed="false">Aa</button><input type="number" class="atlasweave-character-target" aria-label="Character target" title="Soft character target" min="1" max="10000" value="280"></div><div class="atlasweave-theme-controls">${button("sun", "Light mode", 'data-action="light"')}${button("moon", "Dark mode", 'data-action="dark"')}</div></div>
-    <div class="atlasweave-context atlasweave-popover" hidden role="toolbar" aria-label="Selection options"></div><div class="atlasweave-palette atlasweave-popover" hidden aria-label="Shape colors"></div><div class="atlasweave-handles" hidden></div><div class="atlasweave-resizers" hidden></div><div class="atlasweave-edge-controls" hidden></div><div class="atlasweave-selection-bounds" hidden></div><div class="atlasweave-marquee" hidden></div>
+    <div class="atlasweave-context atlasweave-popover" hidden role="toolbar" aria-label="Selection options"></div><div class="atlasweave-palette atlasweave-popover" hidden aria-label="Shape colors"></div><div class="atlasweave-selection-menu atlasweave-popover" hidden role="menu"></div><div class="atlasweave-handles" hidden></div><div class="atlasweave-resizers" hidden></div><div class="atlasweave-edge-controls" hidden></div><div class="atlasweave-selection-bounds" hidden></div><div class="atlasweave-marquee" hidden></div>
     <svg class="atlasweave-preview" hidden><defs><marker id="atlasweave-preview-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10" class="atlasweave-preview-arrow"/></marker></defs><rect class="atlasweave-thought-ghost" rx="9" hidden/><path class="atlasweave-preview-line" marker-end="url(#atlasweave-preview-${uid})"/></svg>
     <div class="atlasweave-zoom">${button("undo", "Undo", 'data-action="undo"')}${button("redo", "Redo", 'data-action="redo"')}<i></i>${button("minus", "Zoom out", 'data-action="out"')}<button class="atlasweave-percent" data-action="fit" title="Fit diagram" aria-label="Fit diagram">100%</button>${button("plus", "Zoom in", 'data-action="in"')}</div>
-    <div class="atlasweave-presenter atlasweave-popover" hidden>${button("minus", "Previous idea", 'data-action="previous"')}<span class="atlasweave-present-title"></span>${button("plus", "Next idea", 'data-action="next"')}${button("close", "Exit presentation", 'data-action="exit-present"')}</div><span class="atlasweave-status" role="status">All changes saved locally</span><div class="atlasweave-modal-backdrop" hidden><section class="atlasweave-source-dialog atlasweave-popover" role="dialog" aria-modal="true" aria-label="Mermaid source"><div class="atlasweave-dialog-heading"><strong>Mermaid</strong>${button("close", "Close source", 'data-action="close-source"')}</div><textarea class="atlasweave-source" spellcheck="false" aria-label="Mermaid source"></textarea><div class="atlasweave-source-error" role="alert"></div><div class="atlasweave-dialog-footer"><label>Direction <select class="atlasweave-direction"><option value="LR">Left → right</option><option value="TD">Top → bottom</option><option value="RL">Right → left</option><option value="BT">Bottom → top</option></select></label><button data-action="import-file" class="atlasweave-import-file" hidden>Choose file…</button><button class="atlasweave-primary" data-action="apply-source">Apply changes</button></div></section></div>
+    <div class="atlasweave-presenter atlasweave-popover" hidden>${button("minus", "Previous idea", 'data-action="previous"')}<span class="atlasweave-present-title"></span><select class="atlasweave-presentation-order" aria-label="Presentation order" title="Move this idea in the presentation"></select>${button("plus", "Next idea", 'data-action="next"')}${button("close", "Exit presentation", 'data-action="exit-present"')}</div><span class="atlasweave-status" role="status">All changes saved locally</span><div class="atlasweave-modal-backdrop" hidden><section class="atlasweave-source-dialog atlasweave-popover" role="dialog" aria-modal="true" aria-label="Mermaid source"><div class="atlasweave-dialog-heading"><strong>Mermaid</strong>${button("close", "Close source", 'data-action="close-source"')}</div><textarea class="atlasweave-source" spellcheck="false" aria-label="Mermaid source"></textarea><div class="atlasweave-source-error" role="alert"></div><div class="atlasweave-dialog-footer"><label>Direction <select class="atlasweave-direction"><option value="LR">Left → right</option><option value="TD">Top → bottom</option><option value="RL">Right → left</option><option value="BT">Bottom → top</option></select></label><button data-action="import-file" class="atlasweave-import-file" hidden>Choose file…</button><button class="atlasweave-primary" data-action="apply-source">Apply changes</button></div></section></div>
     <input class="atlasweave-file" type="file" accept=".board,.md,.mmd,.mermaid,.svg,.json,.excalidraw,.tldr,text/plain" hidden></main>`,
   );
   const $ = (s) => root.querySelector(s),
@@ -132,9 +139,9 @@ export function mount(root, options) {
   }
   saveQueue = createSaveQueue(
     async (snapshot) => {
-      status("Saving…");
+      if (!notice || notice.until < Date.now()) status("Saving…");
       await options.save?.(snapshot, title);
-      if (!disposed) status("All changes saved locally");
+      if (!disposed) status(savedStatus());
     },
     (e) => {
       if (!disposed)
@@ -144,6 +151,15 @@ export function mount(root, options) {
         );
     },
   );
+  /** Say what just happened, and keep it readable past the save that follows. */
+  function announce(text) {
+    notice = { text, until: Date.now() + 4000 };
+    status(text);
+  }
+  const savedStatus = () =>
+    notice && notice.until > Date.now()
+      ? notice.text
+      : "All changes saved locally";
   function persist() {
     saveQueue.enqueue(source);
   }
@@ -162,6 +178,7 @@ export function mount(root, options) {
     exitPresent,
     scale,
     bindWheel,
+    bindPresenter,
   } = createViewport({
     board: {
       get selection() {
@@ -223,13 +240,24 @@ export function mount(root, options) {
     transform,
     on,
     finishText: () => finishText(),
+    positionEditor: () => positionEditor(),
+    onView: () => {
+      win.clearTimeout(viewTimer);
+      viewTimer = win.setTimeout(
+        () => options.onViewport?.({ zoom, pan: { ...pan } }),
+        400,
+      );
+    },
+    change,
     placeControls: () => placeControls(),
     positionCardEditor: () => cardEditor.position(),
     highlight: () => highlight(),
     hideMenus,
     selectionControls: () => selectionControls(),
   });
+  bindPresenter();
   function hideMenus() {
+    closeMenu(false);
     $(".atlasweave-paste-menu").hidden = true;
     more.hidden = true;
     $(".atlasweave-shape-menu").hidden = true;
@@ -242,9 +270,12 @@ export function mount(root, options) {
     highlight,
     placePorts,
     placeControls,
-    selectionControls,
+    selectionControls: buildSelectionControls,
     selectNode,
     selectEdge,
+    revealEdgeHandle,
+    closeMenu,
+    tidy,
     bindSelectionActions,
   } = createSelectionControls({
     board: {
@@ -311,10 +342,20 @@ export function mount(root, options) {
     isCardEditing: () => cardEditor.active,
     startText: (...args) => startText(...args),
     change,
-
     duplicate,
+    planDuplicate,
     removeSelection,
+    showGhost: (box) => showGhost(box),
+    getDefaultBoxColor: () => defaultBoxColor,
+    snapshotModel() {
+      const next = structuredClone(model);
+      freezePositions(next);
+      return next;
+    },
   });
+  function selectionControls() {
+    keepFocus(buildSelectionControls);
+  }
   on(handles, "dblclick", (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -326,7 +367,17 @@ export function mount(root, options) {
     if (selected) fitText(selected);
   });
   on($(".atlasweave-resizers"), "pointerdown", (e) => startResize(e));
-  async function render(autoFit = false, editAfter = null) {
+  /**
+   * Rebuilding the board or its controls can remove the focused element.
+   * Shortcuts such as undo must keep working, so the canvas takes over.
+   */
+  function keepFocus(rebuild) {
+    const focused = root.contains(doc.activeElement);
+    rebuild();
+    if (focused && !root.contains(doc.activeElement))
+      canvas.focus({ preventScroll: true });
+  }
+  async function render(autoFit = false, editAfter = null, fresh = false) {
     const ticket = ++epoch;
     model = parse(source);
     try {
@@ -345,14 +396,16 @@ export function mount(root, options) {
             el.classList.add("node");
             existing.append(el);
           }
-        layout = createLayout(existing, model, nodeId, {
-          resolveLinkTitle: resolveBoardLinkTitle,
-          renderMath: options.renderMath,
+        keepFocus(() => {
+          layout = createLayout(existing, model, nodeId, {
+            resolveLinkTitle: resolveBoardLinkTitle,
+            renderMath: options.renderMath,
+          });
+          $(".atlasweave-empty").hidden = !!model.nodes.length;
+          if (autoFit) fit();
+          selectionControls();
         });
-        $(".atlasweave-empty").hidden = !!model.nodes.length;
-        if (autoFit) fit();
-        selectionControls();
-        if (editAfter) startText(editAfter);
+        if (editAfter) startText(editAfter, null, { fresh });
         return;
       }
       const result = await mermaid.render(
@@ -375,13 +428,20 @@ export function mount(root, options) {
       $(".atlasweave-empty").hidden = !!model?.nodes.length || !model;
       if (autoFit) fit();
       selectionControls();
-      if (editAfter) startText(editAfter);
+      if (editAfter) startText(editAfter, null, { fresh });
     } catch {
       if (ticket === epoch)
         status("Could not render diagram. Check Mermaid source.", true);
     }
   }
-  function commit(next, { autoFit = false, editAfter = null } = {}) {
+  /**
+   * `amend` folds the change into the previous history entry, so making an
+   * object and typing its first text is one step to undo.
+   */
+  function commit(
+    next,
+    { autoFit = false, editAfter = null, fresh = false, amend = false } = {},
+  ) {
     if (externalEditing) {
       status("An external edit is being saved. Try again.", true);
       render();
@@ -390,6 +450,8 @@ export function mount(root, options) {
     if (next === source) return;
     source = next;
     draft = null;
+    notice = null;
+    if (amend && cursor > 0) cursor--;
     history = history.slice(0, cursor + 1);
     history.push(next);
     cursor++;
@@ -398,7 +460,7 @@ export function mount(root, options) {
       cursor--;
     }
     model = parse(source);
-    render(autoFit, editAfter);
+    render(autoFit, editAfter, fresh);
     persist();
   }
   function freezePositions(next) {
@@ -413,6 +475,7 @@ export function mount(root, options) {
     }
   }
   function change(fn, opts) {
+    if (disposed) return;
     if (!model) {
       showSource();
       status("This Mermaid syntax is edited as source.", true);
@@ -436,6 +499,75 @@ export function mount(root, options) {
     } catch (e) {
       status(e.message, true);
     }
+  }
+  /** Move between ideas, edit them and add siblings without the pointer. */
+  function navigate(e) {
+    if (e.metaKey || e.ctrlKey || e.altKey || !layout || !model) return false;
+    if (e.key === "Enter" && selected && tool !== "connect") {
+      if (e.shiftKey) sibling();
+      else startText(selected);
+      return true;
+    }
+    if (e.shiftKey && e.key.toLowerCase() === "t" && selected) {
+      tidy();
+      return true;
+    }
+    const side = {
+      ArrowRight: "right",
+      ArrowLeft: "left",
+      ArrowUp: "top",
+      ArrowDown: "bottom",
+    }[e.key];
+    if (!side || e.shiftKey) return false;
+    const next = neighbourInDirection(
+      [...layout.nodes.values()],
+      model.edges,
+      selected || [...selection].at(-1),
+      side,
+    );
+    if (next) {
+      selection = new Set([next]);
+      selected = next;
+      selectedEdge = null;
+      selectionControls();
+      reveal(next);
+    }
+    return true;
+  }
+  /** Bring an idea into view with the smallest movement that does it. */
+  function reveal(id) {
+    const n = layout.nodes.get(id),
+      at = toLocal(n),
+      margin = 90;
+    const nudge = (center, half, length) =>
+      half * 2 + margin * 2 > length
+        ? length / 2 - center
+        : Math.max(0, margin - (center - half)) -
+          Math.max(0, center + half - (length - margin));
+    const dx = nudge(at.x, (n.width * zoom) / 2, canvas.clientWidth),
+      dy = nudge(at.y, (n.height * zoom) / 2, canvas.clientHeight);
+    if (!dx && !dy) return;
+    pan = { x: pan.x + dx, y: pan.y + dy };
+    view();
+  }
+  function sibling() {
+    const edge = model.edges.find((edge) => edge.to === selected);
+    if (!edge) {
+      status("This idea has no parent. Press Tab to add a child.");
+      return;
+    }
+    const a = layout.nodes.get(edge.from),
+      b = layout.nodes.get(edge.to);
+    const side =
+      edge.fromSide ||
+      (Math.abs(b.x - a.x) >= Math.abs(b.y - a.y)
+        ? b.x >= a.x
+          ? "right"
+          : "left"
+        : b.y >= a.y
+          ? "bottom"
+          : "top");
+    child(side, edge.from);
   }
   function setTool(next) {
     hoveredNode = null;
@@ -504,10 +636,7 @@ export function mount(root, options) {
         selection = new Set([id]);
         selectedEdge = null;
       },
-      {
-        editAfter:
-          shape === "text" || Object.hasOwn(cardTypes, shape) ? id : null,
-      },
+      { editAfter: shape === "line" ? null : id, fresh: true },
     );
     setTool("select");
   }
@@ -517,6 +646,7 @@ export function mount(root, options) {
     hitNode,
     startConnect,
     previewConnection,
+    showGhost,
     startEdgeDrag,
     moveEdge,
     endEdge,
@@ -626,13 +756,43 @@ export function mount(root, options) {
         target: "@shape:" + n.id,
       }));
   }
-  let duplicateDirection = null;
+  /** Where the next duplicate lands. The preview and the edit share this. */
+  function duplicatePlan(m) {
+    const originals = membersFor(m, selection);
+    const nodes = m.nodes.filter((n) => originals.has(n.id));
+    const offset = duplicateOffset(
+      nodes,
+      m.nodes,
+      preferences.snapping,
+      learnedOffset(lastDuplicate, selection, m.nodes),
+    );
+    return { originals, nodes, offset };
+  }
+  function planDuplicate() {
+    if (!selection.size || !model || !layout) return null;
+    const next = structuredClone(model);
+    freezePositions(next);
+    const { nodes, offset } = duplicatePlan(next);
+    const edge = (axis, size, sign) =>
+      nodes.map((n) => n.position[axis] + (sign * n.size[size]) / 2);
+    const left = Math.min(...edge("x", "width", -1)),
+      right = Math.max(...edge("x", "width", 1)),
+      top = Math.min(...edge("y", "height", -1)),
+      bottom = Math.max(...edge("y", "height", 1));
+    return {
+      x: (left + right) / 2 + offset.x,
+      y: (top + bottom) / 2 + offset.y,
+      width: right - left,
+      height: bottom - top,
+    };
+  }
   function duplicate() {
+    settleDrag();
     if (!selection.size) return;
     canvas.focus({ preventScroll: true });
     change((m) => {
-      const originals = membersFor(m, selection);
-      const nodes = m.nodes.filter((n) => originals.has(n.id));
+      const { originals, nodes, offset } = duplicatePlan(m);
+      const { x: dx, y: dy } = offset;
       const owners = frameOwners(m);
       const frameMembers = new Map(
         nodes
@@ -644,13 +804,6 @@ export function mount(root, options) {
               .map((child) => child.id),
           ]),
       );
-      const { x: dx, y: dy } = duplicateOffset(
-        nodes,
-        m.nodes,
-        preferences.snapping,
-        duplicateDirection,
-      );
-      duplicateDirection = { x: dx, y: dy };
       const map = new Map();
       for (const n of [...m.nodes])
         if (originals.has(n.id)) {
@@ -688,6 +841,12 @@ export function mount(root, options) {
         [...selection]
           .filter((id) => !originals.has(owners.get(id)?.id))
           .map((id) => map.get(id)),
+      );
+      lastDuplicate = new Map(
+        [...selection].map((id) => [
+          map.get(id),
+          { ...m.nodes.find((n) => n.id === id).position },
+        ]),
       );
       selection = new Set([...selection].map((id) => map.get(id)));
       selected = selection.size === 1 ? [...selection][0] : null;
@@ -730,6 +889,7 @@ export function mount(root, options) {
     getEditorSession,
     restoreEditorSession,
     fitText,
+    positionEditor,
   } = createTextSession({
     board: {
       get editing() {
@@ -792,6 +952,11 @@ export function mount(root, options) {
     view,
     change,
     placeControls,
+    onClickAway() {
+      clickedAway = Date.now();
+    },
+    getSource: () => source,
+    undo: () => travel(-1),
   });
   bindConnectorHandles();
   const {
@@ -799,6 +964,7 @@ export function mount(root, options) {
     bindPointerEvents,
     bindPointerBlur,
     endDrag,
+    settleDrag,
     cancelPointerFrame,
   } = createPointerInteractions({
     board: {
@@ -900,6 +1066,8 @@ export function mount(root, options) {
     placePorts,
     moveEdge,
     previewConnection,
+    showGhost,
+    revealEdgeHandle,
     drawGuides,
     view,
     syncSelection,
@@ -940,6 +1108,24 @@ export function mount(root, options) {
       ? n.id
       : null;
   }
+  /** The object a press means, including small ones just missed. */
+  const nodeAt = (e) => {
+    const direct = nodeId(e.target.closest(".node"));
+    return layout
+      ? pickNode(layout.nodes, toWorld(e.clientX, e.clientY), zoom, direct)
+      : direct;
+  };
+  function editEdgeLabel(edge, e) {
+    startText(null, Number(edge.dataset.edge), {
+      caret: e.target.closest(
+        ".atlasweave-wire-label,.atlasweave-edge-label-bg,.atlasweave-math-label",
+      )
+        ? { x: e.clientX, y: e.clientY }
+        : null,
+    });
+  }
+  /** The first click of this double-click finished an edit, nothing more. */
+  const endedEditing = () => Date.now() - clickedAway < 600;
   on(diagram, "dblclick", (e) => {
     if (cardEditor.active || tool === "hand" || spacePan || suppressClick)
       return;
@@ -950,8 +1136,8 @@ export function mount(root, options) {
       fitText(border);
       return;
     }
-    const id = nodeId(e.target.closest(".node")),
-      edge = e.target.closest("[data-edge]");
+    const edge = e.target.closest("[data-edge]"),
+      id = edge ? null : nodeAt(e);
     if (id) {
       const n = layout.nodes.get(id),
         p = toWorld(e.clientX, e.clientY);
@@ -963,14 +1149,16 @@ export function mount(root, options) {
           Math.abs(p.y - (n.y + n.height / 2)),
         ) <
         8 / zoom;
-      if (n.shape === "frame" && p.y > n.y - n.height / 2 + 55)
-        add("rect", p, id);
-      else if (atEdge && !n.card && n.shape !== "frame") fitText(id);
+      if (n.shape === "frame" && p.y > n.y - n.height / 2) {
+        if (!endedEditing()) add("rect", p, id);
+      } else if (atEdge && !n.card && n.shape !== "frame") fitText(id);
       else if (n.card?.type === "table") {
         const cell = e.target.closest("td,th");
         cardEditor.editCard(n, cell?.parentElement.rowIndex, cell?.cellIndex);
       } else startText(id);
-    } else if (edge) startText(null, Number(edge.dataset.edge));
+    } else if (edge) editEdgeLabel(edge, e);
+    else if (model && !endedEditing())
+      add("rect", toWorld(e.clientX, e.clientY));
   });
   on(diagram, "keydown", (e) => {
     if (e.key !== "Enter") return;
@@ -1005,22 +1193,48 @@ export function mount(root, options) {
       fitText(border);
       return;
     }
-    if (!e.target.closest(".node,[data-edge]") && model)
-      add("rect", toWorld(e.clientX, e.clientY));
+    if (
+      cardEditor.active ||
+      e.target.closest(".node,[data-edge],.atlasweave-live-host") ||
+      !model
+    )
+      return;
+    // A press on a label captures the pointer, so ask what is really there.
+    const target = doc.elementFromPoint(e.clientX, e.clientY);
+    const edge = diagram.contains(target) && target.closest("[data-edge]");
+    if (edge) {
+      editEdgeLabel(edge, { target, clientX: e.clientX, clientY: e.clientY });
+      return;
+    }
+    const id = nodeAt(e);
+    if (id && layout.nodes.get(id).shape !== "frame") startText(id);
+    else if (!endedEditing()) add("rect", toWorld(e.clientX, e.clientY));
   });
   bindSelectionActions();
   bindWheel();
   function travel(delta) {
     finishText(true);
+    settleDrag();
     if (cursor + delta < 0 || cursor + delta >= history.length) return;
+    const before = model;
     cursor += delta;
     source = history[cursor];
     draft = null;
-    selection.clear();
-    selected = null;
-    selectedEdge = null;
     hideMenus();
+    model = parse(source);
+    const summary =
+      delta < 0
+        ? summarizeChange(model, before)
+        : summarizeChange(before, model);
+    // Leave what changed selected, so the eye lands on it.
+    selection = new Set(
+      summary.ids.filter((id) => model?.nodes.some((n) => n.id === id)),
+    );
+    selected = selection.size === 1 ? [...selection][0] : null;
+    selectedEdge =
+      summary.edge !== null && model?.edges[summary.edge] ? summary.edge : null;
     render();
+    announce(`${delta < 0 ? "Undid" : "Redid"}: ${summary.text}`);
     persist();
   }
   function setTitle(next) {
@@ -1088,6 +1302,7 @@ export function mount(root, options) {
     selectNode,
     selectEdge,
     freezePositions,
+    getDefaultBoxColor: () => defaultBoxColor,
   });
   const { pasteText, pasteFromClipboard, copyVisual, download } = clipboard;
   const sourceDialog = createSourceDialog({
@@ -1236,8 +1451,8 @@ export function mount(root, options) {
     import: () => $(".atlasweave-file").click(),
     "import-file": () => $(".atlasweave-file").click(),
     fit,
-    in: () => scale(1.2, undefined, undefined, true),
-    out: () => scale(1 / 1.2, undefined, undefined, true),
+    in: () => scale(1.1, undefined, undefined, true),
+    out: () => scale(1 / 1.1, undefined, undefined, true),
     undo: () => travel(-1),
     redo: () => travel(1),
   };
@@ -1282,6 +1497,7 @@ export function mount(root, options) {
       ) {
         e.preventDefault();
         e.stopPropagation();
+        // Holding the key repeats; one copy per deliberate press.
         if (!e.repeat) duplicate();
       }
     },
@@ -1325,8 +1541,18 @@ export function mount(root, options) {
       }
       return;
     }
-    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-    if (e.key === "Tab" && !e.shiftKey && selected) {
+    if (
+      /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) ||
+      e.target.isContentEditable ||
+      e.isComposing
+    )
+      return;
+    const onBoard = canvas.contains(e.target);
+    if (onBoard && !e.defaultPrevented && navigate(e)) {
+      e.preventDefault();
+      return;
+    }
+    if (e.key === "Tab" && !e.shiftKey && selected && onBoard) {
       e.preventDefault();
       child();
       return;
@@ -1396,6 +1622,9 @@ export function mount(root, options) {
       c: "connect",
       t: "text",
       l: "line",
+      b: "table",
+      k: "code",
+      m: "latex",
       v: "select",
       h: "hand",
     }[e.key.toLowerCase()];
@@ -1421,6 +1650,8 @@ export function mount(root, options) {
     destroy() {
       cardEditor.close();
       finishText();
+      win.clearTimeout(viewTimer);
+      options.onViewport?.({ zoom, pan: { ...pan } });
       disposed = true;
       cancelPointerFrame();
       resize.disconnect();
@@ -1446,7 +1677,7 @@ export function mount(root, options) {
       const session = getEditorSession();
       finishText();
       await saveQueue.flush();
-      if (session && !disposed) {
+      if ((session.id || session.edgeIndex != null) && !disposed) {
         await render(false);
         restoreEditorSession(session);
       }

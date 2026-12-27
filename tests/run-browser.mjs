@@ -33,6 +33,7 @@ try {
   if (!ready) throw new Error("Test server did not start");
   for (const file of [
     "browser",
+    "paper-speed",
     "positioning",
     "advanced",
     "connector-editing",

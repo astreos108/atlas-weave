@@ -59,8 +59,10 @@ export function connectorAlignment(p, anchors, zoom = 1, enabled = true) {
   }
   return { point, guides };
 }
+/** The receiving port is always marked; the guide line appears when it snaps. */
 export function attachmentGuides(node, hit) {
-  if (!hit.snapped) return [];
+  if (!hit.snapped)
+    return [{ from: hit.point, to: hit.point, port: hit.point }];
   const p = hit.point;
   return [
     {

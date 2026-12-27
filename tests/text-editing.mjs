@@ -127,9 +127,10 @@ try {
   );
   await input.fill("one\ntwo\nthree");
   await input.press("ControlOrMeta+a");
+  await page.getByRole("button", { name: "List style", exact: true }).click();
   await page
-    .getByRole("combobox", { name: "Outline numbering style" })
-    .selectOption("number");
+    .getByRole("menuitemradio", { name: "Numbers", exact: true })
+    .click();
   assert.equal(
     await input.evaluate((el) => el.value ?? el.textContent),
     "1. one\n2. two\n3. three",
@@ -260,8 +261,9 @@ try {
     await input.evaluate((el) => [el.selectionStart, el.selectionEnd]),
     [5, 10],
   );
-  const size = page.getByRole("combobox", { name: "Text size", exact: true });
-  await size.selectOption("28");
+  const size = page.getByRole("spinbutton", { name: "Text size", exact: true });
+  await size.fill("28");
+  await size.press("Enter");
   assert.equal(
     await input.evaluate((el) => getComputedStyle(el).fontSize),
     "28px",
@@ -271,7 +273,8 @@ try {
     .getByRole("button", { name: "Edit Persistent page draft", exact: true })
     .dblclick();
   assert.equal(await size.inputValue(), "28");
-  await size.selectOption("36");
+  await size.fill("36");
+  await size.press("Enter");
   await input.press("Escape");
   assert.equal(
     await page
