@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased: paper-speed editing
+
+- Place a card and type at once. Creating a card and its first text is one undo.
+- Repeat Cmd+D to continue a row or column at the spacing you set. Hover Duplicate to preview it.
+- Release near a card to connect to it. New cards stay in their frame and match the preview.
+- Insert an idea into a connection, tidy a branch, or split a card into one thought each.
+- Turn floating labels into connectable shapes in place.
+- Straighter connectors, shared stems for simple branches, readable tips on short links and labels that edit where you double-click.
+- Choose whether a box grows, stays fixed or fits its text. Scrub or type text sizes, for one shape or many.
+- Frame titles sit above the frame. Option-resize holds the center.
+- Finer zoom, and each board reopens where you left it on this device.
+- Undo and redo name and select what changed.
+- White and unfilled shapes keep their color when pasted.
+- Shortcuts for table (B), code (K) and LaTeX (M); arrows, Tab and Shift+Enter build a map without the pointer.
+
 ## AtlasWeave 0.12.0
 
 - Paste fenced Mermaid flowcharts with dotted connectors and inline frame members as editable diagrams.

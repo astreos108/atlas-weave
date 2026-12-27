@@ -18,7 +18,7 @@ AtlasWeave is an independent project, unaffiliated with Whimsical, Miro or Obsid
 - Draw connections by dragging from centered ports; reconnect endpoints and adjust bends, segments and labels.
 - Auto, straight and right-angle connectors, colors, wrapping labels, endpoint gaps, rounded elbows, automatic port/lane separation and crossing hops.
 - Box/Shift selection, group move, duplicate, undo/redo, alignment guides and grid snapping. Alt bypasses snapping/guides. Alignment to another object takes priority over grid alignment.
-- Genuine frames with saved membership. Drag a frame's title area to move it and its contents. Removing a frame keeps its contents. Frames do not nest.
+- Genuine frames with saved membership. Drag a frame's title, above its box, to move it and its contents. Removing a frame keeps its contents. Frames can contain other frames.
 - Align left/center/right/top/middle/bottom and distribute horizontal/vertical gaps from the selection toolbar.
 - Four-direction quick add, Tab-to-add-child, hex backgrounds with Ivory/Ice/Sage shortcuts, optional dots, light/dark modes, keyboard presentation, floating filename rename and offscreen recovery.
 - Paste Mermaid directly or through right-click → Paste. Import files. Copy selected shapes as Mermaid, PNG or SVG.
@@ -52,11 +52,14 @@ Existing Markdown notes with a Mermaid block can open through **Open current not
 |---|---|
 | Move / select | Drag a shape; Shift-click adds/removes from selection; drag blank canvas for a box selection |
 | Edit | Double-click shape/label; click away or press Enter to save, Shift+Enter adds a line; Escape cancels |
+| Add shapes | R card, O pill, D decision, T label, B table, K code, M LaTeX, L line; then click and type |
+| Insert into a connection | Select it → Insert idea, or drop an unconnected card on the line |
+| Keyboard map | Tab child, Shift+Enter sibling, arrows move, Enter edits, Shift+T tidies the branch |
 | Connect | Drag a centered port onto a shape; drop on blank canvas to add a connected shape |
 | Route | Select connector, then drag endpoints, bend/segment handles or label |
-| Resize | Corner or side grips; opposite edge stays fixed |
+| Resize | Corner or side grips; opposite edge stays fixed. Option holds the center; Cmd/Ctrl turns snapping off |
 | Frame | Select shapes → Frame selection; move the frame by its title area |
-| Arrange | Multi-select → Arrange dropdown |
+| Arrange | Multi-select → Arrange menu |
 | Duplicate selection | Cmd+D or Ctrl+D |
 | Quick add | Plus controls around a selected shape or Tab |
 | Copy PNG | Cmd/Ctrl+Shift+C; only selection, or all content when nothing is selected |
@@ -154,7 +157,7 @@ Type `[[` in a shape to search vault notes. Use `#` for headings, `#^` for block
 
 The counter is a **soft target**, off by default, configured in More or AtlasWeave settings. It counts visible Unicode grapheme characters, including spaces and line breaks, while excluding Markdown markers and hidden link destinations; it is not Twitter's weighted URL counting algorithm. No truncation or payment gate is applied.
 
-The editor displays supported formatting live on the shape, with no separate white text field. Frame titles edit at their header text. Markdown is retained in the Mermaid label source. A small link-target popover changes destinations without exposing Markdown syntax. This is a focused rich editor, rather than Obsidian's full Markdown editor. Embedded images, callouts, tables and plugin-provided Markdown extensions are not promised. Use Shift+Enter for an ordinary new line; Enter continues a list, an empty list item ends it, and Command/Ctrl+Enter or the checkmark commits. Escape cancels the current edit. Alignment applies to selected source paragraphs and may differ between paragraphs; ordinary justify leaves the final wrapped line ragged.
+The editor displays supported formatting live on the shape, with no separate white text field. Frame titles edit at their header text. Markdown is retained in the Mermaid label source. A small link-target popover changes destinations without exposing Markdown syntax. This is a focused rich editor, rather than Obsidian's full Markdown editor. Embedded images, callouts, tables and plugin-provided Markdown extensions are not promised. Use Shift+Enter for an ordinary new line; Enter continues a list, an empty list item ends it, and Enter or Command/Ctrl+Enter commits, as does clicking away. Escape cancels the current edit. Alignment applies to selected source paragraphs and may differ between paragraphs; ordinary justify leaves the final wrapped line ragged.
 
 App/window blur leaves the current field open. Navigating away from a Board saves and caches its active draft/cursor for restoration within that running Obsidian session. This session cache is not a cross-device or crash-recovery history. Version 5 layout comments persist paragraph alignment; older Board versions safely treat those files as source-only rather than silently deleting alignment metadata.
 
