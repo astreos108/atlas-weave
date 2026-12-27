@@ -4,7 +4,7 @@ import { setMarkup } from "../markup.js";
 import { snapValue } from "../connector-routing.js";
 import { cardNode, clipboardCard, validCard } from "../content-card.js";
 import { membersFor } from "../domain/board-actions.js";
-import { createLayout } from "../layout.js";
+import { createLayout, sizeForImport } from "../layout.js";
 import { routeImportedFrames } from "../import-routing.js";
 import {
   decodeClipboard,
@@ -151,6 +151,7 @@ export function createClipboardController({
         const result = await mermaid.render(
             `atlasweave-paste-${uid}-${++board.epoch}`,
             originalFlowchart ? decoded.source : serialize(incoming),
+            sizeForImport(incoming, decoded.source || "", doc),
           ),
           holder = doc.createElement("div");
         holder.className = "atlasweave-offscreen-measure";

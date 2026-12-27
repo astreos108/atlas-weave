@@ -19,6 +19,7 @@ import {
 } from "../appearance.js";
 import {
   arrangeNodes,
+  matchSizes,
   reverseConnector,
   membersFor,
   FRAME_TITLE_SPACE,
@@ -795,16 +796,28 @@ export function createSelectionControls({
       }
       if (action === "tidy") tidy();
       if (action === "arrange")
-        openMenu(
-          e.target.closest("button"),
-          "Arrange selection",
-          ARRANGEMENTS.map(([mode, label, name]) => ({
+        openMenu(e.target.closest("button"), "Arrange selection", [
+          ...ARRANGEMENTS.map(([mode, label, name]) => ({
             label,
             name,
             run: () =>
               change((m) => arrangeNodes(m, [...board.selection], mode)),
           })),
-        );
+          ...[false, true].map((height) => ({
+            label: height ? "Same size" : "Same width",
+            name: height ? "same-size" : "same-width",
+            run: () =>
+              change((m) =>
+                matchSizes(
+                  m,
+                  board.selection,
+                  (node, width) =>
+                    board.layout.neededHeight({ ...node, width, height: 80 }),
+                  { height },
+                ),
+              ),
+          })),
+        ]);
       if (action === "text-align") {
         const nodes = chosen().filter(hasText);
         openMenu(
@@ -831,6 +844,7 @@ export function createSelectionControls({
           const edge = m.edges[board.selectedEdge];
           delete edge.waypoints;
           delete edge.labelOffset;
+          delete edge.labelAt;
           delete edge.fromSide;
           delete edge.toSide;
           delete edge.fromRatio;

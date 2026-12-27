@@ -278,7 +278,7 @@ test("facing neighbours get one line; manual ports and offsets keep theirs", () 
   assert.equal(directRoute(a, b, { ...edge, fromRatio: -0.8 }), null);
   assert.equal(directRoute(a, { ...b, x: 100 }, edge), null, "overlapping");
 });
-test("only an unlabelled same-style fan-out shares a stem", () => {
+test("only a same-style fan-out shares a stem; labels sit on its branches", () => {
   const nodes = new Map(
     [card("a", 0, 0), card("b", 400, -200), card("c", 400, 200)].map((n) => [
       n.id,
@@ -306,8 +306,8 @@ test("only an unlabelled same-style fan-out shares a stem", () => {
   ];
   const stems = (list) => projectedEdges(list, nodes).map((e) => !!e._stem);
   assert.deepEqual(stems(edges()), [true, true]);
+  assert.deepEqual(stems(edges({ label: "why" })), [true, true]);
   for (const extra of [
-    { label: "why" },
     { color: "#e65b28" },
     { dotted: true },
     { bidirectional: true },

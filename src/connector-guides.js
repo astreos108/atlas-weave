@@ -5,8 +5,8 @@ export function magneticAttachment(node, p, zoom = 1, enabled = true, toward) {
   const center = !!(
     enabled &&
     toward &&
-    Math.abs(p.x - node.x) < node.width * 0.18 &&
-    Math.abs(p.y - node.y) < node.height * 0.18
+    Math.abs(p.x - node.x) < node.width * 0.3 &&
+    Math.abs(p.y - node.y) < node.height * 0.3
   );
   if (center) {
     hit.side = nearestAttachment(node, toward).side;

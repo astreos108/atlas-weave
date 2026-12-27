@@ -204,7 +204,9 @@ try {
   });
   await page.waitForTimeout(250);
   assert.equal(await node().locator(".atlasweave-text-truncated").count(), 0);
-  assert.ok((await model()).nodes.find((n) => n.id === "a").size.width > 320);
+  // Fitting shows all of the text and grows down rather than very wide.
+  assert.ok((await model()).nodes.find((n) => n.id === "a").size.width <= 320);
+  assert.ok(!(await node().textContent()).includes("…"));
   // Double-click empty frame interior creates a member without renaming the frame.
   const frame = page.locator('.node[id*="flowchart-f-"]'),
     fb = await frame.boundingBox(),

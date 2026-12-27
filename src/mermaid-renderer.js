@@ -47,8 +47,29 @@ export function createDiagramRenderer({
         return (await loadFallback()).parse(source);
       }
     },
-    async render(id, source) {
+    /** `seed` lays out boxes of known sizes in place of the source's labels. */
+    async render(id, source, seed = null) {
       checkSource(source);
+      const settings = {
+        ...limits,
+        idPrefix: id,
+        responsive: false,
+        autoDirection: false,
+        images: false,
+        links: false,
+        fontFamily: "system-ui, sans-serif",
+        fontSize: 16,
+      };
+      if (seed)
+        try {
+          const { source: boxes, ...sizing } = seed;
+          return {
+            ...renderPrimary(boxes, { ...settings, ...sizing }),
+            engine: "pele",
+          };
+        } catch {
+          // The source itself still renders; overlaps are cleared afterwards.
+        }
       // AtlasWeave reprojects editable labels with its own rich text and MathJax.
       // Keep the layout seed from interpreting encoded line breaks as TeX.
       const layoutSource =
@@ -57,16 +78,7 @@ export function createDiagramRenderer({
           : source;
       try {
         return {
-          ...renderPrimary(layoutSource, {
-            ...limits,
-            idPrefix: id,
-            responsive: false,
-            autoDirection: false,
-            images: false,
-            links: false,
-            fontFamily: "system-ui, sans-serif",
-            fontSize: 16,
-          }),
+          ...renderPrimary(layoutSource, settings),
           engine: "pele",
         };
       } catch {

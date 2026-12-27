@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased: less manual routing
+
+- Clicking anywhere in a card you are editing keeps you editing and moves the caret.
+- Double-clicking a tight gap or right beside a line no longer adds a card.
+- Imported Mermaid shows its line breaks and all of its text, in cards of one width.
+- Automatic connectors take shorter routes, go around cards, share stems when they branch or join, and hop once at every crossing. The preview has the same bends as the result.
+- A label you move stays with its part of the line when the line reroutes.
+- Spacing guides find equal gaps in wide rows and show the distances.
+- Same width and Same size in the Arrange menu.
+- Shortcuts are printed on the tools.
+
 ## Unreleased: clear toolbars
 
 - Selection, text and color toolbars no longer cover neighboring cards, frame titles or connection labels. They take the closest free spot, and stay put while you pan.

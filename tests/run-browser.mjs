@@ -37,6 +37,7 @@ try {
     "toolbar-overlap",
     "paper-speed",
     "paper-speed-task",
+    "recording-findings",
     "positioning",
     "advanced",
     "connector-editing",

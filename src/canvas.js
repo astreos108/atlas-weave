@@ -9,7 +9,7 @@ import { createSourceDialog } from "./board/source-dialog.js";
 import { createCardEditor } from "./board/card-editor.js";
 import { cardNode, cardTypes } from "./content-card.js";
 import { duplicateOffset, learnedOffset } from "./thought-placement.js";
-import { pickNode } from "./board/hit-target.js";
+import { distanceToRoute, pickNode } from "./board/hit-target.js";
 import { neighbourInDirection } from "./board/keyboard-navigation.js";
 import { summarizeChange } from "./domain/change-summary.js";
 import { orderedPresentationNodes } from "./domain/presentation-order.js";
@@ -28,7 +28,7 @@ import {
 } from "./domain/board-actions.js";
 import { createSaveQueue } from "./workflows/save-queue.js";
 import mermaid, { prepareSvg } from "./mermaid-renderer.js";
-import { createLayout } from "./layout.js";
+import { createLayout, sizeForImport } from "./layout.js";
 import { INITIAL, parse, serialize, nextId } from "./model.js";
 
 import { button } from "./icons.js";
@@ -74,7 +74,7 @@ export function mount(root, options) {
   setMarkup(
     root,
     `<main class="atlasweave-workspace"><div class="atlasweave-canvas" tabindex="0" aria-label="Board. Drag shapes to move. Double-click to edit text."><div class="atlasweave-transform"><div class="atlasweave-diagram"></div></div><div class="atlasweave-empty" hidden>A little room to think.<small>Add a shape to get started.</small></div></div>
-    <button class="atlasweave-title" aria-label="Rename board" title="Rename board"></button><button class="atlasweave-recover" data-action="fit" hidden>Zoom to content</button><svg class="atlasweave-guides"></svg><div class="atlasweave-paste-menu atlasweave-popover" hidden role="menu"></div><nav class="atlasweave-toolbar" aria-label="Board tools">${button("select", "Select (V)", 'data-tool="select"')}${button("hand", "Pan (H or Space)", 'data-tool="hand"')}<i></i> ${button("rect", "Shapes", 'data-action="shapes" aria-expanded="false"')}${button("text", "Place text (T)", 'data-tool="text"')}${button("line", "Draw line (L)", 'data-tool="line"')}<div class="atlasweave-shape-menu atlasweave-popover" aria-label="Shape choices" hidden>${button("rect", "Add rectangle (R)", 'data-tool="rect"')}${button("round", "Add pill (O)", 'data-tool="round"')}${button("diamond", "Add decision (D)", 'data-tool="diamond"')}${button("table", "Add table (B)", 'data-tool="table"')}${button("source", "Add code block (K)", 'data-tool="code"')}${button("latex", "Add LaTeX block (M)", 'data-tool="latex"')}</div>${button("connect", "Connect shapes (C)", 'data-tool="connect"')}${button("frame", "Frame selection", 'data-action="frame"')}<i></i>${button("more", "More board options", 'data-action="more" aria-expanded="false"')}</nav>
+    <button class="atlasweave-title" aria-label="Rename board" title="Rename board"></button><button class="atlasweave-recover" data-action="fit" hidden>Zoom to content</button><svg class="atlasweave-guides"></svg><div class="atlasweave-paste-menu atlasweave-popover" hidden role="menu"></div><nav class="atlasweave-toolbar" aria-label="Board tools">${button("select", "Select (V)", 'data-tool="select"')}${button("hand", "Pan (H or Space)", 'data-tool="hand"')}<i></i> ${button("rect", "Shapes", 'data-action="shapes" aria-expanded="false"')}${button("text", "Place text (T)", 'data-tool="text"')}${button("line", "Draw line (L)", 'data-tool="line"')}<div class="atlasweave-shape-menu atlasweave-popover" aria-label="Shape choices" hidden>${button("rect", "Add rectangle (R)", 'data-tool="rect"')}${button("round", "Add pill (O)", 'data-tool="round"')}${button("diamond", "Add decision (D)", 'data-tool="diamond"')}${button("table", "Add table (B)", 'data-tool="table"')}${button("source", "Add code block (K)", 'data-tool="code"')}${button("latex", "Add LaTeX block (M)", 'data-tool="latex"')}</div>${button("connect", "Connect shapes (C)", 'data-tool="connect"')}${button("frame", "Frame selection", 'data-action="frame" data-key="⇧."')}<i></i>${button("more", "More board options", 'data-action="more" aria-expanded="false"')}</nav>
     <div class="atlasweave-more atlasweave-popover" hidden role="menu" aria-label="Board options"><div class="atlasweave-board-name"></div><div class="atlasweave-menu-actions">${button("board", "New board", 'data-action="new"')}${button("import", "Import file", 'data-action="import"')}${button("source", "Mermaid source", 'data-action="source"')}${button("arrange", "Auto layout", 'data-action="arrange"')}${button("export", "Export Markdown", 'data-action="export"')}${button("image", "Copy as PNG (⌘⇧C)", 'data-action="copy-png"')}${button("vector", "Copy as SVG", 'data-action="copy-svg"')}${button("grid", "Snap to grid", 'data-action="snap"')}${button("dots", "Show grid dots", 'data-action="grid"')}${button("present", "Present board", 'data-action="present"')}${button("support", "Support development on Ko-fi", 'data-action="support"')}</div><div class="atlasweave-background-controls" role="group" aria-label="Board background"><button data-background="ivory" aria-label="Ivory background" title="Ivory background"><span class="atlasweave-background-swatch atlasweave-bg-ivory"></span></button><button data-background="ice" aria-label="Ice background" title="Ice background"><span class="atlasweave-background-swatch atlasweave-bg-ice"></span></button><button data-background="sage" aria-label="Sage background" title="Sage background"><span class="atlasweave-background-swatch atlasweave-bg-sage"></span></button><input class="atlasweave-background-hex" aria-label="Background hex color" title="Background hex color" placeholder="${DEFAULT_BOARD_PAPER}" maxlength="7" spellcheck="false"></div><div class="atlasweave-text-preferences"><button data-action="counter" aria-label="Character counter" title="Character counter" aria-pressed="false">Aa</button><input type="number" class="atlasweave-character-target" aria-label="Character target" title="Soft character target" min="1" max="10000" value="280"></div><div class="atlasweave-theme-controls">${button("sun", "Light mode", 'data-action="light"')}${button("moon", "Dark mode", 'data-action="dark"')}</div></div>
     <div class="atlasweave-context atlasweave-popover" hidden role="toolbar" aria-label="Selection options"></div><div class="atlasweave-palette atlasweave-popover" hidden aria-label="Shape colors"></div><div class="atlasweave-selection-menu atlasweave-popover" hidden role="menu"></div><div class="atlasweave-handles" hidden></div><div class="atlasweave-resizers" hidden></div><div class="atlasweave-edge-controls" hidden></div><div class="atlasweave-selection-bounds" hidden></div><div class="atlasweave-marquee" hidden></div>
     <svg class="atlasweave-preview" hidden><defs><marker id="atlasweave-preview-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10" class="atlasweave-preview-arrow"/></marker></defs><rect class="atlasweave-thought-ghost" rx="9" hidden/><path class="atlasweave-preview-line" marker-end="url(#atlasweave-preview-${uid})"/></svg>
@@ -108,6 +108,11 @@ export function mount(root, options) {
   });
   const { setTheme, setAppearance, setTextPreferences, setSnap, snapped } =
     preferences;
+  // Shortcuts are printed on the tools, not only in their tooltips.
+  for (const b of root.querySelectorAll(".atlasweave-toolbar [data-tool]")) {
+    const key = / \((\w)\b/.exec(b.title)?.[1];
+    if (key) b.dataset.key = key;
+  }
   if (options.openSettings) {
     const settingsButton = doc.createElement("button");
     settingsButton.type = "button";
@@ -409,6 +414,9 @@ export function mount(root, options) {
       const result = await mermaid.render(
         `atlasweave-${uid}-${ticket}`,
         source,
+        model?.nodes.length && model.nodes.every((n) => !n.position)
+          ? sizeForImport(model, source, doc, resolveBoardLinkTitle)
+          : null,
       );
       if (disposed || ticket !== epoch) return;
       setMarkup(diagram, result.svg);
@@ -1098,6 +1106,7 @@ export function mount(root, options) {
     connect,
     child,
     setTool,
+    announce,
   });
   bindPointerEvents();
   on(diagram, "click", (e) => {
@@ -1143,6 +1152,32 @@ export function mount(root, options) {
         : null,
     });
   }
+  /**
+   * A double-click asks for a card only where one fits. In the gaps between
+   * cards, or right beside a line, it is a missed click on what is there.
+   */
+  function addAt(p, frameId) {
+    const width = 160,
+      height = 80;
+    const taken = [...(layout?.nodes.values() || [])].some(
+      (n) =>
+        n.shape !== "frame" &&
+        Math.abs(n.x - p.x) < (n.width + width) / 2 &&
+        Math.abs(n.y - p.y) < (n.height + height) / 2,
+    );
+    const beside = layout?.links.some(
+      (link) =>
+        link.geometry?.points &&
+        distanceToRoute(link.geometry.points, p) * zoom < 20,
+    );
+    if (taken || beside) {
+      announce(
+        "No room for a new thought here. Double-click an open area, or press R to place one.",
+      );
+      return;
+    }
+    add("rect", p, frameId);
+  }
   /** The first click of this double-click finished an edit, nothing more. */
   const endedEditing = () => Date.now() - clickedAway < 600;
   on(diagram, "dblclick", (e) => {
@@ -1169,15 +1204,14 @@ export function mount(root, options) {
         ) <
         8 / zoom;
       if (n.shape === "frame" && p.y > n.y - n.height / 2) {
-        if (!endedEditing()) add("rect", p, id);
+        if (!endedEditing()) addAt(p, id);
       } else if (atEdge && !n.card && n.shape !== "frame") fitText(id);
       else if (n.card?.type === "table") {
         const cell = e.target.closest("td,th");
         cardEditor.editCard(n, cell?.parentElement.rowIndex, cell?.cellIndex);
       } else startText(id);
     } else if (edge) editEdgeLabel(edge, e);
-    else if (model && !endedEditing())
-      add("rect", toWorld(e.clientX, e.clientY));
+    else if (model && !endedEditing()) addAt(toWorld(e.clientX, e.clientY));
   });
   on(diagram, "keydown", (e) => {
     if (e.key !== "Enter") return;
@@ -1227,7 +1261,7 @@ export function mount(root, options) {
     }
     const id = nodeAt(e);
     if (id && layout.nodes.get(id).shape !== "frame") startText(id);
-    else if (!endedEditing()) add("rect", toWorld(e.clientX, e.clientY));
+    else if (!endedEditing()) addAt(toWorld(e.clientX, e.clientY));
   });
   bindSelectionActions();
   bindWheel();
@@ -1457,6 +1491,7 @@ export function mount(root, options) {
           for (const e of m.edges) {
             delete e.waypoints;
             delete e.labelOffset;
+            delete e.labelAt;
           }
         },
         { autoFit: true },

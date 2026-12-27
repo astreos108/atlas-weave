@@ -2,8 +2,7 @@ const paths = {
   "align-top": "M3 4h18M7 8v11M17 8v7",
   "align-middle": "M3 12h18M7 4v16M17 7v10",
   "align-bottom": "M3 20h18M7 5v11M17 9v7",
-  highlighter:
-    "M9 12.5l-3.5 3.5v3h4L13 15.5M9 12.5L17.5 4 21.5 8 13 15.5zM3 22h18",
+  highlighter: "M9 12.5l-3.5 3.5v3h4L13 15.5M9 12.5L17.5 4 21.5 8 13 15.5z",
   list: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
   "arrange-left": "M4 3v18M8 6h11v4H8zM8 14h6v4H8z",
   "arrange-center": "M12 3v18M6 6h12v4H6zM8.5 14h7v4h-7z",
@@ -11,6 +10,8 @@ const paths = {
   "arrange-top": "M3 4h18M6 8h4v11H6zM14 8h4v6h-4z",
   "arrange-middle": "M3 12h18M6 6h4v12H6zM14 8.5h4v7h-4z",
   "arrange-bottom": "M3 20h18M6 5h4v11H6zM14 10h4v6h-4z",
+  "same-width": "M4 4v16M20 4v16M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3",
+  "same-size": "M4 5h7v14H4zM13 5h7v14h-7z",
   "distribute-x": "M4 4v16M20 4v16M9 8h6v8H9z",
   "distribute-y": "M4 4h16M4 20h16M8 9h8v6H8z",
   split: "M4 4h16v6H4zM4 14h7v6H4zM15 17h5M17.5 14.5v5",

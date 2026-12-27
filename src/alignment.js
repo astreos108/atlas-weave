@@ -1,4 +1,6 @@
 const NEARBY = 160;
+/** Cards further apart than this do not read as one row. */
+const ROW_GAP = 400;
 /**
  * World coordinates; thresholds are converted from screen pixels by the caller.
  * Peers may carry `rank`: lower ranks (the active group) win over higher ones,
@@ -6,7 +8,8 @@ const NEARBY = 160;
  */
 export function alignMove(box, others, threshold = 6) {
   const result = { x: 0, y: 0, guides: [], matched: { x: false, y: false } };
-  const spacings = [];
+  const spacings = [],
+    distances = [];
   const candidates = [...others];
   for (const axis of ["x", "y"]) {
     const size = axis === "x" ? "width" : "height",
@@ -65,25 +68,35 @@ export function alignMove(box, others, threshold = 6) {
       const start = a[axis] + a[size] / 2,
         end = b[axis] - b[size] / 2;
       const gap = end - start;
-      if (gap < 0 || gap > 400) continue;
+      if (gap < 0) continue;
       const targets = [
         start + gap / 2,
         b[axis] + b[size] / 2 + gap + box[size] / 2,
         a[axis] - a[size] / 2 - gap - box[size] / 2,
       ];
       for (const target of targets) {
-        if (target === targets[0] && gap < box[size]) continue;
+        const between = target === targets[0];
+        // What matters is the gap this would leave, not the room there was.
+        const left = between ? (gap - box[size]) / 2 : gap;
+        if (left < 0 || left > ROW_GAP) continue;
         const delta = target - box[axis];
         if (
           Math.abs(delta) <= threshold &&
-          (!spacing || Math.abs(delta) < Math.abs(spacing.delta))
+          (!spacing ||
+            between > spacing.between ||
+            (between === spacing.between &&
+              Math.abs(delta) < Math.abs(spacing.delta)))
         )
-          spacing = { delta, start, end, a, b, target };
+          spacing = { delta, start, end, a, b, target, between };
       }
     }
     if (
       spacing &&
-      (!matches.length || Math.abs(spacing.delta) < Math.abs(matches[0].delta))
+      // Sitting evenly between two neighbours is a clearer intent than
+      // lining up with something in another row.
+      (spacing.between ||
+        !matches.length ||
+        Math.abs(spacing.delta) < Math.abs(matches[0].delta))
     ) {
       result[axis] = spacing.delta;
       result.matched[axis] = true;
@@ -96,18 +109,36 @@ export function alignMove(box, others, threshold = 6) {
       ))
         result.guides.push({ axis, ...match });
     }
+    const before = row.findLast((n) => n[axis] < box[axis]),
+      after = row.find((n) => n[axis] >= box[axis]);
+    if (before && after) distances.push({ axis, cross, size, before, after });
   }
   // Drawn last: the gap markers belong on the line the card ends up on.
-  for (const { axis, cross, size, start, end, a, b, target } of spacings) {
-    const value = box[cross] + result[cross];
-    const line = (from, to) => ({
+  const marker = (axis, cross, from, to, kind) => {
+    const start = Math.min(from, to),
+      end = Math.max(from, to);
+    return {
       axis: cross,
-      value,
-      start: Math.min(from, to),
-      end: Math.max(from, to),
-      kind: "spacing",
-    });
-    if (target > a[axis] && target < b[axis]) {
+      value: box[cross] + result[cross],
+      start,
+      end,
+      kind,
+      label: String(Math.round(end - start)),
+    };
+  };
+  for (const {
+    axis,
+    cross,
+    size,
+    start,
+    end,
+    a,
+    b,
+    target,
+    between,
+  } of spacings) {
+    const line = (from, to) => marker(axis, cross, from, to, "spacing");
+    if (between) {
       result.guides.push(
         line(start, target - box[size] / 2),
         line(target + box[size] / 2, end),
@@ -123,6 +154,19 @@ export function alignMove(box, others, threshold = 6) {
         target - (direction * box[size]) / 2,
       ),
     );
+  }
+  // Between two neighbours the gaps are always readable, equal or not.
+  for (const { axis, cross, size, before, after } of distances) {
+    if (spacings.some((s) => s.axis === axis && s.between)) continue;
+    const at = box[axis] + result[axis],
+      ends = [
+        [before[axis] + before[size] / 2, at - box[size] / 2],
+        [at + box[size] / 2, after[axis] - after[size] / 2],
+      ];
+    if (ends.every(([from, to]) => to > from && to - from <= ROW_GAP))
+      result.guides.push(
+        ...ends.map(([from, to]) => marker(axis, cross, from, to, "distance")),
+      );
   }
   return result;
 }
