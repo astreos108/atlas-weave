@@ -1,4 +1,7 @@
 /** Durable frame membership and arrangement rules. No UI or storage dependencies. */
+
+/** A frame's title sits outside its box and needs this much room above it. */
+export const FRAME_TITLE_SPACE = 36;
 function containingFrame(frames, point, geometry) {
   if (!point) return null;
   return frames
@@ -6,8 +9,8 @@ function containingFrame(frames, point, geometry) {
     .filter(
       ({ box }) =>
         box &&
-        Math.abs(point.x - box.x) <= box.width / 2 &&
-        Math.abs(point.y - box.y) <= box.height / 2,
+        Math.abs(point.x - box.x) + (point.width || 0) / 2 <= box.width / 2 &&
+        Math.abs(point.y - box.y) + (point.height || 0) / 2 <= box.height / 2,
     )
     .sort((a, b) => a.box.width * a.box.height - b.box.width * b.box.height)
     .at(0)?.frame;
@@ -142,10 +145,17 @@ export function createFrame(model, { id, label = "Frame", ids }) {
       40,
     top =
       Math.floor(
-        Math.min(...ns.map((n) => n.position.y - n.size.height / 2)) / 20,
+        Math.min(
+          ...ns.map(
+            (n) =>
+              n.position.y -
+              n.size.height / 2 -
+              (n.shape === "frame" ? FRAME_TITLE_SPACE : 0),
+          ),
+        ) / 20,
       ) *
         20 -
-      80,
+      40,
     bottom =
       Math.ceil(
         Math.max(...ns.map((n) => n.position.y + n.size.height / 2)) / 20,
@@ -178,7 +188,7 @@ export function removeNodes(model, ids, { deleteFrameContents = false } = {}) {
       if (node.shape === "frame") continue;
       const other = containingFrame(
         remainingFrames,
-        node.position,
+        storedGeometry(node),
         storedGeometry,
       );
       if (other) other.members.push(id);

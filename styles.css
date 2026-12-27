@@ -360,10 +360,11 @@
   border: 1px solid var(--line);
   border-radius: 50%;
 }
-.atlasweave select.atlasweave-shape-type {
+.atlasweave select.atlasweave-shape-type,
+.atlasweave select.atlasweave-text-sizing {
   height: 30px;
-  width: 44px;
-  font-size: 19px;
+  width: 84px;
+  font-size: 12px;
   border: 0;
   background: var(--surface);
   padding: 2px 4px;
@@ -372,7 +373,7 @@
   min-width: 0;
   margin: 0;
 }
-.atlasweave .atlasweave-context select.atlasweave-presentation-order {
+.atlasweave .atlasweave-presenter select.atlasweave-presentation-order {
   appearance: none;
   -webkit-appearance: none;
   width: 98px;
@@ -389,7 +390,7 @@
   line-height: 1.2;
 }
 .atlasweave
-  .atlasweave-context
+  .atlasweave-presenter
   select.atlasweave-presentation-order:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
@@ -1092,13 +1093,6 @@
   height: 20px;
   cursor: ew-resize;
 }
-.atlasweave-context .atlasweave-arrangement {
-  height: 30px;
-  border: 0;
-  background: var(--surface);
-  font-size: 11px;
-  max-width: 150px;
-}
 .atlasweave-settings-warning {
   color: var(--text-muted);
 }
@@ -1231,7 +1225,6 @@
 .atlasweave .atlasweave-text-tools button:hover {
   background: var(--hover);
 }
-.atlasweave .atlasweave-text-tools .atlasweave-outline-style,
 .atlasweave .atlasweave-text-tools .atlasweave-text-size {
   height: 24px;
   min-width: 48px;
@@ -1240,9 +1233,6 @@
   border: 0;
   font-size: 11px;
   padding-block: 0;
-}
-.atlasweave .atlasweave-text-tools .atlasweave-outline-style {
-  width: 77px;
 }
 .atlasweave .atlasweave-text-alignment button[aria-pressed="true"] {
   background: var(--active);
@@ -1404,6 +1394,11 @@
 .atlasweave-guides line.atlasweave-connector-guide {
   stroke: var(--connector-guide);
   stroke-dasharray: 3 3;
+}
+.atlasweave-guides .atlasweave-connector-port {
+  fill: var(--surface);
+  stroke: var(--connector-guide);
+  stroke-width: 1.5px;
 }
 .atlasweave-guides .atlasweave-connector-snap {
   fill: var(--surface);
@@ -2065,4 +2060,188 @@
 
 .atlasweave[data-theme][data-grid] [hidden] {
   display: none;
+}
+
+/* Compact controls that scrub, preview and stay out of the way. */
+.atlasweave input.atlasweave-size-scrubber {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  width: 44px;
+  min-width: 0;
+  height: 30px;
+  margin: 0;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+  font-size: 12px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.atlasweave input.atlasweave-size-scrubber::-webkit-inner-spin-button,
+.atlasweave input.atlasweave-size-scrubber::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.atlasweave input.atlasweave-size-scrubber:hover {
+  background: var(--hover);
+}
+.atlasweave input.atlasweave-size-scrubber:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.atlasweave .atlasweave-text-tools input.atlasweave-size-scrubber {
+  flex: 0 0 34px;
+  width: 34px;
+  min-width: 34px;
+  height: 24px;
+}
+.atlasweave .atlasweave-text-tools button.atlasweave-italic-tool {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 15px;
+  font-weight: 500;
+}
+.atlasweave .atlasweave-text-tools button svg {
+  width: 15px;
+  height: 15px;
+}
+.atlasweave .atlasweave-selection-menu,
+.atlasweave .atlasweave-list-menu {
+  position: absolute;
+  z-index: 14;
+  display: flex;
+  gap: 2px;
+  pointer-events: auto;
+  padding: 4px;
+  border-radius: 9px;
+}
+.atlasweave .atlasweave-selection-menu button {
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+}
+.atlasweave .atlasweave-selection-menu button svg {
+  width: 17px;
+  height: 17px;
+}
+.atlasweave .atlasweave-list-menu button {
+  display: block;
+  width: 58px;
+  height: 54px;
+  padding: 7px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+}
+.atlasweave .atlasweave-selection-menu button:hover,
+.atlasweave .atlasweave-list-menu button:hover {
+  background: var(--hover);
+}
+.atlasweave .atlasweave-selection-menu button:focus-visible,
+.atlasweave .atlasweave-list-menu button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.atlasweave .atlasweave-list-menu button[aria-checked="true"] {
+  border-color: var(--purple);
+  background: var(--active);
+}
+.atlasweave-list-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 13px;
+}
+.atlasweave-list-row b {
+  flex: 0 0 auto;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 13px;
+}
+.atlasweave-list-row i {
+  flex: 1;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--line);
+}
+.atlasweave-list-nested {
+  padding-left: 8px;
+}
+
+/* Route handles appear where the pointer or the keyboard is, not everywhere. */
+.atlasweave button.atlasweave-edge-bend,
+.atlasweave button.atlasweave-edge-segment {
+  opacity: 0;
+}
+.atlasweave button.atlasweave-edge-bend.atlasweave-near,
+.atlasweave button.atlasweave-edge-segment.atlasweave-near,
+.atlasweave button.atlasweave-edge-bend:focus,
+.atlasweave button.atlasweave-edge-segment:focus {
+  opacity: 1;
+}
+.atlasweave .atlasweave-insert-target {
+  stroke: var(--purple);
+  stroke-width: 3px;
+}
+
+/* Frames: the title is a compact tab above the box, deeper frames read as
+   sitting on top of their parent. */
+.atlasweave .atlasweave-frame-title-hit {
+  fill: transparent;
+  stroke: none;
+  filter: none;
+  pointer-events: all;
+  cursor: grab;
+}
+.atlasweave .node.atlasweave-selected > .atlasweave-frame-title-hit {
+  stroke: none;
+  filter: none;
+}
+.atlasweave .node[data-depth] > rect.atlasweave-frame-shape {
+  fill-opacity: 0.09;
+  stroke-opacity: 0.75;
+}
+.atlasweave .node[data-depth="1"] > rect.atlasweave-frame-shape {
+  fill-opacity: 0.16;
+  stroke-opacity: 0.9;
+}
+.atlasweave
+  .node[data-depth]:not([data-depth="0"]):not([data-depth="1"])
+  > rect.atlasweave-frame-shape {
+  fill-opacity: 0.22;
+  stroke-opacity: 1;
+}
+.atlasweave .atlasweave-shift-ghost {
+  fill: transparent;
+  stroke: var(--muted);
+  stroke-width: 1.5px;
+  stroke-dasharray: 4 4;
+}
+/* Shift-click selects shapes, never their text. Editors opt back in. */
+.atlasweave-diagram {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.atlasweave .atlasweave-live-surface {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.atlasweave [data-edge].atlasweave-selected-edge:focus {
+  outline: none;
+}
+
+/* Obsidian tooltips require HTMLElement.isShown; diagram targets are SVG. */
+.atlasweave svg [aria-label] {
+  --no-tooltip: true;
 }

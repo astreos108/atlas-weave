@@ -36,6 +36,7 @@ export function createClipboardController({
   selectNode,
   selectEdge,
   freezePositions,
+  getDefaultBoxColor,
 }) {
   function download() {
     const url = URL.createObjectURL(
@@ -87,6 +88,7 @@ export function createClipboardController({
                   text ||
                     new win.DOMParser().parseFromString(html, "text/html").body
                       .textContent,
+                  getDefaultBoxColor(),
                 );
       if (decoded.source) await mermaid.parse(decoded.source);
       if (board.source !== before)

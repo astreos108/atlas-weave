@@ -1,16 +1,40 @@
 import { setMarkup, appendMarkup } from "../markup.js";
-import { button } from "../icons.js";
+import { button, icon } from "../icons.js";
+import { createSizeScrubber } from "../size-scrubber.js";
+import { menuItem, menuKeys } from "./popup-menu.js";
+import {
+  convertShape,
+  insertOnConnection,
+  previewInsertion,
+  separateThoughts,
+  splitThoughts,
+  tidyBranch,
+} from "../domain/branches.js";
+import { nextId } from "../model.js";
 import {
   applyConnectorColor,
   CONNECTOR_COLORS,
   SHAPE_COLORS,
 } from "../appearance.js";
-import { arrangeNodes, reverseConnector } from "../domain/board-actions.js";
 import {
-  orderedPresentationNodes,
-  setPresentationPosition,
-} from "../domain/presentation-order.js";
+  arrangeNodes,
+  reverseConnector,
+  membersFor,
+} from "../domain/board-actions.js";
 import { cardNode, clipboardCard, validCard } from "../content-card.js";
+const ARRANGEMENTS = [
+  ["left", "Align left", "arrange-left"],
+  ["center", "Align centers", "arrange-center"],
+  ["right", "Align right", "arrange-right"],
+  ["top", "Align top", "arrange-top"],
+  ["middle", "Align middles", "arrange-middle"],
+  ["bottom", "Align bottom", "arrange-bottom"],
+  ["distribute-x", "Distribute horizontally", "distribute-x"],
+  ["distribute-y", "Distribute vertically", "distribute-y"],
+];
+/** Below this many screen pixels, handles would cover the shape itself. */
+const SMALL = 60;
+const hasText = (n) => !n.card && n.shape !== "line";
 export function createSelectionControls({
   board,
   $,
@@ -29,8 +53,13 @@ export function createSelectionControls({
   change,
 
   duplicate,
+  planDuplicate,
   removeSelection,
+  showGhost,
+  getDefaultBoxColor,
+  snapshotModel,
 }) {
+  const menu = $(".atlasweave-selection-menu");
   function syncSelection() {
     board.selection = new Set(
       [...board.selection].filter((id) =>
@@ -53,9 +82,12 @@ export function createSelectionControls({
     return { x, y, width: right - x, height: bottom - y };
   }
   function highlight() {
+    const visibleSelection = board.model
+      ? membersFor(board.model, board.selection, board.layout?.nodes)
+      : board.selection;
     diagram.querySelectorAll(".node").forEach((el) => {
       const id = nodeId(el);
-      el.classList.toggle("atlasweave-selected", board.selection.has(id));
+      el.classList.toggle("atlasweave-selected", visibleSelection.has(id));
       el.classList.toggle(
         "atlasweave-target",
         board.drag?.target === id || board.keyboardConnect === id,
@@ -80,27 +112,53 @@ export function createSelectionControls({
     const n = board.layout?.nodes.get(board.hoveredNode || board.selected);
     handles.hidden =
       !n ||
-      ["frame", "text"].includes(n.shape) ||
+      n.shape === "text" ||
+      // Frames connect at the border under the pointer, not when selected.
+      (n.shape === "frame" && board.hoveredNode !== n.id) ||
       !!board.editing ||
       !!board.drag ||
       board.presenting ||
       board.tool === "hand";
     if (handles.hidden) return;
+    const crowded = (p) =>
+      [...board.layout.nodes.values()].some(
+        (other) =>
+          other.id !== n.id &&
+          other.shape !== "frame" &&
+          Math.abs(p.x - other.x) <= other.width / 2 + 10 / board.zoom &&
+          Math.abs(p.y - other.y) <= other.height / 2 + 10 / board.zoom,
+      );
+    // On small shapes the ports step outside so the body stays draggable.
+    const out = Math.min(n.width, n.height) * board.zoom < SMALL ? 6 : 0;
     for (const [side, point] of Object.entries({
       top: { x: n.x, y: n.y - n.height / 2 },
       right: { x: n.x + n.width / 2, y: n.y },
       bottom: { x: n.x, y: n.y + n.height / 2 },
       left: { x: n.x - n.width / 2, y: n.y },
     })) {
-      const p = toLocal(point);
+      const at = toLocal(point);
+      const normal = {
+        top: [0, -1],
+        right: [1, 0],
+        bottom: [0, 1],
+        left: [-1, 0],
+      }[side];
+      const p = { x: at.x + normal[0] * out, y: at.y + normal[1] * out };
       const b = handles.querySelector(`[data-port=${side}]`);
       b.dataset.owner = n.id;
       b.style.left = `${p.x}px`;
       b.style.top = `${p.y}px`;
       const q = handles.querySelector(`[data-quick-add=${side}]`);
       q.dataset.owner = n.id;
-      q.style.left = `${p.x + ({ left: -28, right: 28 }[side] || 0)}px`;
-      q.style.top = `${p.y + ({ top: -28, bottom: 28 }[side] || 0)}px`;
+      q.style.left = `${p.x + normal[0] * 28}px`;
+      q.style.top = `${p.y + normal[1] * 28}px`;
+      // Never sit on top of a neighbour someone may be reaching for.
+      q.hidden =
+        n.shape === "frame" ||
+        crowded({
+          x: point.x + (normal[0] * 28) / board.zoom,
+          y: point.y + (normal[1] * 28) / board.zoom,
+        });
     }
   }
   function placeControls() {
@@ -154,8 +212,13 @@ export function createSelectionControls({
       })) {
         const b = resizers.querySelector(`[data-resize=${corner}]`);
         b.hidden = n.shape === "text" && !["e", "w"].includes(corner);
-        b.style.left = `${p.x}px`;
-        b.style.top = `${p.y}px`;
+        // Grips lean outward so pressing the body always means "move".
+        const small = Math.min(n.width, n.height) * board.zoom < SMALL;
+        const lean = corner.length === 1 ? (small ? 6 : 3) : small ? 5 : 0;
+        const dx = corner.includes("e") ? 1 : corner.includes("w") ? -1 : 0,
+          dy = corner.includes("s") ? 1 : corner.includes("n") ? -1 : 0;
+        b.style.left = `${p.x + dx * lean}px`;
+        b.style.top = `${p.y + dy * lean}px`;
         if (corner.length === 1) {
           if (["n", "s"].includes(corner))
             b.style.width = `${Math.max(38, n.width * board.zoom - 20)}px`;
@@ -216,9 +279,96 @@ export function createSelectionControls({
       palette.style.left = context.style.left;
       palette.style.top = `${parseFloat(context.style.top) + 48}px`;
     }
+    if (!menu.hidden) placeMenu();
+  }
+  let menuOwner = null;
+  function placeMenu() {
+    const b = menuOwner?.getBoundingClientRect(),
+      r = canvas.getBoundingClientRect();
+    if (!b?.width) {
+      closeMenu(false);
+      return;
+    }
+    const left = b.left - r.left + b.width / 2 - menu.offsetWidth / 2;
+    menu.style.left = `${Math.max(8, Math.min(r.width - menu.offsetWidth - 8, left))}px`;
+    const under = b.bottom - r.top + 8;
+    menu.style.top = `${under + menu.offsetHeight > r.height ? b.top - r.top - menu.offsetHeight - 8 : under}px`;
+  }
+  function closeMenu(refocus = true) {
+    if (menu.hidden) return;
+    menu.hidden = true;
+    menuOwner?.setAttribute("aria-expanded", "false");
+    if (refocus) menuOwner?.focus();
+    menuOwner = null;
+  }
+  function openMenu(owner, label, items) {
+    if (menuOwner === owner) return closeMenu();
+    closeMenu(false);
+    palette.hidden = true;
+    menuOwner = owner;
+    owner.setAttribute("aria-expanded", "true");
+    menu.setAttribute("aria-label", label);
+    menu.replaceChildren(
+      ...items.map(({ label, name, checked, run }) => {
+        const item = menuItem(doc, {
+          label,
+          markup: icon(name),
+          checked,
+        });
+        item.addEventListener("click", () => {
+          closeMenu(false);
+          canvas.focus({ preventScroll: true });
+          run();
+        });
+        return item;
+      }),
+    );
+    menu.hidden = false;
+    placeMenu();
+    menu.firstElementChild.focus();
+  }
+  const chosen = () =>
+    board.model.nodes.filter((n) => board.selection.has(n.id));
+  /** One value for the whole selection, or null when it is mixed. */
+  const common = (nodes, read) =>
+    new Set(nodes.map(read)).size === 1 ? read(nodes[0]) : null;
+  function fitted(node) {
+    // Growing boxes keep all their text visible after a size change.
+    if (node.sizing || ["frame", "text"].includes(node.shape) || !node.size)
+      return;
+    const height = board.layout.neededHeight({ ...node, ...node.size });
+    if (height > node.size.height) {
+      node.position = {
+        x: node.position.x,
+        y: node.position.y + (height - node.size.height) / 2,
+      };
+      node.size = { width: node.size.width, height };
+    }
+  }
+  function addTextSize() {
+    const nodes = chosen().filter(hasText);
+    if (nodes.length < 2) return;
+    const { field } = createSizeScrubber(doc, {
+      label: "Selected text size",
+      className: "atlasweave-selection-font",
+      on,
+      value: common(nodes, (n) => n.textSize || 16),
+      onCommit: (size) => {
+        const ids = new Set(nodes.map((n) => n.id));
+        change((m) => {
+          for (const node of m.nodes)
+            if (ids.has(node.id)) {
+              node.textSize = size;
+              fitted(node);
+            }
+        });
+      },
+    });
+    context.querySelector(".atlasweave-selection-count").after(field);
   }
   function selectionControls() {
     palette.hidden = true;
+    closeMenu(false);
     syncSelection();
     const n = board.model?.nodes.find((n) => n.id === board.selected);
     setMarkup(
@@ -226,38 +376,77 @@ export function createSelectionControls({
       n?.card
         ? `${n.card.type === "table" ? '<button aria-label="Table color" title="Table color" data-selection="color"><span class="atlasweave-color-dot"></span></button>' : ""}${button("text", "Edit card content", 'data-selection="text"')}${button("duplicate", "Duplicate card (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete card", 'data-selection="delete"')}`
         : n
-          ? `${button("text", "Edit text", 'data-selection="text"')}<button aria-label="Shape color" title="Shape color" data-selection="color"><span class="atlasweave-color-dot"></span></button><select aria-label="Shape type" class="atlasweave-shape-type"><option value="rect">▢</option><option value="round">▱</option><option value="diamond">◇</option></select>${button("duplicate", "Duplicate shape (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete shape", 'data-selection="delete"')}`
+          ? `${button("text", "Edit text", 'data-selection="text"')}<button aria-label="Shape color" title="Shape color" data-selection="color"><span class="atlasweave-color-dot"></span></button><select aria-label="Shape type" title="Shape type" class="atlasweave-shape-type"><option value="rect">▢ Card</option><option value="round">▱ Pill</option><option value="diamond">◇ Decision</option><option value="text">T Label</option></select>${button("duplicate", "Duplicate shape (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete shape", 'data-selection="delete"')}`
           : board.selectedEdge !== null
-            ? `${button("text", "Edit connection label", 'data-selection="edge-text"')}<button aria-label="Connection color" title="Connection color" data-selection="color"><span class="atlasweave-color-dot"></span></button><select aria-label="Connector direction" class="atlasweave-edge-direction"><option value="one">One-way</option><option value="both">Two-way</option></select>${button("reverse", "Reverse connector", 'data-selection="reverse-edge"')}<select aria-label="Connector routing" class="atlasweave-edge-routing"><option value="auto">Auto</option><option value="straight">Straight</option><option value="orthogonal">Right angle</option></select><select aria-label="Connection label width" class="atlasweave-edge-width" title="Label width"><option value="0">Auto width</option><option value="100">Narrow</option><option value="160">Medium</option><option value="240">Wide</option><option value="320">Extra wide</option></select><select aria-label="Connection text size" class="atlasweave-edge-font"><option value="13">13 px</option><option value="16">16 px</option><option value="20">20 px</option><option value="24">24 px</option><option value="32">32 px</option></select>${button("arrange", "Reset connector route", 'data-selection="reset-route"')}${button("trash", "Delete connection", 'data-selection="delete"')}`
+            ? `${button("text", "Edit connection label", 'data-selection="edge-text"')}${button("insert", "Insert idea into connection", 'data-selection="insert"')}<button aria-label="Connection color" title="Connection color" data-selection="color"><span class="atlasweave-color-dot"></span></button><select aria-label="Connector direction" class="atlasweave-edge-direction"><option value="one">One-way</option><option value="both">Two-way</option></select>${button("reverse", "Reverse connector", 'data-selection="reverse-edge"')}<select aria-label="Connector routing" class="atlasweave-edge-routing"><option value="auto">Auto</option><option value="straight">Straight</option><option value="orthogonal">Right angle</option></select><select aria-label="Connection label width" class="atlasweave-edge-width" title="Label width"><option value="0">Auto width</option><option value="100">Narrow</option><option value="160">Medium</option><option value="240">Wide</option><option value="320">Extra wide</option></select><select aria-label="Connection text size" class="atlasweave-edge-font"><option value="13">13 px</option><option value="16">16 px</option><option value="20">20 px</option><option value="24">24 px</option><option value="32">32 px</option></select>${button("arrange", "Reset connector route", 'data-selection="reset-route"')}${button("trash", "Delete connection", 'data-selection="delete"')}`
             : board.selection.size > 1
-              ? `<span class="atlasweave-selection-count">${board.selection.size} shapes</span><button aria-label="Shape color" title="Shape color" data-selection="color"><span class="atlasweave-color-dot"></span></button>${button("duplicate", "Duplicate shapes (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete shapes", 'data-selection="delete"')}<select class="atlasweave-arrangement" aria-label="Arrange selection"><option value="">Arrange…</option><option value="left">Align left</option><option value="center">Align centers</option><option value="right">Align right</option><option value="top">Align top</option><option value="middle">Align middles</option><option value="bottom">Align bottom</option><option value="distribute-x">Distribute horizontally</option><option value="distribute-y">Distribute vertically</option></select>`
+              ? `<span class="atlasweave-selection-count">${board.selection.size} shapes</span><button aria-label="Shape color" title="Shape color" data-selection="color"><span class="atlasweave-color-dot"></span></button>${button("duplicate", "Duplicate shapes (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete shapes", 'data-selection="delete"')}`
               : "",
     );
-    if (n) {
-      const order = orderedPresentationNodes(board.model);
-      const position = order.findIndex((item) => item.id === n.id) + 1;
-      const picker = doc.createElement("select");
-      picker.className = "atlasweave-presentation-order";
-      picker.setAttribute("aria-label", "Presentation order");
-      picker.title = "Presentation order";
-      for (let index = 1; index <= order.length; index++) {
-        const option = doc.createElement("option");
-        option.value = String(index);
-        option.textContent = `Present ${index}`;
-        picker.append(option);
-      }
-      picker.value = String(position);
-      context.append(picker);
-    }
-    if (n && !n.card && ["frame", "text", "line"].includes(n.shape)) {
+    if (n && !n.card) {
       const type = context.querySelector(".atlasweave-shape-type");
-      setMarkup(type, `<option value="${n.shape}">${n.shape}</option>`);
+      if (["frame", "line"].includes(n.shape)) type.remove();
       if (n.shape === "line")
         context.querySelector("[data-selection=text]").hidden = true;
-      type.disabled = true;
-      if (n.shape === "text") {
-        type.hidden = true;
+      if (n.shape === "text")
         context.querySelector("[data-selection=color]").hidden = true;
+      // A connected shape cannot turn into a plain label.
+      const connected = board.model.edges.some(
+        (e) => e.from === n.id || e.to === n.id,
+      );
+      if (connected) type.querySelector("[value=text]")?.remove();
+      if (["rect", "round", "diamond"].includes(n.shape)) {
+        const sizing = doc.createElement("select");
+        sizing.className = "atlasweave-text-sizing";
+        sizing.setAttribute("aria-label", "Text sizing");
+        sizing.title = "How the box and its text fit together";
+        for (const [value, label] of [
+          ["grow", "Grow box"],
+          ["fit", "Fit text"],
+          ["fixed", "Fixed size"],
+        ]) {
+          const option = doc.createElement("option");
+          option.value = value;
+          option.textContent = label;
+          sizing.append(option);
+        }
+        sizing.value = n.sizing || "grow";
+        type.after(sizing);
+      }
+      if (separateThoughts(n).length)
+        appendMarkup(
+          context,
+          button(
+            "split",
+            "Split into one card per thought",
+            'data-selection="split"',
+          ),
+        );
+    }
+    if (n && board.model.edges.filter((e) => e.from === n.id).length > 1)
+      appendMarkup(
+        context,
+        button("tidy", "Tidy branch (Shift+T)", 'data-selection="tidy"'),
+      );
+    if (board.selection.size > 1) {
+      addTextSize();
+      const text = chosen().some(hasText)
+        ? button("align-left", "Text alignment", 'data-selection="text-align"')
+        : "";
+      appendMarkup(
+        context,
+        text +
+          button(
+            "arrange-left",
+            "Arrange selection",
+            'data-selection="arrange"',
+          ),
+      );
+      for (const b of context.querySelectorAll(
+        "[data-selection=text-align],[data-selection=arrange]",
+      )) {
+        b.setAttribute("aria-haspopup", "menu");
+        b.setAttribute("aria-expanded", "false");
       }
     }
     if (n && !n.card && n.shape !== "frame" && clipboardCard(n.label, "", doc))
@@ -275,7 +464,8 @@ export function createSelectionControls({
       const dot = context.querySelector(".atlasweave-color-dot");
       dot.classList.remove("atlasweave-connector-color");
       dot.style.background = n.fill;
-      context.querySelector(".atlasweave-shape-type").value = n.shape;
+      const type = context.querySelector(".atlasweave-shape-type");
+      if (type) type.value = n.shape;
     }
     if (board.selectedEdge !== null && board.model?.edges[board.selectedEdge]) {
       const e = board.model.edges[board.selectedEdge];
@@ -357,9 +547,28 @@ export function createSelectionControls({
       return;
     }
     holder.replaceChildren();
-    function handle(kind, index, p, label) {
-      const at = toLocal(p),
-        b = doc.createElement("button");
+    const labelBox = link.labelBox?.getBoundingClientRect();
+    const origin = canvas.getBoundingClientRect();
+    // A handle over the label would swallow the double-click that edits it.
+    const coversLabel = (at) =>
+      labelBox &&
+      at.x + origin.left > labelBox.left - 8 &&
+      at.x + origin.left < labelBox.right + 8 &&
+      at.y + origin.top > labelBox.top - 8 &&
+      at.y + origin.top < labelBox.bottom + 8;
+    /** Slide a segment's handle along the segment until it clears the label. */
+    function besideLabel(a, b) {
+      const p = toLocal(a),
+        q = toLocal(b);
+      const points = [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9].map((t) => ({
+        x: p.x + (q.x - p.x) * t,
+        y: p.y + (q.y - p.y) * t,
+      }));
+      return points.find((at) => !coversLabel(at));
+    }
+    function handle(kind, index, p, label, at = toLocal(p)) {
+      if (!at || (kind === "bend" && coversLabel(at))) return;
+      const b = doc.createElement("button");
       b.className = `atlasweave-edge-control atlasweave-edge-${kind}`;
       b.dataset.edgeControl = kind;
       b.dataset.index = String(index);
@@ -383,6 +592,7 @@ export function createSelectionControls({
           i,
           { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
           `Drag connector segment ${i + 1}`,
+          besideLabel(a, b) || null,
         );
     }
     if (link.labelBox) {
@@ -393,18 +603,58 @@ export function createSelectionControls({
       h.dataset.edgeControl = "label-width";
       h.setAttribute("aria-label", "Resize connection label");
       h.title = "Drag to resize label width";
-      h.style.left = `${b.right - r.left + 5}px`;
+      h.style.left = `${b.right - r.left + 6}px`;
       h.style.top = `${b.top + b.height / 2 - r.top}px`;
       holder.append(h);
     }
   }
 
+  /** Only the route handle nearest the pointer is shown. */
+  function revealEdgeHandle(e) {
+    const holder = $(".atlasweave-edge-controls");
+    if (holder.hidden) return;
+    let nearest = null,
+      distance = 40;
+    for (const b of holder.querySelectorAll(
+      ".atlasweave-edge-bend,.atlasweave-edge-segment",
+    )) {
+      b.classList.remove("atlasweave-near");
+      const r = b.getBoundingClientRect();
+      const gap = Math.hypot(
+        r.left + r.width / 2 - e.clientX,
+        r.top + r.height / 2 - e.clientY,
+      );
+      if (gap < distance) {
+        nearest = b;
+        distance = gap;
+      }
+    }
+    nearest?.classList.add("atlasweave-near");
+  }
+  const newIdea = (m) => ({
+    id: nextId(m),
+    label: "A new thought",
+    shape: "rect",
+    ...getDefaultBoxColor(),
+    size: { width: 160, height: 80 },
+  });
+  const slotPreview = () => {
+    const m = snapshotModel();
+    return previewInsertion(m, board.selectedEdge, newIdea(m));
+  };
+  function tidy() {
+    const id = board.selected;
+    if (id) change((m) => tidyBranch(m, id));
+  }
   function bindSelectionActions() {
-    on(context, "change", (event) => {
-      if (!event.target.matches(".atlasweave-presentation-order")) return;
-      const id = board.selected;
-      const position = Number(event.target.value);
-      change((model) => setPresentationPosition(model, id, position));
+    on(menu, "keydown", (e) => menuKeys(menu, e, closeMenu));
+    on(context, "pointerover", (e) => {
+      const action = e.target.closest("[data-selection]")?.dataset.selection;
+      if (action === "duplicate") showGhost(planDuplicate());
+      else if (action === "insert") showGhost(slotPreview());
+    });
+    on(context, "pointerout", (e) => {
+      if (e.target.closest("[data-selection]") && !board.drag) showGhost(null);
     });
     on(context, "click", (e) => {
       const action = e.target.closest("[data-selection]")?.dataset.selection;
@@ -421,8 +671,65 @@ export function createSelectionControls({
       if (action === "reverse-edge" && board.selectedEdge !== null)
         change((m) => reverseConnector(m.edges[board.selectedEdge]));
       if (action === "edge-text") startText(null, board.selectedEdge);
+      if (action) showGhost(null);
       if (action === "duplicate") duplicate();
       if (action === "delete") removeSelection();
+      if (action === "insert") {
+        const index = board.selectedEdge;
+        const id = nextId(board.model);
+        change(
+          (m) => {
+            insertOnConnection(m, index, newIdea(m));
+            board.selection = new Set([id]);
+            board.selected = id;
+            board.selectedEdge = null;
+          },
+          { editAfter: id, fresh: true },
+        );
+      }
+      if (action === "split") {
+        const id = board.selected;
+        change((m) => {
+          board.selection = new Set(
+            splitThoughts(m, id, nextId, (node) =>
+              board.layout.fitText(id, node),
+            ),
+          );
+        });
+      }
+      if (action === "tidy") tidy();
+      if (action === "arrange")
+        openMenu(
+          e.target.closest("button"),
+          "Arrange selection",
+          ARRANGEMENTS.map(([mode, label, name]) => ({
+            label,
+            name,
+            run: () =>
+              change((m) => arrangeNodes(m, [...board.selection], mode)),
+          })),
+        );
+      if (action === "text-align") {
+        const nodes = chosen().filter(hasText);
+        openMenu(
+          e.target.closest("button"),
+          "Text alignment",
+          ["left", "center", "right", "justify"].map((align) => ({
+            label: `Align text ${align}`,
+            name: `align-${align}`,
+            run: () => {
+              const ids = new Set(nodes.map((n) => n.id));
+              change((m) => {
+                for (const node of m.nodes)
+                  if (ids.has(node.id)) {
+                    node.textAlign = align;
+                    delete node.textAlignments;
+                  }
+              });
+            },
+          })),
+        );
+      }
       if (action === "reset-route")
         change((m) => {
           const edge = m.edges[board.selectedEdge];
@@ -441,17 +748,15 @@ export function createSelectionControls({
       }
     });
     on(context, "change", (e) => {
-      if (e.target.matches(".atlasweave-arrangement")) {
-        const mode = e.target.value;
-        if (mode) change((m) => arrangeNodes(m, [...board.selection], mode));
-        return;
-      }
-      if (e.target.matches(".atlasweave-shape-type"))
-        change(
-          (m) =>
-            (m.nodes.find((n) => n.id === board.selected).shape =
-              e.target.value),
-        );
+      if (e.target.matches(".atlasweave-shape-type")) reshape(e.target.value);
+      if (e.target.matches(".atlasweave-text-sizing"))
+        change((m) => {
+          const node = m.nodes.find((n) => n.id === board.selected);
+          if (e.target.value === "grow") {
+            delete node.sizing;
+            fitted(node);
+          } else node.sizing = e.target.value;
+        });
       if (
         e.target.matches(".atlasweave-edge-direction") &&
         board.selectedEdge !== null
@@ -480,6 +785,16 @@ export function createSelectionControls({
           else delete m.edges[board.selectedEdge].labelWidth;
         });
     });
+    /** Same thought, same place, different outline. */
+    function reshape(shape) {
+      const id = board.selected;
+      const n = board.layout.nodes.get(id);
+      const size =
+        (n.shape === "text") !== (shape === "text")
+          ? board.layout.fitText(id, { shape })
+          : null;
+      change((m) => convertShape(m, id, shape, size));
+    }
     function showPalette() {
       palette.replaceChildren();
       const isEdge = board.selectedEdge !== null,
@@ -521,6 +836,9 @@ export function createSelectionControls({
     selectionControls,
     selectNode,
     selectEdge,
+    revealEdgeHandle,
+    closeMenu,
+    tidy,
     bindSelectionActions,
   };
 }

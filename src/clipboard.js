@@ -1,5 +1,44 @@
+import { DEFAULT_THOUGHT_COLOR } from "./appearance.js";
 import { parse, readBoard } from "./model.js";
-const color = (v, fallback) => (/^#[0-9a-f]{6}$/i.test(v || "") ? v : fallback);
+/**
+ * Read what a shape visibly looked like. An unfilled source shape is white, not
+ * the default thought color; only a missing or unreadable value falls back.
+ */
+export function pastedColor(value, fallback, empty = fallback) {
+  const text = String(value ?? "")
+    .trim()
+    .toLowerCase();
+  if (!text) return fallback;
+  if (/^(?:none|transparent)$/.test(text)) return empty;
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])([0-9a-f])?$/.exec(text);
+  if (short)
+    return (
+      "#" +
+      short
+        .slice(1, 4)
+        .map((c) => c + c)
+        .join("")
+    );
+  const long = /^#([0-9a-f]{6})(?:[0-9a-f]{2})?$/.exec(text);
+  if (long) return "#" + long[1];
+  const rgb =
+    /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)(?:[\s,/]+([\d.]+)(%)?)?\s*\)$/.exec(
+      text,
+    );
+  if (rgb)
+    return Number(rgb[4] ?? 1) === 0
+      ? empty
+      : "#" +
+          rgb
+            .slice(1, 4)
+            .map((c) => Math.min(255, Number(c)).toString(16).padStart(2, "0"))
+            .join("");
+  return { white: "#ffffff", black: "#000000" }[text] || fallback;
+}
+const UNFILLED = "#ffffff",
+  OUTLINE = "#b8b7b1";
+const style = (el, name) =>
+  el.style?.getPropertyValue(name) || el.getAttribute(name);
 export function clipboardMermaid(text) {
   const raw = text.trim().replace(/\r\n?/g, "\n");
   const wrapped =
@@ -21,7 +60,7 @@ export function clipboardMermaid(text) {
   return null;
 }
 
-export function decodeClipboard(text) {
+export function decodeClipboard(text, defaultColor = DEFAULT_THOUGHT_COLOR) {
   if (!text || text.length > 2_000_000)
     throw new Error("Clipboard is empty or too large.");
   const candidate = clipboardMermaid(text);
@@ -54,8 +93,8 @@ export function decodeClipboard(text) {
           : e.type === "ellipse"
             ? "round"
             : "rect",
-      fill: color(e.backgroundColor, "#ede9fe"),
-      stroke: color(e.strokeColor, "#a78bfa"),
+      fill: pastedColor(e.backgroundColor, UNFILLED, UNFILLED),
+      stroke: pastedColor(e.strokeColor, OUTLINE, OUTLINE),
       position: { x: e.x + e.width / 2, y: e.y + e.height / 2 },
       size: { width: Math.max(80, e.width), height: Math.max(48, e.height) },
     }));
@@ -72,7 +111,7 @@ export function decodeClipboard(text) {
         from: ids.get(e.startBinding.elementId),
         to: ids.get(e.endBinding.elementId),
         label: elements.find((t) => t.containerId === e.id)?.text || "",
-        color: color(e.strokeColor, "#9b96aa"),
+        color: pastedColor(e.strokeColor, "#9b96aa"),
         routing: "auto",
       }));
     if (nodes.length)
@@ -96,8 +135,8 @@ export function decodeClipboard(text) {
             .join("\n") ||
           "Untitled",
         shape: e.props?.geo === "diamond" ? "diamond" : "rect",
-        fill: "#ede9fe",
-        stroke: "#a78bfa",
+        fill: UNFILLED,
+        stroke: OUTLINE,
         position: {
           x: e.x + (e.props?.w || 160) / 2,
           y: e.y + (e.props?.h || 80) / 2,
@@ -123,8 +162,7 @@ export function decodeClipboard(text) {
           id: "p1",
           label: text.trim(),
           shape: "rect",
-          fill: "#ede9fe",
-          stroke: "#a78bfa",
+          ...defaultColor,
           position: { x: 0, y: 0 },
         },
       ],
@@ -189,8 +227,14 @@ export function svgClipboardModel(markup, ownerDocument) {
       id: `p${nodes.length + 1}`,
       label: label || " ",
       shape: ["ellipse", "circle"].includes(el.localName) ? "round" : "rect",
-      fill: color(el.getAttribute("fill"), "#ede9fe"),
-      stroke: color(el.getAttribute("stroke"), "#a78bfa"),
+      fill:
+        el.localName === "text"
+          ? UNFILLED
+          : pastedColor(style(el, "fill"), UNFILLED, UNFILLED),
+      stroke:
+        el.localName === "text"
+          ? OUTLINE
+          : pastedColor(style(el, "stroke"), OUTLINE, OUTLINE),
       position: { x: p.x, y: p.y },
       size: {
         width: Math.max(80, w * Math.hypot(m.a, m.b)),

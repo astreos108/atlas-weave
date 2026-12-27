@@ -1,5 +1,8 @@
 import { gridLayers } from "../grid.js";
-import { orderedPresentationNodes } from "../domain/presentation-order.js";
+import {
+  orderedPresentationNodes,
+  setPresentationPosition,
+} from "../domain/presentation-order.js";
 export function createViewport({
   board,
   $,
@@ -9,11 +12,14 @@ export function createViewport({
   transform,
   on,
   finishText,
+  positionEditor,
+  onView,
   placeControls,
   positionCardEditor,
   highlight,
   hideMenus,
   selectionControls,
+  change,
 }) {
   function toWorld(x, y) {
     return new DOMPoint(x, y).matrixTransform(
@@ -48,6 +54,8 @@ export function createViewport({
       .join(",");
     placeControls();
     positionCardEditor();
+    positionEditor();
+    onView();
     const b = board.layout?.bounds();
     $(".atlasweave-recover").hidden =
       !b ||
@@ -126,7 +134,27 @@ export function createViewport({
       Math.min(ordered.length - 1, board.presentIndex + delta),
     );
     focusIdea(ordered[board.presentIndex].id);
+    // Order is edited where it is seen: while presenting.
+    const picker = $(".atlasweave-presentation-order");
+    picker.replaceChildren(
+      ...ordered.map((_, index) => {
+        const option = picker.ownerDocument.createElement("option");
+        option.value = String(index + 1);
+        option.textContent = `${index + 1} of ${ordered.length}`;
+        return option;
+      }),
+    );
+    picker.value = String(board.presentIndex + 1);
     canvas.focus();
+  }
+  function bindPresenter() {
+    on($(".atlasweave-presentation-order"), "change", (event) => {
+      const position = Number(event.target.value);
+      const id = orderedPresentationNodes(board.model)[board.presentIndex].id;
+      board.presentIndex = position - 1;
+      change((model) => setPresentationPosition(model, id, position));
+      present();
+    });
   }
   function exitPresent() {
     board.presenting = false;
@@ -142,7 +170,6 @@ export function createViewport({
     y = canvas.clientHeight / 2,
     animate = false,
   ) {
-    finishText();
     const next = Math.max(0.05, Math.min(3, board.zoom * factor));
     board.pan = {
       x: x - ((x - board.pan.x) * next) / board.zoom,
@@ -154,22 +181,31 @@ export function createViewport({
   }
   function bindWheel() {
     on(
-      canvas,
+      root,
       "wheel",
       (e) => {
+        if (
+          e.target.closest(
+            "textarea,input,select,[contenteditable=true],.atlasweave-card-editor",
+          )
+        )
+          return;
         e.preventDefault();
         if (board.drag) return;
         if (e.ctrlKey || e.metaKey) {
           const r = canvas.getBoundingClientRect();
+          // Pinches arrive as many small deltas and wheels as few large ones.
+          // Capping each event keeps both to small, even steps.
+          const delta = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
           scale(
-            Math.exp(-e.deltaY * 0.008),
+            Math.exp(-Math.max(-10, Math.min(10, delta)) * 0.01),
             e.clientX - r.left,
             e.clientY - r.top,
           );
         } else {
-          finishText();
-          let dx = e.deltaX,
-            dy = e.deltaY;
+          const unit = e.deltaMode === 1 ? 16 : 1;
+          let dx = e.deltaX * unit,
+            dy = e.deltaY * unit;
           const code = e.target.closest(".atlasweave-card-code");
           if (code) {
             const x = code.scrollLeft,
@@ -200,5 +236,6 @@ export function createViewport({
     exitPresent,
     scale,
     bindWheel,
+    bindPresenter,
   };
 }

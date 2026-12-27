@@ -1,4 +1,7 @@
 import { icon } from "./icons.js";
+import { createSizeScrubber } from "./size-scrubber.js";
+import { menuItem, menuKeys } from "./board/popup-menu.js";
+import { textSize } from "./model.js";
 import { setMarkup } from "./markup.js";
 import { inlineLinkPicker } from "./inline-link-picker.js";
 import { createRichSurface } from "./rich-text-surface.js";
@@ -8,6 +11,7 @@ import {
   wrapSelection,
   paragraphRange,
   listLines,
+  listStyleAt,
   outlineStyles,
   indentList,
   continueList,
@@ -15,6 +19,8 @@ import {
 let editorSequence = 0;
 /** An editor session owns its transient draft and selection; blur never commits. */
 export function createTextEditor({
+  countable = true,
+  onUndoPast = null,
   doc,
   root,
   signal,
@@ -81,15 +87,41 @@ export function createTextEditor({
     expanded = false;
   let previousValue = value,
     history = [
-      { value, alignments: [...alignments], start: 0, end: value.length },
+      {
+        value,
+        alignments: [...alignments],
+        start: 0,
+        end: value.length,
+        size: textSize(fontSize),
+      },
     ],
     historyIndex = 0,
-    restoring = false;
+    restoring = false,
+    scrubbing = false,
+    currentSize = textSize(fontSize);
   const on = (el, name, fn, options = {}) =>
     el.addEventListener(name, fn, { ...options, signal: localAbort.signal });
   const remember = () => {
     selected = { start: input.selectionStart, end: input.selectionEnd };
     syncAlignment();
+  };
+  /** Tools stay inside the board and never cover the text being edited. */
+  const placeTools = () => {
+    const box = wrapper.getBoundingClientRect(),
+      host = root.getBoundingClientRect(),
+      toolWidth = tools.offsetWidth;
+    const center = Math.max(
+      host.left + toolWidth / 2 + 12,
+      Math.min(host.right - toolWidth / 2 - 12, box.left + box.width / 2),
+    );
+    tools.style.left = `${center - box.left}px`;
+    const above = tools.offsetHeight + 6;
+    const below = box.top - above < host.top + 4;
+    tools.style.top = below ? `${box.height + 6}px` : "auto";
+    tools.style.bottom = below ? "auto" : "calc(100% + 6px)";
+    footer.style.top = below
+      ? `${box.height + tools.offsetHeight + 12}px`
+      : "calc(100% + 6px)";
   };
   const update = () => {
     if (previousValue !== input.value) {
@@ -123,10 +155,10 @@ export function createTextEditor({
         );
       previousValue = input.value;
     }
-    onDraft?.(input.value, input, Number.parseFloat(input.style.fontSize));
+    onDraft?.(input.value, input, currentSize);
     const prefs = getPreferences(),
       count = characterCount(input.innerText.replaceAll("\u200b", ""));
-    counter.hidden = !prefs.counterEnabled;
+    counter.hidden = !countable || !prefs.counterEnabled;
     counter.textContent = `${count} / ${prefs.characterTarget}`;
     counter.classList.toggle(
       "atlasweave-over-target",
@@ -143,18 +175,12 @@ export function createTextEditor({
       "aria-label",
       expanded ? "Collapse text editor" : "Expand text editor",
     );
-    const box = wrapper.getBoundingClientRect(),
-      host = root.getBoundingClientRect(),
-      toolWidth = tools.offsetWidth;
-    const center = Math.max(
-      host.left + toolWidth / 2 + 12,
-      Math.min(host.right - toolWidth / 2 - 12, box.left + box.width / 2),
-    );
-    tools.style.left = `${center - box.left}px`;
+    placeTools();
     if (!restoring) {
       const last = history[historyIndex];
       if (
         last.value !== input.value ||
+        (last.size !== currentSize && !scrubbing) ||
         JSON.stringify(last.alignments) !== JSON.stringify(lineAlignments)
       ) {
         history = history.slice(0, historyIndex + 1);
@@ -163,6 +189,7 @@ export function createTextEditor({
           alignments: [...lineAlignments],
           start: input.selectionStart,
           end: input.selectionEnd,
+          size: currentSize,
         });
         historyIndex++;
         if (history.length > 100) {
@@ -232,42 +259,36 @@ export function createTextEditor({
     return b;
   };
   action("Bold", "B", () => wrap("**"));
-  action("Italic", "𝘐", () => wrap("*"));
+  action("Italic", "I", () => wrap("*")).classList.add(
+    "atlasweave-italic-tool",
+  );
   setMarkup(
     action("Highlight", "", () => wrap("==")),
     icon("highlighter"),
   );
-  action("Numbered list", "1.", () => {
-    outlineStyle = undefined;
-    input.value = listLines(input.value, selected.start, selected.end, true);
-    input.focus();
-    update();
-  });
-  const outlineControl = doc.createElement("select");
-  outlineControl.className = "atlasweave-outline-style";
-  outlineControl.setAttribute("aria-label", "Outline numbering style");
-  const prompt = doc.createElement("option");
-  prompt.value = "";
-  prompt.textContent = "Outline";
-  prompt.disabled = true;
-  outlineControl.append(prompt);
-  for (const style of outlineStyles) {
-    const option = doc.createElement("option");
-    option.value = style.id;
-    option.textContent = style.icon + " · " + style.label;
-    outlineControl.append(option);
-  }
-  outlineControl.value = "";
-  on(outlineControl, "pointerdown", remember);
-  on(outlineControl, "keydown", (event) => event.stopPropagation());
-  on(outlineControl, "change", () => {
-    outlineStyle = outlineControl.value;
-    outlineControl.value = "";
+  // One list picker: each choice shows what the list will look like.
+  const listChoices = [
+    { id: "bullet", label: "Bullets", rows: ["•", "•", "•"] },
+    { id: "number", label: "Numbers", rows: ["1.", "2.", "3."] },
+    { id: "traditional", rows: ["I.", " A.", " B."] },
+    { id: "mixed", rows: ["1.", " i.", " ii."] },
+    { id: "decimal", rows: ["1.", " 1.1.", " 1.2."] },
+  ].map((choice) => ({
+    label: outlineStyles.find((style) => style.id === choice.id)?.label,
+    ...choice,
+  }));
+  const listMenu = doc.createElement("div");
+  listMenu.className = "atlasweave-list-menu atlasweave-popover";
+  listMenu.setAttribute("role", "menu");
+  listMenu.setAttribute("aria-label", "List style");
+  listMenu.hidden = true;
+  const applyList = (id) => {
+    outlineStyle = ["bullet", "number"].includes(id) ? undefined : id;
     const value = listLines(
       input.value,
       selected.start,
       selected.end,
-      true,
+      id !== "bullet",
       outlineStyle,
     );
     const { last } = paragraphRange(input.value, selected.start, selected.end);
@@ -276,13 +297,63 @@ export function createTextEditor({
       .slice(0, last + 1)
       .join("\n").length;
     replace({ value, start: caret, end: caret });
+  };
+  const closeList = (refocus = true) => {
+    if (listMenu.hidden) return;
+    listMenu.hidden = true;
+    listButton.setAttribute("aria-expanded", "false");
+    if (refocus) {
+      input.focus();
+      input.setSelectionRange(selected.start, selected.end);
+    }
+  };
+  const listButton = action("List style", "", () => {
+    if (!listMenu.hidden) return closeList();
+    collapse();
+    const current = listStyleAt(input.value, selected.start, outlineStyle);
+    listMenu.replaceChildren(
+      ...listChoices.map(({ id, label, rows }) => {
+        const item = menuItem(doc, {
+          role: "menuitemradio",
+          label,
+          checked: id === current,
+          markup: `<span aria-hidden="true">${rows
+            .map(
+              (row) =>
+                `<span class="atlasweave-list-row${row.startsWith(" ") ? " atlasweave-list-nested" : ""}"><b>${row.trim()}</b><i></i></span>`,
+            )
+            .join("")}</span>`,
+        });
+        item.addEventListener("pointerdown", (e) => e.preventDefault());
+        item.addEventListener("click", (e) => {
+          e.stopPropagation();
+          closeList();
+          applyList(id);
+        });
+        return item;
+      }),
+    );
+    listMenu.hidden = false;
+    listButton.setAttribute("aria-expanded", "true");
+    const box = listButton.getBoundingClientRect(),
+      host = wrapper.getBoundingClientRect();
+    listMenu.style.left = `${box.left - host.left}px`;
+    // Beyond the tools, away from the text being formatted.
+    const above = tools.getBoundingClientRect().top < host.top;
+    const room = root.getBoundingClientRect().top + 4;
+    const top = box.top - listMenu.offsetHeight - 8;
+    listMenu.style.top = `${(above && top > room ? top : box.bottom + 6) - host.top}px`;
+    (
+      listMenu.querySelector('[aria-checked="true"]') ||
+      listMenu.firstElementChild
+    ).focus();
   });
-  tools.append(outlineControl);
-  action("Bullet list", "•", () => {
-    input.value = listLines(input.value, selected.start, selected.end, false);
-    input.focus();
-    update();
-  });
+  listButton.setAttribute("aria-haspopup", "menu");
+  listButton.setAttribute("aria-expanded", "false");
+  setMarkup(listButton, icon("list"));
+  on(listButton, "keydown", (e) => e.stopPropagation());
+  on(listMenu, "keydown", (e) => menuKeys(listMenu, e, closeList));
+  wrapper.append(listMenu);
   const picker = inlineLinkPicker({
     doc,
     input,
@@ -349,39 +420,42 @@ export function createTextEditor({
     target.focus();
     target.select();
   }
-  const sizeControl = doc.createElement("select");
-  sizeControl.className = "atlasweave-text-size";
-  sizeControl.setAttribute("aria-label", "Text size");
-  sizeControl.title = "Text size (px)";
-  for (const size of [
-    ...new Set([10, 12, 13, 14, 16, 18, 20, 24, 28, 32, 36, 48, fontSize]),
-  ].sort((a, b) => a - b)) {
-    const option = doc.createElement("option");
-    option.value = String(size);
-    option.textContent = size + " px";
-    sizeControl.append(option);
-  }
   const setFontSize = (size) => {
-    sizeControl.value = String(size);
-    input.style.fontSize = size + "px";
-    input.style.lineHeight = Math.ceil(size * 1.4) + "px";
+    currentSize = textSize(size);
+    scrubber.set(currentSize);
+    input.style.fontSize = currentSize + "px";
+    input.style.lineHeight = Math.ceil(currentSize * 1.4) + "px";
   };
-  setFontSize(fontSize);
-  on(sizeControl, "pointerdown", remember);
-  on(sizeControl, "keydown", (event) => event.stopPropagation());
-  on(sizeControl, "change", () => {
-    setFontSize(Number(sizeControl.value));
-    input.focus();
-    input.setSelectionRange(selected.start, selected.end);
-    update();
+  const scrubber = createSizeScrubber(doc, {
+    label: "Text size",
+    className: "atlasweave-text-size",
+    on,
+    value: fontSize,
+    onStart: remember,
+    onPreview(size) {
+      scrubbing = true;
+      currentSize = size;
+      input.style.fontSize = size + "px";
+      input.style.lineHeight = Math.ceil(size * 1.4) + "px";
+      update();
+    },
+    onCommit(size) {
+      scrubbing = false;
+      setFontSize(size);
+      input.focus();
+      input.setSelectionRange(selected.start, selected.end);
+      update();
+    },
   });
-  tools.append(sizeControl);
+  setFontSize(fontSize);
+  tools.append(scrubber.field);
   const alignmentButtons = new Map();
   const alignmentGroup = doc.createElement("div");
   alignmentGroup.className = "atlasweave-text-alignment";
   alignmentGroup.setAttribute("role", "group");
   alignmentGroup.setAttribute("aria-label", "Text alignment");
   const toggle = action("Paragraph alignment", "", () => {
+    closeList(false);
     alignmentGroup.hidden = !alignmentGroup.hidden;
     toggle.setAttribute("aria-expanded", String(!alignmentGroup.hidden));
   });
@@ -411,14 +485,20 @@ export function createTextEditor({
           !alignmentGroup.contains(event.target)
         )
           collapse();
+        if (
+          !listMenu.contains(event.target) &&
+          !listButton.contains(event.target)
+        )
+          closeList(false);
         return;
       }
       if (input.contains(event.target)) {
         collapse();
+        closeList(false);
         return;
       }
       if (event.button === 0 && !event.target.closest(".atlasweave-resizers"))
-        onCommit();
+        onCommit(true);
     },
     { capture: true },
   );
@@ -477,7 +557,6 @@ export function createTextEditor({
       picker.close();
     else picker.refresh();
   }
-  action("Save text", "✓", onCommit);
   on(doc, "selectionchange", () => {
     if (doc.activeElement === input) {
       remember();
@@ -579,12 +658,14 @@ export function createTextEditor({
     if (mod && e.key.toLowerCase() === "z") {
       e.preventDefault();
       const next = historyIndex + (e.shiftKey ? 1 : -1);
+      if (next < 0 && onUndoPast) return onUndoPast();
       if (next >= 0 && next < history.length) {
         historyIndex = next;
         const h = history[next];
         restoring = true;
         input.value = h.value;
         lineAlignments = [...h.alignments];
+        setFontSize(h.size);
         previousValue = h.value;
         input.setSelectionRange(h.start, h.end);
         remember();
@@ -631,6 +712,15 @@ export function createTextEditor({
     }
   };
   on(input, "keydown", handleKeyDown);
+  on(scrubber.field, "keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z")
+      handleKeyDown(e);
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      input.focus();
+    }
+  });
   on(
     doc.defaultView,
     "keydown",
@@ -638,7 +728,7 @@ export function createTextEditor({
       const mod = e.metaKey || e.ctrlKey,
         key = e.key.toLowerCase();
       if (
-        e.target === input &&
+        input.contains(e.target) &&
         mod &&
         (["a", "b", "i", "k", "z", "home", "end"].includes(key) ||
           (e.shiftKey && key === "h") ||
@@ -699,7 +789,23 @@ export function createTextEditor({
     input,
     wrapper,
     update,
+    placeTools,
     setFontSize,
+    setDisplaySize(size) {
+      input.style.fontSize = size + "px";
+      input.style.lineHeight = Math.ceil(size * 1.4) + "px";
+    },
+    placeCaret(x, y) {
+      const range = doc.caretRangeFromPoint?.(x, y);
+      if (!range || !input.contains(range.startContainer)) {
+        input.setSelectionRange(input.value.length, input.value.length);
+        return;
+      }
+      const selection = doc.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      remember();
+    },
     getAlignments: () => lineAlignments,
     getOutlineStyle: () => outlineStyle,
     getVerticalAlign: () => verticalAlign,

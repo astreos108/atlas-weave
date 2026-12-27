@@ -241,12 +241,14 @@ try {
   const shapes = page.getByRole("button", { name: "Shapes", exact: true });
   await shapes.click();
   await page
-    .getByRole("button", { name: "Add code block", exact: true })
+    .getByRole("button", { name: "Add code block (K)", exact: true })
     .waitFor();
   await page
-    .getByRole("button", { name: "Add LaTeX block", exact: true })
+    .getByRole("button", { name: "Add LaTeX block (M)", exact: true })
     .waitFor();
-  await page.getByRole("button", { name: "Add table", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Add table (B)", exact: true })
+    .click();
   await canvas.click({ position: { x: 1100, y: 650 } });
   await page.getByRole("dialog", { name: "Edit Table (2 × 2)" }).waitFor();
   await page.getByRole("button", { name: "Add column", exact: true }).click();

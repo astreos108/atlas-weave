@@ -20,7 +20,7 @@ if (!bridgeFile) {
   process.exit(1);
 }
 const server = new Server(
-  { name: "atlas-weave", version: "0.13.2" },
+  { name: "atlas-weave", version: "0.14.0" },
   { capabilities: { tools: {}, resources: {} } },
 );
 server.setRequestHandler(ListToolsRequestSchema, async () => ({

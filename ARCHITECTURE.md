@@ -12,12 +12,13 @@ The Board source is the durable truth. UI selections, viewport, computed connect
 
 ## Invariants
 
-- Frames are first-class objects (`shape: frame`, `members` IDs), not header bands. Membership has one authoritative list; each ordinary node belongs to at most one frame. No nesting/cycles. Frame movement includes member positions and internal manual routes. Removing a frame retains its contents.
+- Frames are first-class objects (`shape: frame`, `members` IDs), not header bands. Membership has one authoritative list; each object belongs to at most one frame. Frames may nest; cycles are rejected (ADR 0003). Frame movement includes member positions and internal manual routes. Removing a frame retains its contents.
 - A layout comment is portable supplemental data. Unsupported syntax remains source-only rather than being flattened destructively. Basic subgraphs are converted to explicit frame membership. Generic Mermaid cannot restore interactive geometry.
 - Snap targets and guides use world coordinates; screen-space tolerance scales with zoom. Resizing moves the dragged edge, holding its opposite fixed. Alignment is deliberate and may supersede grid positions.
 - UI and MCP use the same frame, movement and arrangement domain operations. All persistence uses guarded Vault APIs. A failed save remains a failed flush. Recovery creates a new file rather than overwriting the conflicting original.
 - External writes serialize per path, validate against disk revisions, and acquire in-memory Board session guards before writing. Async validation cannot authorize replacing newer UI edits. Dirty/conflicting views block external edits.
 - Positions/manual routes belong to source. Automatic ports, lanes, gaps/hops and collision adjustments are derived. Explicit manual ratios and routes are not rewritten for visual convenience.
+- The last viewport of each board is device state in Obsidian's local storage (`viewport-store.js`). It is never written to the board.
 - Domain modules import no DOM, Obsidian, AI, filesystem or network adapters. A CI check enforces that rule. There is no model-provider integration or telemetry.
 
 The board mount in `canvas.js` composes the UI modules under `src/board/` and owns the live document, history, save queue, and public lifecycle. UI modules use the mount's existing mutation path and receive only the state and operations their feature needs. They do not write to the vault or keep a second board document.
@@ -33,6 +34,9 @@ The board mount in `canvas.js` composes the UI modules under `src/board/` and ow
 | `selection-controls.js` | Selection highlighting, controls, and toolbar actions |
 | `connector-interactions.js` | Connector creation, previews, and route edits |
 | `pointer-interactions.js` | Pointer capture, queued movement, completion, and cancellation |
+| `hit-target.js` | Which object a press or connection is meant for |
+| `keyboard-navigation.js` | Which idea an arrow key leads to |
+| `popup-menu.js` | Keyboard behaviour shared by icon menus |
 
 ## Lifecycle and privacy
 
@@ -44,7 +48,7 @@ MCP defaults off. Note content access requires separate opt-in. Credentials rota
 
 This is a small JavaScript codebase, not a new generic framework. The UI module is still sizeable; the durable frame/arrangement rules, save workflow, connector projection and desktop capabilities have been separated where correctness changes independently. Source changes plus undo history are the local action record; no separate analytics/event ledger duplicates document truth. More UI extraction should follow concrete ownership pressure.
 
-Initial public support is desktop-only. Mobile, optimal dense-graph routing, nested frames and complete cross-app clipboard adapters need their own verification before being advertised. See `docs/adr/0001-board-ownership.md` and `docs/RELEASE_READINESS.md`.
+Initial public support is desktop-only. Mobile, optimal dense-graph routing and complete cross-app clipboard adapters need their own verification before being advertised. See `docs/adr/0001-board-ownership.md` and `docs/RELEASE_READINESS.md`.
 
 ## Text ownership
 

@@ -1,6 +1,6 @@
 import { annotationSize } from "./domain/text-annotation.js";
 import { cardContent } from "./content-card.js";
-import { frameOwners } from "./domain/board-actions.js";
+import { frameOwners, FRAME_TITLE_SPACE } from "./domain/board-actions.js";
 /*! @license Heroicons Link, MIT, Copyright (c) Tailwind Labs, Inc.
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -24,6 +24,7 @@ import { richLines, inlineRuns } from "./text-format.js";
 import {
   projectedEdges,
   insetEndpoints,
+  tipLength,
   separateLane,
   connectorPath,
 } from "./connector-projection.js";
@@ -135,6 +136,11 @@ export function createLayout(svg, model, identify, options = {}) {
     );
     if (!n.card) el.append(n.shapeEl, n.textMarks, n.textEl, n.linkIndicator);
     if (n.lineEl) el.append(n.lineEl);
+    if (n.shape === "frame") {
+      // The exterior title is part of the frame: select, drag and edit it.
+      n.titleHit = element("rect", { class: "atlasweave-frame-title-hit" });
+      el.append(n.titleHit);
+    }
     if (n.card) {
       n.cardEl = element("foreignObject", { class: "atlasweave-content-card" });
       const content = doc.createElement("div");
@@ -172,7 +178,11 @@ export function createLayout(svg, model, identify, options = {}) {
   };
   const frames = [...nodes.values()].filter((node) => node.shape === "frame");
   frames.sort((a, b) => depth(b) - depth(a));
-  for (const frame of frames) svg.prepend(frame.el);
+  for (const frame of frames) {
+    svg.prepend(frame.el);
+    frame.el.dataset.depth = String(depth(frame));
+    frame.shapeEl.classList.add("atlasweave-frame-shape");
+  }
   svg
     .querySelectorAll(
       ".edgePaths,.edgeLabels,.atlasweave-wires,.atlasweave-wire-labels,.atlasweave-wire-defs,.cluster",
@@ -245,7 +255,7 @@ export function createLayout(svg, model, identify, options = {}) {
       labelLayer.append(labelGroup);
     }
     wires.append(g);
-    return { edge, path, hit, label, labelBox, geometry: null };
+    return { edge, path, hit, label, labelBox, marker, geometry: null };
   });
   function position(n) {
     n.el.setAttribute("transform", `translate(${n.x},${n.y})`);
@@ -254,9 +264,40 @@ export function createLayout(svg, model, identify, options = {}) {
     measureContext.font = `${run.italic ? "italic " : ""}${run.bold || forceBold ? "600 " : ""}${size}px ${run.code ? "monospace" : "system-ui"}`;
     return measureContext.measureText(text).width;
   }
-  function fitText(id) {
-    const n = nodes.get(id);
+  function textLines(n, size, width = n.width) {
+    const inset =
+      n.shape === "text" ? 0 : n.shape === "diamond" ? width * 0.55 : 32;
+    return richLines(
+      n.label,
+      Math.max(32, width - inset),
+      (text, run) => measureRun(text, run, n.shape === "frame", size),
+      options.resolveLinkTitle,
+    );
+  }
+  /** The largest size, up to the chosen one, that shows every line. */
+  function fittingSize(n) {
+    const chosen = n.textSize || 16;
+    for (let size = chosen; size >= 6; size--)
+      if (textLines(n, size).length * Math.ceil(size * 1.4) <= n.height - 28)
+        return size;
+    return Math.min(chosen, 6);
+  }
+  /** Height a growing box needs for its current text. */
+  function neededHeight(n) {
+    const size = n.textSize || 16;
+    return Math.max(
+      n.height,
+      Math.ceil(
+        (textLines(n, size).length * Math.ceil(size * 1.4) +
+          (n.shape === "diamond" ? 60 : 28)) /
+          20,
+      ) * 20,
+    );
+  }
+  function fitText(id, changes = {}) {
+    let n = nodes.get(id);
     if (!n) return null;
+    n = { ...n, ...changes };
     if (n.shape === "text")
       return annotationSize(
         { ...n, textWrap: false },
@@ -326,10 +367,11 @@ export function createLayout(svg, model, identify, options = {}) {
     }
     const inset =
         n.shape === "text" ? 0 : n.shape === "diamond" ? n.width * 0.55 : 32,
-      fontSize = n.textSize || 16,
+      fontSize = n.sizing === "fit" ? fittingSize(n) : n.textSize || 16,
       lineHeight = Math.ceil(fontSize * 1.4),
       measure = (text, run) =>
         measureRun(text, run, n.shape === "frame", fontSize);
+    n.fontSize = fontSize;
     n.textEl.style.fontSize = `${fontSize}px`;
     const allLines = richLines(
       n.label,
@@ -342,8 +384,25 @@ export function createLayout(svg, model, identify, options = {}) {
       Math.floor((n.height - (n.shape === "text" ? 0 : 28)) / lineHeight),
     );
     const lines =
-      n.shape === "frame" ? allLines.slice(0, 2) : allLines.slice(0, capacity);
-    n.textOverflow = n.shape !== "frame" && allLines.length > capacity;
+      n.shape === "frame" ? allLines.slice(0, 1) : allLines.slice(0, capacity);
+    const titleWidth = (line) =>
+      line.runs.reduce((sum, run) => sum + measure(run.text, run), 0);
+    n.textOverflow =
+      n.shape === "frame" ? allLines.length > 1 : allLines.length > capacity;
+    if (n.textOverflow && lines.length) {
+      const last = lines[lines.length - 1];
+      const runs = last.runs.map((run) => ({ ...run }));
+      const available = Math.max(0, n.width - inset - last.indent);
+      const width = () =>
+        runs.reduce((sum, run) => sum + measure(run.text, run), 0);
+      while (runs.length && width() + measure("…", {}) > available) {
+        const run = runs[runs.length - 1];
+        run.text = Array.from(run.text).slice(0, -1).join("");
+        if (!run.text) runs.pop();
+      }
+      runs.push({ text: "…" });
+      lines[lines.length - 1] = { ...last, runs };
+    }
     if (n.shape === "diamond")
       n.shapeEl.setAttribute(
         "points",
@@ -380,7 +439,17 @@ export function createLayout(svg, model, identify, options = {}) {
       "transform",
       `translate(${n.width / 2 - 24},${-n.height / 2 + 6}) scale(.75)`,
     );
-    if (n.shape === "frame") n.shapeEl.setAttribute("fill-opacity", ".09");
+    if (n.shape === "frame") {
+      const width = Math.min(n.width, titleWidth(lines[0]) + 16);
+      for (const [key, value] of Object.entries({
+        x: -n.width / 2,
+        y: -n.height / 2 - FRAME_TITLE_SPACE + 4,
+        width: Math.max(48, width),
+        height: FRAME_TITLE_SPACE - 4,
+      }))
+        n.titleHit.setAttribute(key, value);
+    }
+    n.visual = null;
     n.textEl.setAttribute("text-anchor", "start");
     n.textEl.replaceChildren();
     n.textMarks.replaceChildren();
@@ -400,11 +469,11 @@ export function createLayout(svg, model, identify, options = {}) {
           : alignment === "right"
             ? n.width / 2 - inset / 2 - total
             : -n.width / 2 + inset / 2;
-      if (n.shape === "frame") x = -n.width / 2 + 18;
+      if (n.shape === "frame") x = -n.width / 2 + 4;
       x += line.indent;
       const y =
         n.shape === "frame"
-          ? -n.height / 2 + 12 + fontSize + i * lineHeight
+          ? -n.height / 2 - 12 + i * lineHeight
           : (n.verticalAlign === "top"
               ? -1
               : n.verticalAlign === "bottom"
@@ -413,6 +482,18 @@ export function createLayout(svg, model, identify, options = {}) {
               Math.max(0, (n.height - lines.length * lineHeight) / 2 - 14) +
             (i - (lines.length - 1) / 2) * lineHeight +
             fontSize * 0.3125;
+      if (n.shape === "text" && line.runs.length) {
+        // What the eye sees: first cap line to last baseline, no line gaps.
+        const seen = (n.visual ||= {
+          left: x,
+          right: x,
+          top: y - fontSize * 0.72,
+          bottom: y,
+        });
+        seen.left = Math.min(seen.left, x);
+        seen.right = Math.max(seen.right, x + total);
+        seen.bottom = y;
+      }
       const spaces = line.runs.filter((r) => /^\s+$/.test(r.text)).length;
       const extra =
         alignment === "justify" && !line.last && spaces
@@ -461,16 +542,6 @@ export function createLayout(svg, model, identify, options = {}) {
         x += w + (/^\s+$/.test(run.text) ? extra : 0);
       }
     });
-    if (n.textOverflow) {
-      const hint = element("tspan", {
-        x: n.width / 2 - 16,
-        y: n.height / 2 - 9,
-        class: "atlasweave-text-truncated",
-        "text-anchor": "end",
-      });
-      hint.textContent = "…";
-      n.textEl.append(hint);
-    }
     const title = element("title");
     title.textContent = n.label;
     if (n.textOverflow) n.textEl.append(title);
@@ -490,10 +561,12 @@ export function createLayout(svg, model, identify, options = {}) {
     if (n.mathEl) {
       for (const [key, value] of Object.entries({
         x: -n.width / 2 + inset / 2,
-        y: -n.height / 2 + 14,
+        y:
+          n.shape === "frame"
+            ? -n.height / 2 - FRAME_TITLE_SPACE
+            : -n.height / 2 + 14,
         width: Math.max(32, n.width - inset),
-        height:
-          n.shape === "frame" ? Math.min(60, n.height - 28) : n.height - 28,
+        height: n.shape === "frame" ? FRAME_TITLE_SPACE : n.height - 28,
       }))
         n.mathEl.setAttribute(key, value);
       n.mathEl.classList.add("atlasweave-node-math");
@@ -519,6 +592,20 @@ export function createLayout(svg, model, identify, options = {}) {
     cue.hidden =
       content.scrollHeight - content.scrollTop <= content.clientHeight + 2;
   }
+  /** Box used for alignment: cards by their border, labels by their glyphs. */
+  function alignmentBox(id) {
+    const n = nodes.get(id);
+    const { visual } = n;
+    if (!visual || n.mathEl)
+      return { id, x: n.x, y: n.y, width: n.width, height: n.height };
+    return {
+      id,
+      x: n.x + (visual.left + visual.right) / 2,
+      y: n.y + (visual.top + visual.bottom) / 2,
+      width: visual.right - visual.left,
+      height: visual.bottom - visual.top,
+    };
+  }
   function move(id, p) {
     const n = nodes.get(id);
     if (n) {
@@ -533,6 +620,7 @@ export function createLayout(svg, model, identify, options = {}) {
         nodes,
       ),
       routes = [],
+      stems = new Map(),
       labelRects = [];
     for (const [index, link] of links.entries()) {
       const { path, hit, label, labelBox } = link,
@@ -573,9 +661,18 @@ export function createLayout(svg, model, identify, options = {}) {
         edge.from === edge.to,
       );
       if (geo.points) {
+        // Branches of one stem may overlap each other, nothing else may.
+        const others = edge._stem
+          ? routes.filter((route) => stems.get(route) !== edge._stem)
+          : routes;
         if (!edge.waypoints?.length)
-          geo.points = separateLane(geo.points, routes);
-        geo.d = connectorPath(insetEndpoints(geo.points), routes);
+          geo.points = separateLane(geo.points, others);
+        // Markers scale with the 2px stroke.
+        const arrowSize = tipLength(geo.points, edge.bidirectional) / 2;
+        link.marker.setAttribute("markerWidth", arrowSize);
+        link.marker.setAttribute("markerHeight", arrowSize);
+        geo.d = connectorPath(insetEndpoints(geo.points), others);
+        stems.set(geo.points, edge._stem);
         routes.push(geo.points);
         if (!edge.labelOffset && label) {
           const b = pathMidpoint(geo.points);
@@ -716,7 +813,10 @@ export function createLayout(svg, model, identify, options = {}) {
       ys = [];
     for (const n of nodes.values()) {
       xs.push(n.x - n.width / 2, n.x + n.width / 2);
-      ys.push(n.y - n.height / 2, n.y + n.height / 2);
+      ys.push(
+        n.y - n.height / 2 - (n.shape === "frame" ? FRAME_TITLE_SPACE : 0),
+        n.y + n.height / 2,
+      );
     }
     for (const layer of [wires, labelLayer])
       if (layer.childElementCount) {
@@ -828,6 +928,8 @@ export function createLayout(svg, model, identify, options = {}) {
     move,
     resize,
     fitText,
+    neededHeight,
+    alignmentBox,
     redraw,
     bounds,
     positions() {

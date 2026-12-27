@@ -7,6 +7,7 @@ export function resizeBox(
     snap = true,
     others = [],
     threshold = 6,
+    symmetric = false,
     minWidth = 80,
     minHeight = 48,
   } = {},
@@ -72,6 +73,17 @@ export function resizeBox(
             best.n[cross] + best.n[crossSize] / 2,
           ) + 16,
       });
+    }
+  }
+  // The dragged edge keeps its snapped position; the opposite edge mirrors it.
+  if (symmetric) {
+    if (/[we]/.test(handle)) {
+      next.width = Math.max(minWidth, 2 * next.width - box.width);
+      next.x = box.x;
+    }
+    if (/[ns]/.test(handle)) {
+      next.height = Math.max(minHeight, 2 * next.height - box.height);
+      next.y = box.y;
     }
   }
   return { ...next, guides };

@@ -63,7 +63,7 @@ try {
   assert.ok(grown.width > initial.width * 2, "typing grows horizontally");
   assert.ok(Math.abs(grown.x - initial.x) < 3, "typing preserves left edge");
   assert.ok(grown.height < 40, "natural text does not wrap");
-  await page.getByRole("button", { name: "Save text", exact: true }).click();
+  await input.press("ControlOrMeta+Enter");
   await page.locator(".atlasweave-live-foreign").waitFor({ state: "detached" });
   await node.click();
   assert.equal(await page.locator(".atlasweave-handles").isVisible(), false);
@@ -103,7 +103,7 @@ try {
   );
   await node.dblclick();
   await input.fill("**Bold**\nSecond line");
-  await page.getByRole("button", { name: "Save text", exact: true }).click();
+  await input.press("ControlOrMeta+Enter");
   assert.ok(
     await node.locator('tspan[font-weight="600"]').count(),
     "rich formatting still renders",

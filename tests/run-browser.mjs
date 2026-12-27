@@ -33,6 +33,9 @@ try {
   if (!ready) throw new Error("Test server did not start");
   for (const file of [
     "browser",
+    "keyboard-speed",
+    "paper-speed",
+    "paper-speed-task",
     "positioning",
     "advanced",
     "connector-editing",
