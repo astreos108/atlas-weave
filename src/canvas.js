@@ -6,6 +6,7 @@ import { createTextSession } from "./board/text-session.js";
 import { createBoardPreferences } from "./board/preferences.js";
 import { createClipboardController } from "./board/clipboard-controller.js";
 import { createSourceDialog } from "./board/source-dialog.js";
+import { createMinimap } from "./board/minimap.js";
 import { createTooltips } from "./board/tooltips.js";
 import { createCardEditor } from "./board/card-editor.js";
 import { cardNode, cardTypes } from "./content-card.js";
@@ -79,7 +80,7 @@ export function mount(root, options) {
     <div class="atlasweave-more atlasweave-popover" hidden role="menu" aria-label="Board options"><div class="atlasweave-board-name"></div><div class="atlasweave-menu-actions">${button("board", "New board", 'data-action="new"')}${button("import", "Import file", 'data-action="import"')}${button("source", "Mermaid source", 'data-action="source"')}${button("arrange", "Auto layout", 'data-action="arrange"')}${button("export", "Export Markdown", 'data-action="export"')}${button("image", "Copy as PNG (⌘⇧C)", 'data-action="copy-png"')}${button("vector", "Copy as SVG", 'data-action="copy-svg"')}${button("grid", "Snap to grid", 'data-action="snap"')}${button("dots", "Show grid dots", 'data-action="grid"')}${button("present", "Present board", 'data-action="present"')}${button("support", "Support development on Ko-fi", 'data-action="support"')}</div><div class="atlasweave-background-controls" role="group" aria-label="Board background"><button data-background="ivory" aria-label="Ivory background" title="Ivory background"><span class="atlasweave-background-swatch atlasweave-bg-ivory"></span></button><button data-background="ice" aria-label="Ice background" title="Ice background"><span class="atlasweave-background-swatch atlasweave-bg-ice"></span></button><button data-background="sage" aria-label="Sage background" title="Sage background"><span class="atlasweave-background-swatch atlasweave-bg-sage"></span></button><input class="atlasweave-background-hex" aria-label="Background hex color" title="Background hex color" placeholder="${DEFAULT_BOARD_PAPER}" maxlength="7" spellcheck="false"></div><div class="atlasweave-text-preferences"><button data-action="counter" aria-label="Character counter" title="Character counter" aria-pressed="false">Aa</button><input type="number" class="atlasweave-character-target" aria-label="Character target" title="Soft character target" min="1" max="10000" value="280"></div><div class="atlasweave-theme-controls">${button("sun", "Light mode", 'data-action="light"')}${button("moon", "Dark mode", 'data-action="dark"')}</div></div>
     <div class="atlasweave-context atlasweave-popover" hidden role="toolbar" aria-label="Selection options"></div><div class="atlasweave-palette atlasweave-popover" hidden aria-label="Shape colors"></div><div class="atlasweave-selection-menu atlasweave-popover" hidden role="menu"></div><div class="atlasweave-handles" hidden></div><div class="atlasweave-resizers" hidden></div><div class="atlasweave-edge-controls" hidden></div><div class="atlasweave-selection-bounds" hidden></div><div class="atlasweave-marquee" hidden></div>
     <svg class="atlasweave-preview" hidden><defs><marker id="atlasweave-preview-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10" class="atlasweave-preview-arrow"/></marker></defs><rect class="atlasweave-thought-ghost" rx="9" hidden/><path class="atlasweave-preview-line" marker-end="url(#atlasweave-preview-${uid})"/></svg>
-    <div class="atlasweave-zoom">${button("undo", "Undo", 'data-action="undo"')}${button("redo", "Redo", 'data-action="redo"')}<div class="atlasweave-well">${button("minus", "Zoom out", 'data-action="out"')}<button class="atlasweave-percent" data-action="fit" title="Fit diagram" aria-label="Fit diagram">100%</button>${button("plus", "Zoom in", 'data-action="in"')}</div></div>
+    <div class="atlasweave-zoom"><div class="atlasweave-minimap" role="img" aria-label="Map of the board. Click or drag to move the view." hidden></div><div class="atlasweave-zoom-controls">${button("undo", "Undo", 'data-action="undo"')}${button("redo", "Redo", 'data-action="redo"')}<div class="atlasweave-well">${button("minus", "Zoom out", 'data-action="out"')}<button class="atlasweave-percent" data-action="fit" title="Fit diagram" aria-label="Fit diagram">100%</button>${button("plus", "Zoom in", 'data-action="in"')}</div></div></div>
     <div class="atlasweave-presenter atlasweave-popover" hidden>${button("minus", "Previous idea", 'data-action="previous"')}<span class="atlasweave-present-title"></span><select class="atlasweave-presentation-order" aria-label="Presentation order" title="Move this idea in the presentation"></select>${button("plus", "Next idea", 'data-action="next"')}${button("close", "Exit presentation", 'data-action="exit-present"')}</div><span class="atlasweave-status" role="status">All changes saved locally</span><div class="atlasweave-modal-backdrop" hidden><section class="atlasweave-source-dialog atlasweave-popover" role="dialog" aria-modal="true" aria-label="Mermaid source"><div class="atlasweave-dialog-heading"><strong>Mermaid</strong>${button("close", "Close source", 'data-action="close-source"')}</div><textarea class="atlasweave-source" spellcheck="false" aria-label="Mermaid source"></textarea><div class="atlasweave-source-error" role="alert"></div><div class="atlasweave-dialog-footer"><label>Direction <select class="atlasweave-direction"><option value="LR">Left → right</option><option value="TD">Top → bottom</option><option value="RL">Right → left</option><option value="BT">Bottom → top</option></select></label><button data-action="import-file" class="atlasweave-import-file" hidden>Choose file…</button><button class="atlasweave-primary" data-action="apply-source">Apply changes</button></div></section></div>
     <input class="atlasweave-file" type="file" accept=".board,.md,.mmd,.mermaid,.svg,.json,.excalidraw,.tldr,text/plain" hidden></main>`,
   );
@@ -272,6 +273,36 @@ export function mount(root, options) {
     palette.hidden = true;
     $("[data-action=more]").setAttribute("aria-expanded", "false");
   }
+  const minimap = createMinimap({
+    board: {
+      get selection() {
+        return selection;
+      },
+      get layout() {
+        return layout;
+      },
+      get drag() {
+        return drag;
+      },
+      get presenting() {
+        return presenting;
+      },
+      get zoom() {
+        return zoom;
+      },
+      get pan() {
+        return pan;
+      },
+    },
+    $,
+    root,
+    canvas,
+    on,
+    setPan(value) {
+      pan = value;
+      view();
+    },
+  });
   const {
     syncSelection,
     highlight,
@@ -348,6 +379,7 @@ export function mount(root, options) {
     nodeId,
     toLocal,
     hideMenus,
+    updateMinimap: minimap.update,
     isCardEditing: () => cardEditor.active,
     startText: (...args) => startText(...args),
     change,

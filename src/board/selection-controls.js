@@ -53,6 +53,7 @@ export function createSelectionControls({
   nodeId,
   toLocal,
   hideMenus,
+  updateMinimap,
   isCardEditing,
   startText,
   change,
@@ -264,6 +265,8 @@ export function createSelectionControls({
     return { ...at, ...size };
   }
   function placeControls() {
+    // First, because toolbars keep clear of the map.
+    updateMinimap();
     drawEdgeControls();
     const resizers = $(".atlasweave-resizers"),
       frame = $(".atlasweave-selection-bounds");
