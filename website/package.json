@@ -5,11 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build",
-    "preview": "vite preview --host 127.0.0.1"
+    "build": "vite build && vite build --ssr src/entry-server.jsx --outDir .ssr && node scripts/prerender.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "pack": "node scripts/pack-boards.mjs",
+    "check": "node scripts/check-site.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "6.0.1",
+    "@fontsource-variable/schibsted-grotesk": "6.0.1",
     "@radix-ui/react-slot": "1.2.4",
+    "@radix-ui/react-tabs": "1.2.8",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "lucide-react": "0.468.0",

@@ -1,0 +1,23 @@
+flowchart LR
+  n1["Sour coffee"]
+  n2["Grind finer"]
+  n3["Use hotter water"]
+  n4["#91;#91;Brew log#35;^sweet#124;Taste again#93;#93;"]
+  n5{"Better?"}
+  n6["Write down the recipe"]
+  n7["Try fresher beans"]
+  n1 --> n2
+  n1 --> n3
+  n2 --> n4
+  n3 --> n4
+  n4 --> n5
+  n5 -->|Yes| n6
+  n5 -->|No| n7
+  style n1 fill:#fae1d4,stroke:#e65b28
+  style n2 fill:#dbeafe,stroke:#93c5fd
+  style n3 fill:#dbeafe,stroke:#93c5fd
+  style n4 fill:#fef3c7,stroke:#fbbf24
+  style n5 fill:#fef3c7,stroke:#fbbf24
+  style n6 fill:#d1fae5,stroke:#6ee7b7
+  style n7 fill:#e8ebea,stroke:#8b9797
+  %% board-layout: {"version":3,"nodes":{"n1":{"x":-331.97,"y":96,"width":121,"height":48},"n2":{"x":-145.53,"y":-20,"width":113,"height":48},"n3":{"x":-145.53,"y":220,"width":157,"height":48},"n4":{"x":88.77,"y":96,"width":216,"height":66},"n5":{"x":304.61,"y":96,"width":120,"height":75},"n6":{"x":560,"y":-20,"width":195,"height":48},"n7":{"x":544,"y":220,"width":163,"height":48}},"edges":{"0":{"routing":"auto"},"1":{"routing":"auto"},"2":{"routing":"auto"},"3":{"routing":"auto"},"4":{"routing":"auto"},"5":{"routing":"auto"},"6":{"routing":"auto"}}}

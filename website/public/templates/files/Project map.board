@@ -1,0 +1,26 @@
+flowchart LR
+  dec["Decided"]
+  ask["Still open"]
+  next["Next steps"]
+  goal["**Goal**#10;Open the community garden by spring"]
+  d1["Meet on the first Saturday"]
+  d2["Start with six shared beds"]
+  q1["Who holds the water key?"]
+  q2["Do we need a permit?"]
+  t1["Maya: call the city office"]
+  t2["Sam: price soil and timber"]
+  goal --> dec
+  goal --> ask
+  goal --> next
+  q2 -->|answered by| t1
+  style dec fill:#d1fae5,stroke:#6ee7b7
+  style ask fill:#fef3c7,stroke:#fbbf24
+  style next fill:#dbeafe,stroke:#93c5fd
+  style goal fill:#fae1d4,stroke:#e65b28
+  style d1 fill:#d1fae5,stroke:#6ee7b7
+  style d2 fill:#d1fae5,stroke:#6ee7b7
+  style q1 fill:#fef3c7,stroke:#fbbf24
+  style q2 fill:#fef3c7,stroke:#fbbf24
+  style t1 fill:#dbeafe,stroke:#93c5fd
+  style t2 fill:#dbeafe,stroke:#93c5fd
+  %% board-layout: {"version":5,"nodes":{"dec":{"x":605,"y":85,"width":510,"height":150,"frame":true,"members":["d1","d2"]},"ask":{"x":605,"y":295,"width":510,"height":150,"frame":true,"members":["q1","q2"]},"next":{"x":605,"y":505,"width":510,"height":150,"frame":true,"members":["t1","t2"]},"goal":{"x":140,"y":250,"width":230,"height":110,"verticalAlign":"middle"},"d1":{"x":480,"y":90,"width":210,"height":76,"verticalAlign":"middle"},"d2":{"x":730,"y":90,"width":210,"height":76,"verticalAlign":"middle"},"q1":{"x":480,"y":300,"width":210,"height":76,"verticalAlign":"middle"},"q2":{"x":730,"y":300,"width":210,"height":76,"verticalAlign":"middle"},"t1":{"x":480,"y":510,"width":210,"height":76,"verticalAlign":"middle"},"t2":{"x":730,"y":510,"width":210,"height":76,"verticalAlign":"middle"}},"edges":{"0":{"routing":"auto"},"1":{"routing":"auto"},"2":{"routing":"auto"},"3":{"routing":"auto","fromSide":"bottom","toSide":"top"}}}

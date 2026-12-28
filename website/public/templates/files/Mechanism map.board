@@ -1,0 +1,19 @@
+flowchart LR
+  feed["Yeast feeds on sugar in the dough"]
+  gas["It releases carbon dioxide"]
+  knead["Kneading lines up the gluten"]
+  net["#91;#91;Bread notes#35;^gluten#124;Gluten forms a net#93;#93;"]
+  trap["The net traps the gas"]
+  rise(["The dough rises"])
+  feed --> gas
+  knead --> net
+  gas --> trap
+  net --> trap
+  trap --> rise
+  style feed fill:#fef3c7,stroke:#fbbf24
+  style gas fill:#fef3c7,stroke:#fbbf24
+  style knead fill:#dbeafe,stroke:#93c5fd
+  style net fill:#dbeafe,stroke:#93c5fd
+  style trap fill:#d1fae5,stroke:#6ee7b7
+  style rise fill:#d1fae5,stroke:#6ee7b7
+  %% board-layout: {"version":5,"nodes":{"feed":{"x":110,"y":90,"width":220,"height":90,"verticalAlign":"middle"},"gas":{"x":410,"y":90,"width":220,"height":90,"verticalAlign":"middle"},"knead":{"x":110,"y":290,"width":220,"height":90,"verticalAlign":"middle"},"net":{"x":410,"y":290,"width":220,"height":90,"verticalAlign":"middle"},"trap":{"x":720,"y":190,"width":210,"height":90,"verticalAlign":"middle"},"rise":{"x":720,"y":370,"width":210,"height":90,"verticalAlign":"middle"}},"edges":{"0":{"routing":"auto"},"1":{"routing":"auto"},"2":{"routing":"auto"},"3":{"routing":"auto"},"4":{"routing":"auto"}}}

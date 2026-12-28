@@ -1,6 +1,6 @@
 # AtlasWeave website
 
-This standalone React and Vite site uses locally owned shadcn/ui-style components. Its dependencies and build output are separate from the Obsidian plugin.
+This is the public site for AtlasWeave. It uses React, Vite, Tailwind and locally owned shadcn/ui-style components. Its dependencies and build are separate from the Obsidian plugin.
 
 ```sh
 cd website
@@ -8,6 +8,37 @@ npm ci
 npm run dev
 ```
 
-Run `npm run build` for a production build and `npm run preview` to serve that build locally. No hosting target or domain is configured. The build uses relative paths, so it works at a domain root or in a subfolder. Once a domain is chosen, add absolute `og:url` and `og:image` tags to `index.html`.
+| Command | Result |
+| --- | --- |
+| `npm run build` | Builds the site in `dist/` and writes the page text into the HTML |
+| `npm run check` | Checks the built links, headings, image text, social image and starter boards |
+| `npm run preview` | Serves the build on your computer |
+| `npm run pack` | Makes the starter board ZIP again. Run it after you change a file in `public/templates/files/` |
 
-The screenshots and demonstration GIF are from the AtlasWeave release and the project's synthetic QA material. The workflow diagrams are illustrations. The Mermaid example is illustrative and does not include the complete AtlasWeave layout metadata.
+## Where things are
+
+- `src/pages/`: the home page and the starter board page
+- `src/content/`: links, board descriptions and the two saves of the coffee board
+- `public/templates/`: the starter boards and their ZIP file
+- `site.config.js`: the public address, page titles and descriptions
+
+## Address
+
+`site.config.js` holds the public address, `https://atlasweave.yinsightful.com/`. Canonical links, social images, the sitemap and the 404 page use it. To change it, edit that line or set `SITE_URL` for one build. All other links are relative.
+
+## Publish
+
+The site is not published yet. Pull requests and merges do not publish it.
+
+Set up GitHub Pages once:
+
+1. In the repository, open Settings, then Pages. Set the source to GitHub Actions.
+2. On the same page, set the custom domain to `atlasweave.yinsightful.com`. Do this before you add the DNS record, so that nobody else can claim the name.
+3. At the DNS provider for `yinsightful.com`, add a `CNAME` record. The host is `atlasweave` and the value is `astreos108.github.io`.
+4. When GitHub has made the certificate, select Enforce HTTPS.
+
+To publish, open Actions, choose Publish website, and run it on `main`.
+
+## Pictures and recording
+
+The screenshots and the recording show AtlasWeave 0.14.1 in Obsidian 1.16.2, with example notes in a test vault. The coffee text on the home page comes from the two saved files in `src/content/`. When the interface changes, take new pictures and update the version in the recording's caption.

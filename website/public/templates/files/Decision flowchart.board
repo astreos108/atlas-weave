@@ -1,0 +1,20 @@
+flowchart LR
+  ask(["A new request comes in"])
+  goal{"Does it help this month’s goal?"}
+  small{"Can we finish it this week?"}
+  do["Do it now"]
+  later["Put it on the later list"]
+  split["Pick the smallest useful piece"]
+  ask --> goal
+  goal -->|Yes| small
+  goal -->|No| later
+  small -->|Yes| do
+  small -->|No| split
+  split --> do
+  style ask fill:#dbeafe,stroke:#93c5fd
+  style goal fill:#fef3c7,stroke:#fbbf24
+  style small fill:#fef3c7,stroke:#fbbf24
+  style do fill:#d1fae5,stroke:#6ee7b7
+  style later fill:#e8ebea,stroke:#8b9797
+  style split fill:#fae1d4,stroke:#e65b28
+  %% board-layout: {"version":5,"nodes":{"ask":{"x":130,"y":60,"width":230,"height":84,"verticalAlign":"middle"},"goal":{"x":130,"y":240,"width":230,"height":150,"verticalAlign":"middle"},"small":{"x":460,"y":240,"width":230,"height":150,"verticalAlign":"middle"},"do":{"x":760,"y":240,"width":180,"height":84,"verticalAlign":"middle"},"later":{"x":130,"y":440,"width":220,"height":84,"verticalAlign":"middle"},"split":{"x":460,"y":440,"width":220,"height":84,"verticalAlign":"middle"}},"edges":{"0":{"routing":"auto"},"1":{"routing":"auto"},"2":{"routing":"auto"},"3":{"routing":"auto"},"4":{"routing":"auto"},"5":{"routing":"auto","fromSide":"right","toSide":"bottom"}}}
