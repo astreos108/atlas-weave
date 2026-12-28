@@ -23,6 +23,24 @@
   --connector-label-ink: #353344;
   --connector-label-paper: #faf9fc;
   --grid: #e3ddce;
+  /* Toolbars: a soft raised bar, sunken wells, and raised pieces on both. */
+  --bar: color-mix(in srgb, var(--surface) 96%, var(--ink));
+  --bar-lit: color-mix(in srgb, var(--surface) 99%, var(--ink));
+  --bar-edge: color-mix(in srgb, var(--ink) 8%, transparent);
+  --bar-rim: #ffffff;
+  --bar-shadow:
+    inset 0 0 0 1px var(--bar-rim), inset 0 2px 3px var(--bar-rim),
+    0 1px 2px color-mix(in srgb, var(--shadow) 8%, transparent),
+    0 10px 22px -6px color-mix(in srgb, var(--shadow) 20%, transparent);
+  --well: color-mix(in srgb, var(--surface) 91%, var(--ink));
+  --well-shadow: inset 0 1px 2px
+    color-mix(in srgb, var(--shadow) 9%, transparent);
+  --raised: var(--surface);
+  --raised-shadow:
+    0 0 1px color-mix(in srgb, var(--shadow) 18%, transparent),
+    0 1px 2px color-mix(in srgb, var(--shadow) 10%, transparent),
+    0 3px 7px color-mix(in srgb, var(--shadow) 12%, transparent);
+  --divider: color-mix(in srgb, var(--ink) 11%, transparent);
   font:
     14px/1.5 Inter,
     ui-sans-serif,
@@ -61,6 +79,20 @@
   --connector-label-ink: #f4efff;
   --connector-label-paper: #21212b;
   --grid: #3c394a;
+  --bar-lit: color-mix(in srgb, var(--surface) 92%, var(--ink));
+  --bar-edge: color-mix(in srgb, var(--shadow) 60%, transparent);
+  --bar-rim: color-mix(in srgb, var(--ink) 7%, transparent);
+  --bar-shadow:
+    inset 0 0 0 1px var(--bar-rim),
+    0 1px 2px color-mix(in srgb, var(--shadow) 35%, transparent),
+    0 10px 22px -6px color-mix(in srgb, var(--shadow) 60%, transparent);
+  --well: color-mix(in srgb, var(--surface) 70%, #000000);
+  --well-shadow: inset 0 1px 2px
+    color-mix(in srgb, var(--shadow) 40%, transparent);
+  --raised: color-mix(in srgb, var(--surface) 82%, var(--ink));
+  --raised-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ink) 10%, transparent),
+    0 1px 3px color-mix(in srgb, var(--shadow) 45%, transparent);
   color-scheme: dark;
 }
 .atlasweave[data-palette="studio"][data-theme="light"] {
@@ -255,6 +287,28 @@
 .atlasweave-canvas.atlasweave-connect-tool .node {
   cursor: crosshair;
 }
+.atlasweave-toolbar,
+.atlasweave-popover,
+.atlasweave-zoom,
+.atlasweave .atlasweave-text-alignment,
+.atlasweave .atlasweave-card-editor > header {
+  --no-tooltip: true;
+  border: 1px solid var(--bar-edge);
+  background: linear-gradient(var(--bar-lit), var(--bar) 45%);
+  box-shadow: var(--bar-shadow);
+  color: var(--ink);
+}
+.atlasweave-well {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--well);
+  box-shadow: var(--well-shadow);
+}
+.atlasweave-toolbar .atlasweave-well {
+  flex-direction: column;
+}
 .atlasweave-toolbar {
   position: absolute;
   left: 18px;
@@ -263,19 +317,30 @@
   padding: 6px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: 0 5px 20px color-mix(in srgb, var(--shadow) 4%, transparent);
-  border-radius: 13px;
+  align-items: center;
+  gap: 4px;
+  border-radius: 17px;
   z-index: 5;
 }
 .atlasweave-toolbar button {
   border: 0;
+  border-radius: 11px;
   width: 36px;
   height: 36px;
   padding: 7px;
+  background: transparent;
   color: var(--muted);
+}
+.atlasweave-toolbar .atlasweave-well button {
+  width: 30px;
+  height: 32px;
+  padding: 5px;
+  border-radius: 8px;
+}
+.atlasweave-toolbar .atlasweave-well button svg {
+  width: 18px;
+  height: 18px;
+  translate: -2px -2px;
 }
 .atlasweave-toolbar button[data-key] {
   position: relative;
@@ -283,30 +348,31 @@
 .atlasweave-toolbar button[data-key]::after {
   content: attr(data-key);
   position: absolute;
-  right: 2px;
-  bottom: 1px;
-  font: 600 9px/1 system-ui;
+  right: 3px;
+  bottom: 2px;
+  font: 600 8px/1 system-ui;
   color: var(--muted);
   pointer-events: none;
 }
 .atlasweave-toolbar button.active {
-  background: var(--active);
+  background: var(--raised);
+  box-shadow: var(--raised-shadow);
   color: var(--purple);
 }
 .atlasweave-toolbar i,
-.atlasweave-context i {
-  background: var(--line);
+.atlasweave-context i,
+.atlasweave-text-tools > i {
+  flex: none;
+  border-radius: 1px;
+  background: var(--divider);
 }
 .atlasweave-toolbar i {
-  height: 1px;
-  margin: 3px 6px;
+  width: 22px;
+  height: 2px;
+  margin: 3px 0;
 }
 .atlasweave-popover {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 6px 30px color-mix(in srgb, var(--shadow) 7%, transparent);
-  color: var(--ink);
+  border-radius: 15px;
 }
 .atlasweave-more {
   position: absolute;
@@ -352,54 +418,59 @@
 }
 .atlasweave-context button {
   border: 0;
+  border-radius: 10px;
   width: 30px;
   height: 30px;
   padding: 6px;
+  background: transparent;
 }
 .atlasweave-context button svg {
   width: 17px;
   height: 17px;
 }
 .atlasweave-context i {
-  width: 1px;
+  width: 2px;
   height: 20px;
-  margin: 0 3px;
+  margin: 0 4px;
 }
 .atlasweave-color-dot {
   display: block;
-  width: 18px;
-  height: 18px;
-  border: 1px solid var(--line);
+  flex: none;
+  background: var(--well);
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, #000000 12%, transparent),
+    inset 0 5px 5px -2px color-mix(in srgb, #ffffff 45%, transparent),
+    inset 0 -4px 5px -2px color-mix(in srgb, #000000 9%, transparent);
 }
-.atlasweave select.atlasweave-shape-type,
-.atlasweave select.atlasweave-text-sizing {
-  height: 30px;
-  width: 84px;
-  font-size: 12px;
-  border: 0;
-  background: var(--surface);
-  padding: 2px 4px;
-  box-shadow: none;
-  color: var(--ink);
-  min-width: 0;
-  margin: 0;
-}
+.atlasweave .atlasweave-context select,
 .atlasweave .atlasweave-presenter select.atlasweave-presentation-order {
   appearance: none;
   -webkit-appearance: none;
-  width: 98px;
-  min-width: 98px;
+  flex: none;
+  field-sizing: content;
+  width: auto;
+  min-width: 0;
+  max-width: 120px;
   height: 30px;
-  padding: 3px 8px;
   margin: 0;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
+  padding: 2px 24px 2px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--well)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23929292' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 9px center / 9px auto;
+  box-shadow: var(--well-shadow);
   color: var(--ink);
-  box-shadow: none;
   font-size: 12px;
+  font-weight: 500;
   line-height: 1.2;
+}
+.atlasweave .atlasweave-context select:hover,
+.atlasweave .atlasweave-presenter select.atlasweave-presentation-order:hover {
+  background-color: color-mix(in srgb, var(--well) 94%, var(--ink));
 }
 .atlasweave
   .atlasweave-presenter
@@ -521,33 +592,37 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  background: var(--surface);
-  border: 1px solid var(--line);
   padding: 4px;
-  border-radius: 11px;
-  box-shadow: 0 4px 15px color-mix(in srgb, var(--shadow) 3%, transparent);
+  border-radius: 14px;
   z-index: 5;
 }
 .atlasweave-zoom button {
   border: 0;
-  width: 29px;
+  border-radius: 10px;
+  width: 30px;
   height: 30px;
   padding: 6px;
+  background: transparent;
+}
+.atlasweave-zoom .atlasweave-well {
+  gap: 0;
+  padding: 2px;
+  border-radius: 10px;
+}
+.atlasweave-zoom .atlasweave-well button {
+  height: 26px;
+  padding: 4px;
+  border-radius: 8px;
 }
 .atlasweave-zoom button svg {
   width: 17px;
   height: 17px;
 }
-.atlasweave-zoom .atlasweave-percent {
-  font-size: 10px;
+.atlasweave-zoom .atlasweave-well .atlasweave-percent {
   width: 45px;
-  padding: 4px;
-}
-.atlasweave-zoom i {
-  height: 18px;
-  width: 1px;
-  background: var(--line);
-  margin: 0 4px;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .atlasweave-status {
   position: absolute;
@@ -707,9 +782,11 @@
 }
 .atlasweave-theme-controls button {
   border: 0;
+  background: transparent;
 }
 .atlasweave-theme-controls [aria-pressed="true"] {
-  background: var(--active);
+  background: var(--raised);
+  box-shadow: var(--raised-shadow);
   color: var(--purple);
 }
 .atlasweave[data-theme="dark"] .atlasweave-source-dialog textarea {
@@ -830,23 +907,9 @@
 .atlasweave .atlasweave-wire-labels .atlasweave-math-label {
   color: var(--connector-label-ink);
 }
-.atlasweave-context select.atlasweave-edge-direction,
-.atlasweave-context select.atlasweave-edge-routing,
-.atlasweave-context select.atlasweave-edge-width {
-  max-width: 110px;
-  height: 30px;
-  font-size: 11px;
-  padding: 3px 5px;
-  border: 0;
-  background: var(--surface);
-  box-shadow: none;
-}
 .atlasweave-diagram .atlasweave-selected-edge .atlasweave-edge-line {
   filter: drop-shadow(0 0 3px var(--focus));
   stroke-width: 3px;
-}
-.atlasweave-toolbar button.active {
-  color: var(--purple);
 }
 .atlasweave-edge-controls {
   position: absolute;
@@ -894,14 +957,6 @@
   max-width: calc(100% - 90px);
   overflow-x: auto;
 }
-.atlasweave-context select.atlasweave-edge-font {
-  height: 30px;
-  width: 68px;
-  border: 0;
-  background: var(--surface);
-  font-size: 11px;
-  box-shadow: none;
-}
 .atlasweave-menu-actions [aria-pressed="true"] {
   background: var(--active);
   color: var(--purple);
@@ -913,9 +968,17 @@
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 7px;
+  gap: 6px;
+  padding: 5px;
   z-index: 12;
+}
+.atlasweave-presenter button {
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
 }
 .atlasweave-present-title {
   max-width: 240px;
@@ -1032,11 +1095,42 @@
   z-index: 9;
   gap: 4px;
 }
-.atlasweave-context button:hover,
-.atlasweave-toolbar button:hover {
+.atlasweave
+  :is(
+    .atlasweave-toolbar,
+    .atlasweave-context,
+    .atlasweave-text-tools,
+    .atlasweave-text-alignment,
+    .atlasweave-selection-menu,
+    .atlasweave-list-menu,
+    .atlasweave-zoom,
+    .atlasweave-presenter,
+    .atlasweave-theme-controls
+  )
+  button:hover {
+  background: var(--raised);
+  box-shadow: var(--raised-shadow);
   transition:
     background 100ms,
+    box-shadow 100ms,
     color 100ms;
+}
+.atlasweave-tooltip {
+  position: absolute;
+  z-index: 40;
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: var(--raised);
+  box-shadow:
+    0 0 1px color-mix(in srgb, var(--shadow) 25%, transparent),
+    0 3px 10px color-mix(in srgb, var(--shadow) 16%, transparent);
+  color: color-mix(in srgb, var(--ink) 70%, var(--muted));
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: atlasweave-appear 100ms ease-out;
 }
 .atlasweave-context,
 .atlasweave-paste-menu,
@@ -1215,45 +1309,33 @@
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: 1px;
-  padding: 3px;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
   white-space: nowrap;
   max-width: calc(100vw - 40px);
   overflow: auto;
-  border-radius: 8px;
+  border-radius: 13px;
+}
+.atlasweave-text-tools > i {
+  width: 2px;
+  height: 16px;
+  margin: 0 3px;
 }
 .atlasweave .atlasweave-text-tools button {
-  flex: 0 0 24px;
-  width: 24px;
-  height: 24px;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 9px;
   box-shadow: none;
   background: transparent;
   font-size: 12px;
 }
 .atlasweave .atlasweave-text-alignment {
   display: flex;
-  gap: 0;
-  padding-inline: 2px;
-  border-inline: 1px solid var(--line);
-}
-.atlasweave .atlasweave-text-tools button:hover {
-  background: var(--hover);
-}
-.atlasweave .atlasweave-text-tools .atlasweave-text-size {
-  height: 24px;
-  min-width: 48px;
-  color: var(--ink);
-  background-color: var(--surface);
-  border: 0;
-  font-size: 11px;
-  padding-block: 0;
-}
-.atlasweave .atlasweave-text-alignment button[aria-pressed="true"] {
-  background: var(--active);
-  color: var(--purple);
+  gap: 4px;
 }
 .atlasweave .atlasweave-text-alignment svg {
   width: 15px;
@@ -1603,11 +1685,8 @@
   align-items: center;
   gap: 4px;
   min-height: 34px;
-  padding: 3px 5px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--shadow) 14%, transparent);
+  padding: 4px 5px;
+  border-radius: 13px;
 }
 .atlasweave .atlasweave-card-editor > header strong {
   margin-inline: 6px;
@@ -2015,23 +2094,21 @@
   left: 50%;
   transform: translateX(-50%);
   padding: 4px;
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: 0 2px 10px #0002;
+  border-radius: 14px;
   z-index: 3;
 }
 .atlasweave .atlasweave-text-alignment button {
   padding: 4px;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border: 0;
+  border-radius: 8px;
   box-shadow: none;
   background: transparent;
 }
-.atlasweave
-  .atlasweave-text-alignment
-  button:is(:hover, [aria-pressed="true"]) {
-  background: var(--hover);
+.atlasweave .atlasweave-text-alignment button[aria-pressed="true"] {
+  background: var(--raised);
+  box-shadow: var(--raised-shadow);
   color: var(--purple);
 }
 .atlasweave .atlasweave-card-table td,
@@ -2096,11 +2173,12 @@
   margin: 0;
   padding: 2px 4px;
   border: 0;
-  border-radius: 6px;
-  background: transparent;
+  border-radius: 10px;
+  background: var(--well);
   color: var(--ink);
-  box-shadow: none;
+  box-shadow: var(--well-shadow);
   font-size: 12px;
+  font-weight: 500;
   text-align: center;
   font-variant-numeric: tabular-nums;
   cursor: ew-resize;
@@ -2112,23 +2190,18 @@
   margin: 0;
 }
 .atlasweave input.atlasweave-size-scrubber:hover {
-  background: var(--hover);
+  background: color-mix(in srgb, var(--well) 94%, var(--ink));
 }
 .atlasweave input.atlasweave-size-scrubber:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 .atlasweave .atlasweave-text-tools input.atlasweave-size-scrubber {
-  flex: 0 0 34px;
-  width: 34px;
-  min-width: 34px;
-  height: 24px;
-}
-.atlasweave .atlasweave-text-tools button.atlasweave-italic-tool {
-  font-family: Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-size: 15px;
-  font-weight: 500;
+  flex: 0 0 38px;
+  width: 38px;
+  min-width: 38px;
+  height: 28px;
+  border-radius: 9px;
 }
 .atlasweave .atlasweave-text-tools button svg {
   width: 15px;
@@ -2142,14 +2215,14 @@
   gap: 2px;
   pointer-events: auto;
   padding: 4px;
-  border-radius: 9px;
+  border-radius: 14px;
 }
 .atlasweave .atlasweave-selection-menu button {
   width: 30px;
   height: 30px;
   padding: 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 10px;
   background: transparent;
   box-shadow: none;
 }
@@ -2163,14 +2236,10 @@
   height: 54px;
   padding: 7px 6px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 10px;
   background: transparent;
   color: var(--ink);
   box-shadow: none;
-}
-.atlasweave .atlasweave-selection-menu button:hover,
-.atlasweave .atlasweave-list-menu button:hover {
-  background: var(--hover);
 }
 .atlasweave .atlasweave-selection-menu button:focus-visible,
 .atlasweave .atlasweave-list-menu button:focus-visible {

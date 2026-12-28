@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: softer toolbars
+
+- Every toolbar and menu has one look: a soft raised bar, sunken groups and a raised button for what is active or under the pointer. It follows the light, dark and color themes.
+- Resting on a tool shows its name and shortcut right away, with the keys of your computer. The text tools now show theirs too.
+- Related tools sit together, with dividers between groups.
+
 ## Unreleased: less manual routing
 
 - Clicking anywhere in a card you are editing keeps you editing and moves the caret.

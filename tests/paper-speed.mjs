@@ -1075,13 +1075,9 @@ test("36", "every insertable shape has a discoverable shortcut", async () => {
 test("37", "italic and highlight read as themselves", async () => {
   const ui = await open(board([card("a", 0, 0)]));
   await ui.dblclick(0, 0);
-  const style = await ui.byRole("button", "Italic").evaluate((el) => {
-    const s = getComputedStyle(el);
-    return [el.textContent, s.fontStyle, s.fontFamily];
-  });
-  assert.equal(style[0], "I");
-  assert.equal(style[1], "italic");
-  assert.match(style[2], /serif/i);
+  // A slanted letter with serifs, drawn like the other tools.
+  const letter = ui.byRole("button", "Italic").locator("svg path");
+  assert.equal(await letter.getAttribute("d"), "M10 5h8M6 19h8M14 5l-4 14");
   assert.equal(
     await ui.byRole("button", "Highlight").locator("svg").count(),
     1,

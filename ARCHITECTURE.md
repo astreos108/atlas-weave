@@ -35,6 +35,7 @@ The board mount in `canvas.js` composes the UI modules under `src/board/` and ow
 | `connector-interactions.js` | Connector creation, previews, and route edits |
 | `pointer-interactions.js` | Pointer capture, queued movement, completion, and cancellation |
 | `toolbar-placement.js` | Where floating toolbars go so they cover no other object |
+| `tooltips.js` | Name and shortcut tips for every toolbar, replacing native titles |
 | `hit-target.js` | Which object a press or connection is meant for |
 | `keyboard-navigation.js` | Which idea an arrow key leads to |
 | `popup-menu.js` | Keyboard behaviour shared by icon menus |
