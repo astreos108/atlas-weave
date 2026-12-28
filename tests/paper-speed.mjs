@@ -261,7 +261,10 @@ test("6", "a floating label becomes a connectable shape in place", async () => {
     ]),
   );
   await ui.click(0, 0);
-  await ui.byRole("combobox", "Shape type").selectOption("rect");
+  await ui.page.getByRole("button", { name: /^Shape type:/ }).click();
+  await ui.page
+    .getByRole("menuitemradio", { name: "Card", exact: true })
+    .click();
   const t = await ui.node("t");
   assert.equal(t.shape, "rect");
   assert.equal(t.label, "**Bold** label");
@@ -490,16 +493,19 @@ test("13", "text sizing is a choice and never discards text", async () => {
       return [...rows.values()];
     });
   await ui.click(0, 0);
-  const choice = ui.byRole("combobox", "Text sizing");
-  await choice.selectOption("fixed");
+  const choose = async (name) => {
+    await ui.page.getByRole("button", { name: /^Text sizing:/ }).click();
+    await ui.page.getByRole("menuitemradio", { name }).click();
+  };
+  await choose(/^Keep both sizes/);
   let lines = await spans();
   assert.ok(lines.at(-1).endsWith("…"), "ellipsis on the last visible line");
   assert.ok(lines.length > 1);
-  await choice.selectOption("fit");
+  await choose(/^Resize the text/);
   lines = await spans();
   assert.ok(!lines.at(-1).endsWith("…"), "all text fits");
   assert.deepEqual((await ui.node("a")).size, { width: 160, height: 80 });
-  await choice.selectOption("grow");
+  await choose(/^Grow the box/);
   assert.ok((await ui.node("a")).size.height > 80);
   assert.equal((await ui.node("a")).label, LONG);
   await ui.close();

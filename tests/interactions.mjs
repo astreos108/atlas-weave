@@ -153,9 +153,10 @@ try {
     parse(await stored()).nodes.find((n) => n.id === "b").fill,
     "#d1fae5",
   );
+  await page.getByRole("button", { name: /^Shape type:/ }).click();
   await page
-    .getByRole("combobox", { name: "Shape type", exact: true })
-    .selectOption("diamond");
+    .getByRole("menuitemradio", { name: "Decision", exact: true })
+    .click();
   await page.waitForTimeout(250);
   assert.equal(
     parse(await stored()).nodes.find((n) => n.id === "b").shape,

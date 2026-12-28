@@ -46,6 +46,27 @@ try {
   await copy.click();
   await tip.waitFor({ state: "hidden" });
 
+  // Picture menus say in words what is chosen, and start on it.
+  await page.locator(".node").first().click();
+  const sizing = page.locator('.atlasweave-context [data-pick="sizing"]');
+  assert.equal(await sizing.textContent(), "  ", "symbols only");
+  await sizing.focus();
+  await page.keyboard.press("Enter");
+  const checked = page.locator(
+    ".atlasweave-selection-menu [aria-checked=true]",
+  );
+  assert.equal(
+    await checked.getAttribute("aria-label"),
+    "Grow the box to fit the text",
+  );
+  assert.ok(await checked.evaluate((el) => el === document.activeElement));
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  assert.equal(
+    await sizing.getAttribute("aria-label"),
+    "Text sizing: Resize the text to fit the box",
+  );
+
   await page.locator(".node").first().dblclick();
   await page.locator(".atlasweave-text-tools [aria-label=Bold]").hover();
   await tip.waitFor();

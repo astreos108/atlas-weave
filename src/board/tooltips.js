@@ -69,7 +69,13 @@ export function createTooltips({ doc, root, on }) {
     if (upright) {
       x = bar.right + GAP;
       y = b.top + b.height / 2 - height / 2;
-    } else if (y < host.top + 4) y = b.bottom + GAP;
+    } else if (
+      y < host.top + 4 ||
+      // Below a menu that opened downward, so its toolbar stays readable.
+      (owner.closest(".atlasweave-selection-menu") &&
+        bar.bottom + GAP + height < host.bottom)
+    )
+      y = bar.bottom + GAP;
     x = Math.max(host.left + 4, Math.min(host.right - width - 4, x));
     tip.style.left = `${x - host.left}px`;
     tip.style.top = `${y - host.top}px`;
