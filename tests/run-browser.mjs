@@ -35,6 +35,7 @@ try {
     "browser",
     "keyboard-speed",
     "toolbar-overlap",
+    "tooltips",
     "paper-speed",
     "paper-speed-task",
     "recording-findings",

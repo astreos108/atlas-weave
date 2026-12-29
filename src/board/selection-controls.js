@@ -408,6 +408,7 @@ export function createSelectionControls({
     menu.replaceChildren(
       ...items.map(({ label, name, checked, run }) => {
         const item = menuItem(doc, {
+          role: checked === undefined ? "menuitem" : "menuitemradio",
           label,
           markup: icon(name),
           checked,
@@ -422,7 +423,9 @@ export function createSelectionControls({
     );
     menu.hidden = false;
     placeMenu();
-    menu.firstElementChild.focus();
+    (
+      menu.querySelector('[aria-checked="true"]') || menu.firstElementChild
+    ).focus();
   }
   const chosen = () =>
     board.model.nodes.filter((n) => board.selection.has(n.id));
@@ -441,6 +444,130 @@ export function createSelectionControls({
       };
       node.size = { width: node.size.width, height };
     }
+  }
+  /** Same thought, same place, different outline. */
+  function reshape(shape) {
+    const id = board.selected;
+    const n = board.layout.nodes.get(id);
+    const size =
+      (n.shape === "text") !== (shape === "text")
+        ? board.layout.fitText(id, { shape })
+        : null;
+    change((m) => convertShape(m, id, shape, size));
+  }
+  const node = () => board.model.nodes.find((n) => n.id === board.selected),
+    edge = () => board.model.edges[board.selectedEdge],
+    changeEdge = (fn) => change((m) => fn(m.edges[board.selectedEdge]));
+  /** Menus whose choices are symbols; the words live in tips and labels. */
+  const pickers = {
+    shape: {
+      label: "Shape type",
+      // A connected shape cannot turn into a plain label.
+      choices: () =>
+        [
+          ["rect", "Card", "rect"],
+          ["round", "Pill", "round"],
+          ["diamond", "Decision", "diamond"],
+          ["text", "Label", "text"],
+        ].filter(
+          ([shape]) =>
+            shape !== "text" ||
+            !board.model.edges.some(
+              (e) => e.from === board.selected || e.to === board.selected,
+            ),
+        ),
+      value: () => node().shape,
+      pick: reshape,
+    },
+    sizing: {
+      label: "Text sizing",
+      choices: () => [
+        ["grow", "Grow the box to fit the text", "size-grow"],
+        ["fit", "Resize the text to fit the box", "size-fit"],
+        ["fixed", "Keep both sizes and shorten long text", "size-fixed"],
+      ],
+      value: () => node().sizing || "grow",
+      pick: (sizing) =>
+        change((m) => {
+          const n = m.nodes.find((n) => n.id === board.selected);
+          if (sizing === "grow") {
+            delete n.sizing;
+            fitted(n);
+          } else n.sizing = sizing;
+        }),
+    },
+    direction: {
+      label: "Connector direction",
+      choices: () => [
+        ["one", "One-way", "arrow-one"],
+        ["both", "Two-way", "arrow-both"],
+      ],
+      value: () => (edge().bidirectional ? "both" : "one"),
+      pick: (direction) =>
+        changeEdge((e) => {
+          if (direction === "both") e.bidirectional = true;
+          else delete e.bidirectional;
+        }),
+    },
+    routing: {
+      label: "Connector routing",
+      choices: () => [
+        ["auto", "Automatic, around cards", "route-auto"],
+        ["straight", "Straight", "route-straight"],
+        ["orthogonal", "Right angle", "route-elbow"],
+      ],
+      value: () => edge().routing || "straight",
+      pick: (routing) =>
+        changeEdge((e) => {
+          e.routing = routing;
+          delete e.waypoints;
+        }),
+    },
+    labelWidth: {
+      label: "Connection label width",
+      choices: () => [
+        [0, "Automatic", "width-auto"],
+        [100, "Narrow", "width-100"],
+        [160, "Medium", "width-160"],
+        [240, "Wide", "width-240"],
+        [320, "Extra wide", "width-320"],
+      ],
+      value: () => edge().labelWidth || 0,
+      pick: (width) =>
+        changeEdge((e) => {
+          if (width) e.labelWidth = width;
+          else delete e.labelWidth;
+        }),
+    },
+  };
+  const picker = (name) =>
+    `<button type="button" class="atlasweave-picker" data-pick="${name}" aria-haspopup="menu" aria-expanded="false"></button>`;
+  function showPicked(b) {
+    const { label, choices, value } = pickers[b.dataset.pick],
+      current = value(),
+      // A width dragged by hand sits between the named ones.
+      [, name, symbol] = choices().find(([choice]) => choice === current) || [
+        null,
+        `${current} px`,
+        "width-160",
+      ];
+    b.title = `${label}: ${name}`;
+    b.setAttribute("aria-label", b.title);
+    setMarkup(b, icon(symbol) + icon("down"));
+  }
+  function openPicker(b) {
+    const { label, choices, value, pick } = pickers[b.dataset.pick],
+      current = value();
+    openMenu(
+      b,
+      label,
+      choices().map(([choice, label, name]) => ({
+        label,
+        name,
+        checked: choice === current,
+        run: () => choice !== current && pick(choice),
+      })),
+    );
   }
   function addTextSize() {
     const nodes = chosen().filter(hasText);
@@ -471,45 +598,24 @@ export function createSelectionControls({
     setMarkup(
       context,
       n?.card
-        ? `${n.card.type === "table" ? '<button aria-label="Table color" title="Table color" data-selection="color"><span class="atlasweave-color-dot"></span></button>' : ""}${button("text", "Edit card content", 'data-selection="text"')}${button("duplicate", "Duplicate card (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete card", 'data-selection="delete"')}`
+        ? `${n.card.type === "table" ? '<button aria-label="Table color" title="Table color" data-selection="color"><span class="atlasweave-color-dot"></span></button>' : ""}${button("text", "Edit card content", 'data-selection="text"')}<i></i>${button("duplicate", "Duplicate card (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete card", 'data-selection="delete"')}`
         : n
-          ? `${button("text", "Edit text", 'data-selection="text"')}<button aria-label="Shape color" title="Shape color" data-selection="color"><span class="atlasweave-color-dot"></span></button><select aria-label="Shape type" title="Shape type" class="atlasweave-shape-type"><option value="rect">▢ Card</option><option value="round">▱ Pill</option><option value="diamond">◇ Decision</option><option value="text">T Label</option></select>${button("duplicate", "Duplicate shape (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete shape", 'data-selection="delete"')}`
+          ? `${button("text", "Edit text", 'data-selection="text"')}<button aria-label="Shape color" title="Shape color" data-selection="color"><span class="atlasweave-color-dot"></span></button>${picker("shape")}${picker("sizing")}<i></i>${button("duplicate", "Duplicate shape (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete shape", 'data-selection="delete"')}`
           : board.selectedEdge !== null
-            ? `${button("text", "Edit connection label", 'data-selection="edge-text"')}${button("insert", "Insert idea into connection", 'data-selection="insert"')}<button aria-label="Connection color" title="Connection color" data-selection="color"><span class="atlasweave-color-dot"></span></button><select aria-label="Connector direction" class="atlasweave-edge-direction"><option value="one">One-way</option><option value="both">Two-way</option></select>${button("reverse", "Reverse connector", 'data-selection="reverse-edge"')}<select aria-label="Connector routing" class="atlasweave-edge-routing"><option value="auto">Auto</option><option value="straight">Straight</option><option value="orthogonal">Right angle</option></select><select aria-label="Connection label width" class="atlasweave-edge-width" title="Label width"><option value="0">Auto width</option><option value="100">Narrow</option><option value="160">Medium</option><option value="240">Wide</option><option value="320">Extra wide</option></select><select aria-label="Connection text size" class="atlasweave-edge-font"><option value="13">13 px</option><option value="16">16 px</option><option value="20">20 px</option><option value="24">24 px</option><option value="32">32 px</option></select>${button("arrange", "Reset connector route", 'data-selection="reset-route"')}${button("trash", "Delete connection", 'data-selection="delete"')}`
+            ? `${button("text", "Edit connection label", 'data-selection="edge-text"')}${button("insert", "Insert idea into connection", 'data-selection="insert"')}<button aria-label="Connection color" title="Connection color" data-selection="color"><span class="atlasweave-color-dot"></span></button><i></i>${picker("direction")}${button("reverse", "Reverse connector", 'data-selection="reverse-edge"')}${picker("routing")}<i></i>${picker("labelWidth")}<select aria-label="Connection text size" title="Label text size" class="atlasweave-edge-font"><option value="13">13 px</option><option value="16">16 px</option><option value="20">20 px</option><option value="24">24 px</option><option value="32">32 px</option></select><i></i>${button("arrange", "Reset connector route", 'data-selection="reset-route"')}${button("trash", "Delete connection", 'data-selection="delete"')}`
             : board.selection.size > 1
-              ? `<span class="atlasweave-selection-count">${board.selection.size} shapes</span><button aria-label="Shape color" title="Shape color" data-selection="color"><span class="atlasweave-color-dot"></span></button>${button("duplicate", "Duplicate shapes (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete shapes", 'data-selection="delete"')}`
+              ? `<span class="atlasweave-selection-count">${board.selection.size} shapes</span><button aria-label="Shape color" title="Shape color" data-selection="color"><span class="atlasweave-color-dot"></span></button><i></i>${button("duplicate", "Duplicate shapes (⌘D)", 'data-selection="duplicate"')}${button("trash", "Delete shapes", 'data-selection="delete"')}`
               : "",
     );
     if (n && !n.card) {
-      const type = context.querySelector(".atlasweave-shape-type");
+      const type = context.querySelector('[data-pick="shape"]');
       if (["frame", "line"].includes(n.shape)) type.remove();
       if (n.shape === "line")
         context.querySelector("[data-selection=text]").hidden = true;
       if (n.shape === "text")
         context.querySelector("[data-selection=color]").hidden = true;
-      // A connected shape cannot turn into a plain label.
-      const connected = board.model.edges.some(
-        (e) => e.from === n.id || e.to === n.id,
-      );
-      if (connected) type.querySelector("[value=text]")?.remove();
-      if (["rect", "round", "diamond"].includes(n.shape)) {
-        const sizing = doc.createElement("select");
-        sizing.className = "atlasweave-text-sizing";
-        sizing.setAttribute("aria-label", "Text sizing");
-        sizing.title = "How the box and its text fit together";
-        for (const [value, label] of [
-          ["grow", "Grow box"],
-          ["fit", "Fit text"],
-          ["fixed", "Fixed size"],
-        ]) {
-          const option = doc.createElement("option");
-          option.value = value;
-          option.textContent = label;
-          sizing.append(option);
-        }
-        sizing.value = n.sizing || "grow";
-        type.after(sizing);
-      }
+      if (!["rect", "round", "diamond"].includes(n.shape))
+        context.querySelector('[data-pick="sizing"]').remove();
       if (separateThoughts(n).length)
         appendMarkup(
           context,
@@ -561,25 +667,17 @@ export function createSelectionControls({
       const dot = context.querySelector(".atlasweave-color-dot");
       dot.classList.remove("atlasweave-connector-color");
       dot.style.background = n.fill;
-      const type = context.querySelector(".atlasweave-shape-type");
-      if (type) type.value = n.shape;
     }
     if (board.selectedEdge !== null && board.model?.edges[board.selectedEdge]) {
       const e = board.model.edges[board.selectedEdge];
       const dot = context.querySelector(".atlasweave-color-dot");
       dot.style.removeProperty("background");
       applyConnectorColor(dot, e.color);
-      context.querySelector(".atlasweave-edge-direction").value =
-        e.bidirectional ? "both" : "one";
-      context.querySelector(".atlasweave-edge-routing").value =
-        e.routing || "straight";
-      context.querySelector(".atlasweave-edge-width").value = String(
-        e.labelWidth || 0,
-      );
       context.querySelector(".atlasweave-edge-font").value = String(
         e.labelFontSize || 13,
       );
     }
+    for (const b of context.querySelectorAll("[data-pick]")) showPicked(b);
     placeControls();
     highlight();
   }
@@ -754,6 +852,8 @@ export function createSelectionControls({
       if (e.target.closest("[data-selection]") && !board.drag) showGhost(null);
     });
     on(context, "click", (e) => {
+      const pick = e.target.closest("[data-pick]");
+      if (pick) return openPicker(pick);
       const action = e.target.closest("[data-selection]")?.dataset.selection;
 
       if (action === "text") startText(board.selected);
@@ -858,29 +958,6 @@ export function createSelectionControls({
       }
     });
     on(context, "change", (e) => {
-      if (e.target.matches(".atlasweave-shape-type")) reshape(e.target.value);
-      if (e.target.matches(".atlasweave-text-sizing"))
-        change((m) => {
-          const node = m.nodes.find((n) => n.id === board.selected);
-          if (e.target.value === "grow") {
-            delete node.sizing;
-            fitted(node);
-          } else node.sizing = e.target.value;
-        });
-      if (
-        e.target.matches(".atlasweave-edge-direction") &&
-        board.selectedEdge !== null
-      )
-        change((m) => {
-          const edge = m.edges[board.selectedEdge];
-          if (e.target.value === "both") edge.bidirectional = true;
-          else delete edge.bidirectional;
-        });
-      if (e.target.matches(".atlasweave-edge-routing"))
-        change((m) => {
-          m.edges[board.selectedEdge].routing = e.target.value;
-          delete m.edges[board.selectedEdge].waypoints;
-        });
       if (e.target.matches(".atlasweave-edge-font"))
         change(
           (m) =>
@@ -888,23 +965,7 @@ export function createSelectionControls({
               e.target.value,
             )),
         );
-      if (e.target.matches(".atlasweave-edge-width"))
-        change((m) => {
-          if (Number(e.target.value))
-            m.edges[board.selectedEdge].labelWidth = Number(e.target.value);
-          else delete m.edges[board.selectedEdge].labelWidth;
-        });
     });
-    /** Same thought, same place, different outline. */
-    function reshape(shape) {
-      const id = board.selected;
-      const n = board.layout.nodes.get(id);
-      const size =
-        (n.shape === "text") !== (shape === "text")
-          ? board.layout.fitText(id, { shape })
-          : null;
-      change((m) => convertShape(m, id, shape, size));
-    }
     function showPalette() {
       palette.replaceChildren();
       const isEdge = board.selectedEdge !== null,

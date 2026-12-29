@@ -149,11 +149,16 @@ try {
   assert.deepEqual(lineColors, arrowColors);
   assert.notEqual(lineColors[0], lineColors[1]);
   await page.locator(".atlasweave-wire-label").first().click();
-  const direction = page.getByRole("combobox", { name: "Connector direction" });
-  await direction.selectOption("both");
+  await page.getByRole("button", { name: /^Connector direction:/ }).click();
+  await page
+    .getByRole("menuitemradio", { name: "Two-way", exact: true })
+    .click();
   const firstLine = page.locator('[data-edge="0"] .atlasweave-edge-line');
   assert.ok(await firstLine.getAttribute("marker-start"));
-  await direction.selectOption("one");
+  await page.getByRole("button", { name: /^Connector direction:/ }).click();
+  await page
+    .getByRole("menuitemradio", { name: "One-way", exact: true })
+    .click();
   assert.equal(await firstLine.getAttribute("marker-start"), null);
   await page
     .getByRole("button", { name: "Reverse connector", exact: true })

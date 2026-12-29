@@ -261,7 +261,10 @@ test("6", "a floating label becomes a connectable shape in place", async () => {
     ]),
   );
   await ui.click(0, 0);
-  await ui.byRole("combobox", "Shape type").selectOption("rect");
+  await ui.page.getByRole("button", { name: /^Shape type:/ }).click();
+  await ui.page
+    .getByRole("menuitemradio", { name: "Card", exact: true })
+    .click();
   const t = await ui.node("t");
   assert.equal(t.shape, "rect");
   assert.equal(t.label, "**Bold** label");
@@ -490,16 +493,19 @@ test("13", "text sizing is a choice and never discards text", async () => {
       return [...rows.values()];
     });
   await ui.click(0, 0);
-  const choice = ui.byRole("combobox", "Text sizing");
-  await choice.selectOption("fixed");
+  const choose = async (name) => {
+    await ui.page.getByRole("button", { name: /^Text sizing:/ }).click();
+    await ui.page.getByRole("menuitemradio", { name }).click();
+  };
+  await choose(/^Keep both sizes/);
   let lines = await spans();
   assert.ok(lines.at(-1).endsWith("…"), "ellipsis on the last visible line");
   assert.ok(lines.length > 1);
-  await choice.selectOption("fit");
+  await choose(/^Resize the text/);
   lines = await spans();
   assert.ok(!lines.at(-1).endsWith("…"), "all text fits");
   assert.deepEqual((await ui.node("a")).size, { width: 160, height: 80 });
-  await choice.selectOption("grow");
+  await choose(/^Grow the box/);
   assert.ok((await ui.node("a")).size.height > 80);
   assert.equal((await ui.node("a")).label, LONG);
   await ui.close();
@@ -1075,13 +1081,9 @@ test("36", "every insertable shape has a discoverable shortcut", async () => {
 test("37", "italic and highlight read as themselves", async () => {
   const ui = await open(board([card("a", 0, 0)]));
   await ui.dblclick(0, 0);
-  const style = await ui.byRole("button", "Italic").evaluate((el) => {
-    const s = getComputedStyle(el);
-    return [el.textContent, s.fontStyle, s.fontFamily];
-  });
-  assert.equal(style[0], "I");
-  assert.equal(style[1], "italic");
-  assert.match(style[2], /serif/i);
+  // A slanted letter with serifs, drawn like the other tools.
+  const letter = ui.byRole("button", "Italic").locator("svg path");
+  assert.equal(await letter.getAttribute("d"), "M10 5h8M6 19h8M14 5l-4 14");
   assert.equal(
     await ui.byRole("button", "Highlight").locator("svg").count(),
     1,

@@ -141,9 +141,10 @@ try {
   // Color and routing persist as Mermaid linkStyle plus Board routing metadata.
   const edge = page.locator('[data-edge="0"]');
   await edge.locator(".atlasweave-edge-hit").click({ force: true });
+  await page.getByRole("button", { name: /^Connector routing:/ }).click();
   await page
-    .getByRole("combobox", { name: "Connector routing", exact: true })
-    .selectOption("orthogonal");
+    .getByRole("menuitemradio", { name: "Right angle", exact: true })
+    .click();
   await page.waitForTimeout(300);
   await page
     .getByRole("button", { name: "Connection color", exact: true })
@@ -167,9 +168,10 @@ try {
     assert.ok(
       numbers[i] === numbers[i - 2] || numbers[i + 1] === numbers[i - 1],
     );
+  await page.getByRole("button", { name: /^Connection label width:/ }).click();
   await page
-    .getByRole("combobox", { name: "Connection label width", exact: true })
-    .selectOption("100");
+    .getByRole("menuitemradio", { name: "Narrow", exact: true })
+    .click();
   await page.waitForTimeout(300);
   await page
     .getByRole("button", { name: "Edit connection label", exact: true })

@@ -265,11 +265,11 @@ export function createTextEditor({
       });
     else replace(wrapSelection(s, start, end, left, right));
   };
-  const action = (label, text, fn) => {
+  const action = (label, text, fn, shortcut = "") => {
     const b = doc.createElement("button");
     b.type = "button";
     b.setAttribute("aria-label", label);
-    b.title = label;
+    b.title = shortcut ? `${label} (${shortcut})` : label;
     b.textContent = text;
     on(b, "pointerdown", (e) => {
       e.preventDefault();
@@ -282,14 +282,17 @@ export function createTextEditor({
     tools.append(b);
     return b;
   };
-  action("Bold", "B", () => wrap("**"));
-  action("Italic", "I", () => wrap("*")).classList.add(
-    "atlasweave-italic-tool",
-  );
-  setMarkup(
-    action("Highlight", "", () => wrap("==")),
-    icon("highlighter"),
-  );
+  const divide = () => tools.append(doc.createElement("i"));
+  for (const [label, name, mark, shortcut] of [
+    ["Bold", "bold", "**", "⌘B"],
+    ["Italic", "italic", "*", "⌘I"],
+    ["Highlight", "highlighter", "==", "⌘⇧H"],
+  ])
+    setMarkup(
+      action(label, "", () => wrap(mark), shortcut),
+      icon(name),
+    );
+  divide();
   // One list picker: each choice shows what the list will look like.
   const listChoices = [
     { id: "bullet", label: "Bullets", rows: ["•", "•", "•"] },
@@ -472,12 +475,19 @@ export function createTextEditor({
     },
   });
   setFontSize(fontSize);
+  divide();
   tools.append(scrubber.field);
   const alignmentButtons = new Map();
   const alignmentGroup = doc.createElement("div");
   alignmentGroup.className = "atlasweave-text-alignment";
   alignmentGroup.setAttribute("role", "group");
   alignmentGroup.setAttribute("aria-label", "Text alignment");
+  const alignmentWell = () => {
+    const well = doc.createElement("div");
+    well.className = "atlasweave-well";
+    alignmentGroup.append(well);
+    return well;
+  };
   const toggle = action("Paragraph alignment", "", () => {
     closeList(false);
     alignmentGroup.hidden = !alignmentGroup.hidden;
@@ -619,6 +629,7 @@ export function createTextEditor({
     for (const type of ["pointerup", "pointercancel"])
       doc.addEventListener(type, () => gesture.abort(), until);
   }
+  const paragraphWell = alignmentWell();
   for (const choice of ALIGNMENTS) {
     const b = action("Align " + choice, "", () => {
       const { first, last } = paragraphRange(
@@ -634,9 +645,10 @@ export function createTextEditor({
     });
     setMarkup(b, icon("align-" + choice));
     alignmentButtons.set(choice, b);
-    alignmentGroup.append(b);
+    paragraphWell.append(b);
   }
-  if (verticalAlign)
+  if (verticalAlign) {
+    const verticalWell = alignmentWell();
     for (const choice of ["top", "middle", "bottom"]) {
       const b = action("Align " + choice, "", () => {
         verticalAlign = choice;
@@ -647,8 +659,9 @@ export function createTextEditor({
       });
       setMarkup(b, icon("align-" + choice));
       verticalButtons.set(choice, b);
-      alignmentGroup.append(b);
+      verticalWell.append(b);
     }
+  }
   syncVertical();
   wrapper.append(alignmentGroup);
   function syncAlignment() {
