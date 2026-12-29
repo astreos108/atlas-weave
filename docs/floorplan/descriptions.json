@@ -156,6 +156,26 @@
       "name": "Bridge operations",
       "description": "Validates and applies assistant requests to read or change a board."
     },
+    "src/board/live-edits.js": {
+      "name": "Live edits",
+      "description": "Applies an assistant's edits to the open board without disturbing the person using it."
+    },
+    "src/domain/auto-placement.js": {
+      "name": "Auto placement",
+      "description": "Finds free space for new shapes beside the shapes they connect to."
+    },
+    "src/domain/concurrent-edits.js": {
+      "name": "Concurrent edits",
+      "description": "Compares board versions and merges a late edit when it does not clash."
+    },
+    "tests/concurrent-edits.test.mjs": {
+      "name": "Concurrent edits checks",
+      "description": "Checks merging, conflicts and automatic placement."
+    },
+    "tests/live-assistant.mjs": {
+      "name": "Live assistant",
+      "description": "Lets an assistant draw while a person types, drags and undoes."
+    },
     "src/bridge-server.js": {
       "name": "Bridge server",
       "description": "Runs the optional local HTTP bridge and checks access to board requests."

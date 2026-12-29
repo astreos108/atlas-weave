@@ -8,6 +8,7 @@ const directory = await mkdtemp(join(tmpdir(), "atlas-browser-tests-"));
 await build({
   entryPoints: [
     "browser",
+    "bridge-server",
     "canvas",
     "inline-note-links",
     "clipboard",
@@ -18,6 +19,8 @@ await build({
   outbase: ".",
   outdir: directory,
   bundle: true,
+  alias: { obsidian: resolve("tests/fixtures/obsidian.js") },
+  external: ["node:*"],
   splitting: true,
   format: "esm",
   platform: "browser",

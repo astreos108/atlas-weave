@@ -36,7 +36,7 @@ export function createTextSession({
   ) {
     finishText();
     hideMenus();
-    const n = id && board.layout?.nodes.get(id),
+    let n = id && board.layout?.nodes.get(id),
       edge = edgeIndex !== null && board.model?.edges[edgeIndex];
     if (!n && !edge) return;
     if (n?.card) return cardEditor.editCard(n);
@@ -216,9 +216,11 @@ export function createTextSession({
       // Undo before typing anything takes back the object that was just made.
       onUndoPast: fresh
         ? () => {
+            // Someone else's edit may have come in since; that one stays.
+            const newest = freshSource === getSource();
             finishText(true);
             canvas.focus({ preventScroll: true });
-            undo();
+            if (newest) undo();
           }
         : null,
       onCancel: () => {
@@ -271,6 +273,27 @@ export function createTextSession({
       position() {
         positionEditor();
         editor.placeTools();
+      },
+      /** The board was drawn again around this editor. */
+      reattach() {
+        if (n) {
+          const { width, height } = n;
+          n = board.layout.nodes.get(id);
+          n.el.classList.add("atlasweave-editing");
+          n.label = input.value;
+          n.textSize = fontSize;
+          if (n.shape !== "frame" && (n.width !== width || n.height !== height))
+            resizeEditor({ width, height });
+        } else {
+          edgeIndex = board.editing.edgeIndex;
+          edge = board.model.edges[edgeIndex];
+          const link = board.layout.links[edgeIndex],
+            label = link.geometry.label;
+          foreign.setAttribute("x", label.x - worldWidth / 2);
+          link.label?.setAttribute("visibility", "hidden");
+          link.mathEl?.setAttribute("visibility", "hidden");
+        }
+        editor.update();
       },
       originalSize,
       didExplicitResize: () => explicitResize,
@@ -426,6 +449,7 @@ export function createTextSession({
     getEditorSession,
     restoreEditorSession,
     fitText,
+    reattachText: () => board.editing?.reattach(),
     positionEditor: () => board.editing?.position(),
   };
 }

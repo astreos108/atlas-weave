@@ -8,7 +8,12 @@ const str = { type: "string" },
   revision = {
     type: "string",
     description:
-      "SHA-256 revision returned by board_read. Required to prevent overwriting newer edits.",
+      "Revision returned by your latest board call. Required to prevent overwriting newer edits. If the person changed other things since, the edit is merged and the result has mergedWith; if they changed the same thing, the call fails and you must read again.",
+  },
+  brief = {
+    type: "boolean",
+    description:
+      "Return only the new revision, what changed, where shapes went, and overlaps. Use it when you draw in many small steps.",
   };
 const schema = (properties, required = []) => ({
   type: "object",
@@ -87,7 +92,10 @@ export const BRIDGE_CAPABILITIES = {
   linkTargets:
     "Native Obsidian note, note#Heading, or note#^block-id. .board links navigate through Obsidian; they do not automatically become indexed Markdown backlinks.",
   rules: [
-    "Read and use expectedRevision before every existing-board mutation.",
+    "Send the latest revision as expectedRevision with every edit. Each result has the next one.",
+    "To draw live, open the board, then send many small board_apply calls with brief: true. The person sees each one appear and can edit at the same time.",
+    "Leave out position and size for new shapes unless you need an exact place. AtlasWeave puts them in free space beside the shape they connect to. In one call, add the shapes and their connections before create_frame.",
+    "Use board_wait_for_change to see what the person does next. Do not undo their changes.",
     "Expand a selected branch with board_expand_branch or board_apply; preserve unrelated nodes and manual routes.",
     "Use source replacement for whole-diagram changes, not routine branch edits.",
     "Read notes only when relevant to the user request.",
@@ -184,7 +192,7 @@ export const BRIDGE_TOOLS = [
   {
     name: "board_apply",
     description:
-      "Atomically apply semantic node/edge edits. Every operation requires a type discriminator, for example {type: update_node, id, changes}. Operations: create_frame {id,label?,ids}, remove_frame {id}, arrange {ids,mode}, add_node {node}, update_node {id,changes}, remove_node {id}, add_edge {edge}, update_edge {index,changes}, remove_edge {index}, move_nodes {ids,dx,dy}. Indices refer to the current model, processed in order.",
+      "Atomically apply semantic node/edge edits. Every operation requires a type discriminator, for example {type: update_node, id, changes}. Operations: create_frame {id,label?,ids}, remove_frame {id}, arrange {ids,mode}, add_node {node}, update_node {id,changes}, remove_node {id}, add_edge {edge}, update_edge {index,changes}, remove_edge {index}, move_nodes {ids,dx,dy}. An open board changes on screen at once, as one undo step. Shapes without a position are placed in free space. Indices refer to the current model, processed in order.",
     inputSchema: schema(
       {
         path,
@@ -195,6 +203,7 @@ export const BRIDGE_TOOLS = [
           maxItems: 300,
           items: operationSchema,
         },
+        brief,
       },
       ["path", "expectedRevision", "operations"],
     ),
@@ -218,6 +227,7 @@ export const BRIDGE_TOOLS = [
           },
         },
         radial: { type: "boolean" },
+        brief,
       },
       ["path", "expectedRevision", "parentId", "branches"],
     ),
@@ -233,8 +243,25 @@ export const BRIDGE_TOOLS = [
     ]),
   },
   {
+    name: "board_wait_for_change",
+    description:
+      "Wait until the person changes the board, then return what changed and what they have selected. Returns changed: false when time is up. Text counts as changed when the person finishes typing it.",
+    inputSchema: schema(
+      {
+        path,
+        revision: {
+          type: "string",
+          description: "Revision returned by your latest board call.",
+        },
+        seconds: { type: "integer", minimum: 1, maximum: 45 },
+      },
+      ["path", "revision"],
+    ),
+  },
+  {
     name: "board_open",
-    description: "Open a saved board in its native Obsidian Board view.",
+    description:
+      "Show a saved board in Obsidian. A board that is already open comes to the front.",
     inputSchema: schema({ path }, ["path"]),
   },
   {

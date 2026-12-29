@@ -9,14 +9,31 @@ import {
   newBoardSource,
   validateModel,
 } from "./bridge-operations.js";
-import { parse } from "./model.js";
+import { boardChanges, rebaseOperations } from "./domain/concurrent-edits.js";
+import { overlaps } from "./domain/auto-placement.js";
+import { parse, serialize } from "./model.js";
 import { noteTargets } from "./note-links.js";
 const VIEW = "atlasweave";
 export function createBoardService(app, plugin, hash) {
   const serializeWrite = createKeyedQueue();
-  async function flush(path) {
-    for (const leaf of app.workspace.getLeavesOfType(VIEW))
-      if (leaf.view.file?.path === path) await leaf.view.board?.flush();
+  const leavesOf = (path) =>
+    app.workspace
+      .getLeavesOfType(VIEW)
+      .filter((leaf) => leaf.view.file?.path === path);
+  /** The open board an edit should appear in: the one in use, or the first. */
+  function openBoard(path) {
+    const leaves = leavesOf(path).filter((leaf) => leaf.view.board);
+    const active = app.workspace.getMostRecentLeaf?.();
+    return (leaves.find((leaf) => leaf === active) || leaves[0])?.view.board;
+  }
+  // Versions handed out lately, so a late edit can be compared with its base.
+  const versions = new Map();
+  function remember(source) {
+    const revision = hash(source);
+    versions.delete(revision);
+    versions.set(revision, source);
+    if (versions.size > 60) versions.delete(versions.keys().next().value);
+    return revision;
   }
   function fileAt(path, ext) {
     safeVaultPath(path, ext);
@@ -24,20 +41,43 @@ export function createBoardService(app, plugin, hash) {
     if (!file || file.extension !== ext) throw new Error("File not found");
     return file;
   }
+  /** Reading never ends what the person is typing. */
+  async function sourceOf(path) {
+    const file = fileAt(path, "board");
+    return (
+      openBoard(path)?.getSource() ?? (await app.vault.read(file))
+    ).trim();
+  }
   async function read(path) {
-    await flush(path);
-    const file = fileAt(path, "board"),
-      source = (await app.vault.read(file)).trim();
+    const source = await sourceOf(path);
     return {
       path,
       source,
-      revision: hash(source),
+      revision: remember(source),
       model: parse(source),
-      selection:
-        app.workspace
-          .getLeavesOfType(VIEW)
-          .find((l) => l.view.file?.path === path)
-          ?.view.board?.snapshot() || null,
+      selection: openBoard(path)?.snapshot() || null,
+    };
+  }
+  /** The parts of a board an assistant needs after its own edit. */
+  function brief({ path, revision, model, selection }, before) {
+    const changes = boardChanges(before, model);
+    const placed = new Set([
+      ...(changes.added || []),
+      ...Object.entries(changes.updated || {})
+        .filter(([, fields]) =>
+          fields.some((key) => ["position", "size"].includes(key)),
+        )
+        .map(([id]) => id),
+    ]);
+    return {
+      path,
+      revision,
+      changes,
+      shapes: (model?.nodes || [])
+        .filter((n) => placed.has(n.id))
+        .map(({ id, position, size }) => ({ id, position, size })),
+      overlaps: model ? overlaps(model, placed) : [],
+      selection,
     };
   }
   async function validate(source) {
@@ -47,39 +87,101 @@ export function createBoardService(app, plugin, hash) {
     const model = parse(source);
     if (model) validateModel(model);
   }
-  async function write(path, expectedRevision, make) {
+  /**
+   * `make(source, late)` returns the next source. `late` is set when the person
+   * changed the board after the assistant read it: the version it read, and the
+   * board as it is now.
+   */
+  async function write(path, expectedRevision, make, options = {}) {
     return serializeWrite(path, async () => {
-      const before = await read(path);
-      if (expectedRevision !== before.revision)
-        throw new Error(
-          "Revision conflict: read the board again before changing it",
-        );
-      const source = make(before.source);
-      await validate(source);
-      const file = fileAt(path, "board"),
-        views = app.workspace
-          .getLeavesOfType(VIEW)
-          .filter((l) => l.view.file?.path === path);
-      const save = async () => {
-        await app.vault.process(file, (current) => {
-          if (hash(current.trim()) !== expectedRevision)
+      let base = null,
+        started = null;
+      const prepare = (source, model = parse(source)) => {
+        if (hash(source.trim()) !== expectedRevision) {
+          base = options.merge ? versions.get(expectedRevision) : null;
+          if (!base)
             throw new Error(
-              "Revision conflict: board changed while preparing the edit",
+              "Revision conflict: read the board again before changing it",
             );
-          return source + "\n";
-        });
+        }
+        started = parse(source);
+        return make(
+          model ? serialize(model) : source,
+          base && { base, started },
+        );
       };
-      const lock = async (index) => {
-        if (index === views.length) return save();
-        const board = views[index].view.board;
-        if (!board?.withExternalWrite)
-          throw new Error("Board session is unavailable");
-        return board.withExternalWrite(before.source, () => lock(index + 1));
+      const board = openBoard(path);
+      if (board) {
+        if (options.source !== undefined) await validate(options.source);
+        await writeLive(path, board, prepare);
+      } else await writeFile(path, prepare);
+      const after = await read(path);
+      const merged = base
+        ? { mergedWith: boardChanges(parse(base), started) }
+        : {};
+      return {
+        ...(options.brief ? brief(after, started) : after),
+        ...merged,
       };
-      await lock(0);
-      for (const leaf of views) await leaf.view.onLoadFile(file);
-      return read(path);
     });
+  }
+  /** The board on screen changes first and saves itself, as with any edit. */
+  async function writeLive(path, board, prepare) {
+    const others = leavesOf(path).filter(
+      (leaf) => leaf.view.board && leaf.view.board !== board,
+    );
+    for (const leaf of others) {
+      await leaf.view.board.flush();
+      if (leaf.view.board.getSource().trim() !== board.getSource().trim())
+        throw new Error(
+          "Revision conflict: this board is open twice with different content",
+        );
+    }
+    await board.applyLive(prepare);
+    for (const leaf of others) await leaf.view.onLoadFile(leaf.view.file);
+  }
+  async function writeFile(path, prepare) {
+    if (leavesOf(path).length)
+      throw new Error("The board is still opening. Try again in a moment");
+    const file = fileAt(path, "board"),
+      before = (await app.vault.read(file)).trim(),
+      source = prepare(before);
+    await validate(source);
+    await app.vault.process(file, (current) => {
+      if (current.trim() !== before)
+        throw new Error(
+          "Revision conflict: board changed while preparing the edit",
+        );
+      return source + "\n";
+    });
+    // Someone may have opened the board while this was being saved.
+    for (const leaf of leavesOf(path)) await leaf.view.onLoadFile(file);
+  }
+  async function show(file) {
+    const [leaf] = leavesOf(file.path);
+    if (leaf) await app.workspace.revealLeaf(leaf);
+    else await plugin.openBoard(file);
+  }
+  /** Resolves when the person changes the board, or when time is up. */
+  async function waitForChange({ path, revision, seconds = 25 }) {
+    const deadline = Date.now() + seconds * 1000;
+    while (hash(await sourceOf(path)) === revision && Date.now() < deadline) {
+      if (plugin.disposed || !plugin.settings?.bridgeEnabled)
+        throw new Error("The board bridge was turned off");
+      await new Promise((resolve) => window.setTimeout(resolve, 300));
+    }
+    const now = await read(path);
+    const base = versions.get(revision);
+    return {
+      path,
+      changed: now.revision !== revision,
+      revision: now.revision,
+      changes:
+        base === undefined
+          ? { source: true }
+          : boardChanges(parse(base), now.model),
+      selection: now.selection,
+    };
   }
   const handlers = {
     board_get_capabilities: async () => ({
@@ -114,16 +216,30 @@ export function createBoardService(app, plugin, hash) {
       return read(a.path);
     },
     board_apply: (a) =>
-      write(a.path, a.expectedRevision, (s) =>
-        applyOperations(s, a.operations),
+      write(
+        a.path,
+        a.expectedRevision,
+        (source, late) =>
+          applyOperations(
+            source,
+            late
+              ? rebaseOperations(parse(late.base), late.started, a.operations)
+              : a.operations,
+          ),
+        { merge: true, brief: a.brief },
       ),
     board_expand_branch: (a) =>
-      write(a.path, a.expectedRevision, (s) => expandedSource(s, a)),
+      write(a.path, a.expectedRevision, (s) => expandedSource(s, a), {
+        merge: true,
+        brief: a.brief,
+      }),
     board_replace_source: (a) =>
-      write(a.path, a.expectedRevision, () => a.source),
+      write(a.path, a.expectedRevision, () => a.source.trim(), {
+        source: a.source,
+      }),
+    board_wait_for_change: waitForChange,
     board_open: async (a) => {
-      const file = fileAt(a.path, "board");
-      await plugin.openBoard(file);
+      await show(fileAt(a.path, "board"));
       return { path: a.path, opened: true };
     },
     board_search_notes: async (a) => {

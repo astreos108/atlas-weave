@@ -29,6 +29,19 @@ For an existing board, read it first and use the returned `revision` in every wr
 
 After writing, read the board back, check node/edge counts and the intended relationships, and open it with `board_open` when useful. Report the board path and any meaningful source-only limitation. The MCP bridge must not be represented as live-tested unless a real call succeeds.
 
+## Draw live with the person
+
+Use this when the person wants to watch the map grow or work on it with you.
+
+1. Create the board (`source: "flowchart LR"` makes an empty one) or call `board_open`, so they can see it.
+2. Send many small `board_apply` calls with `brief: true`: one idea or one small group with its connections in each call. Start with the main idea, then its branches, then details. Do not prepare the whole map and send it at once.
+3. Leave out `position` and `size`. AtlasWeave puts new shapes in free space beside what they connect to. Add shapes and connections before `create_frame` in the same call.
+4. Use the `revision` from each result in the next call. If the result has `mergedWith`, the person changed something meanwhile: read it and take it into account.
+5. If a call says the person is typing there or in the middle of a change, work on another part and come back.
+6. When it is their turn, call `board_wait_for_change`, then respond to what they did. Never undo or restyle their changes unless they ask.
+
+If the result lists `overlaps`, move your own new shapes, not theirs.
+
 ## Implementation reference
 
 Read [bridge-and-storage.md](references/bridge-and-storage.md) only for setup, command-line fallback, exact storage details, or diagnosing bridge availability. Runtime capabilities and tool schemas are the authoritative field reference.

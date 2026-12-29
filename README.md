@@ -105,7 +105,13 @@ Install this checkout's dependencies with `npm ci`, then configure your MCP clie
 }
 ```
 
-The eleven tools expose capabilities, board listing/read/create/edit/branch expansion/open, and opt-in note search/targets/excerpts. Every existing-board write needs a revision returned by `board_read`. Every semantic operation requires `type`:
+### Draw together, live
+
+Open a board, then ask your assistant to draw on it, for example: "Draw my launch plan on this board, step by step, while I edit it." The assistant uses its tools and does not need your mouse or screen. Each step appears on the open board and is one undo. Keep working at the same time: your text editor, selection and view stay as they are. Edits to different things are merged. An edit to something you just changed is refused, and the assistant must read the board again.
+
+### Tools
+
+The twelve tools expose capabilities, board listing/read/create/edit/branch expansion/open, waiting for your next change, and opt-in note search/targets/excerpts. Every existing-board write needs a revision returned by `board_read`. Every semantic operation requires `type`:
 
 ```json
 {"type":"create_frame","id":"mechanism","label":"Mechanism","ids":["a","b"]}
