@@ -41,6 +41,7 @@ export function createTextEditor({
   onExpand,
   onOpenLink,
   suggestLinks,
+  ownsPress = () => false,
   toolbarObstacles = () => [],
   toolbarBounds = () => ({
     x: 10,
@@ -520,11 +521,104 @@ export function createTextEditor({
         closeList(false);
         return;
       }
-      if (event.button === 0 && !event.target.closest(".atlasweave-resizers"))
-        onCommit(true);
+      if (event.button !== 0 || event.target.closest(".atlasweave-resizers"))
+        return;
+      if (ownsPress(event)) {
+        // The card's padding belongs to its text: move the caret, stay here.
+        event.preventDefault();
+        event.stopPropagation();
+        collapse();
+        closeList(false);
+        selectFrom(event);
+        return;
+      }
+      onCommit(true);
     },
     { capture: true },
   );
+  for (const type of ["mousedown", "click", "dblclick"])
+    on(
+      doc,
+      type,
+      (event) => {
+        if (
+          event.button !== 0 ||
+          wrapper.contains(event.target) ||
+          input.contains(event.target) ||
+          event.target.closest(".atlasweave-resizers") ||
+          !ownsPress(event)
+        )
+          return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (type !== "dblclick") return;
+        const selection = doc.getSelection();
+        selection.modify("move", "backward", "word");
+        selection.modify("extend", "forward", "word");
+        remember();
+      },
+      { capture: true },
+    );
+  /** The text position closest to a client point, even outside the text. */
+  function nearestCaret(x, y) {
+    const all = doc.createRange();
+    all.selectNodeContents(input);
+    let best = null,
+      distance = Infinity;
+    for (const r of all.getClientRects()) {
+      if (!r.height) continue;
+      const dx = Math.max(r.left - x, 0, x - r.right),
+        dy = Math.max(r.top - y, 0, y - r.bottom);
+      // The closest line first, then the closest text on that line.
+      const d = dy * 1000 + dx;
+      if (d < distance) {
+        best = r;
+        distance = d;
+      }
+    }
+    if (!best) return null;
+    const range = doc.caretRangeFromPoint?.(
+      Math.max(best.left + 0.5, Math.min(best.right - 0.5, x)),
+      Math.max(best.top + 1, Math.min(best.bottom - 1, y)),
+    );
+    return range && input.contains(range.startContainer) ? range : null;
+  }
+  /** Press and drag from the padding selects text as if it began inside. */
+  function selectFrom(event) {
+    input.focus({ preventScroll: true });
+    const selection = doc.getSelection();
+    const place = (e, extend) => {
+      const range = nearestCaret(e.clientX, e.clientY);
+      if (!range) return;
+      if (extend && selection.rangeCount)
+        selection.extend(range.startContainer, range.startOffset);
+      else {
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      remember();
+    };
+    place(event, event.shiftKey);
+    const gesture = new doc.defaultView.AbortController();
+    const until = {
+      capture: true,
+      signal: doc.defaultView.AbortSignal.any([
+        gesture.signal,
+        localAbort.signal,
+      ]),
+    };
+    doc.addEventListener(
+      "pointermove",
+      (e) => {
+        if (e.pointerId !== event.pointerId) return;
+        if (e.buttons & 1) place(e, true);
+        else gesture.abort();
+      },
+      until,
+    );
+    for (const type of ["pointerup", "pointercancel"])
+      doc.addEventListener(type, () => gesture.abort(), until);
+  }
   for (const choice of ALIGNMENTS) {
     const b = action("Align " + choice, "", () => {
       const { first, last } = paragraphRange(
@@ -819,8 +913,12 @@ export function createTextEditor({
       input.style.lineHeight = Math.ceil(size * 1.4) + "px";
     },
     placeCaret(x, y) {
-      const range = doc.caretRangeFromPoint?.(x, y);
-      if (!range || !input.contains(range.startContainer)) {
+      const direct = doc.caretRangeFromPoint?.(x, y);
+      const range =
+        direct && input.contains(direct.startContainer)
+          ? direct
+          : nearestCaret(x, y);
+      if (!range) {
         input.setSelectionRange(input.value.length, input.value.length);
         return;
       }

@@ -66,6 +66,7 @@ export const BRIDGE_CAPABILITIES = {
     "toRatio",
     "waypoints",
     "labelOffset",
+    "labelAt",
     "labelWidth",
     "labelFontSize",
     "link",

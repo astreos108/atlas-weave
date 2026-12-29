@@ -35,6 +35,9 @@ export function createViewport({
   }
 
   function view() {
+    // Controls are measured on screen, so a zoom still in motion would put them
+    // where the cards were a moment ago.
+    for (const motion of transform.getAnimations()) motion.cancel();
     transform.style.transform = `translate(${board.pan.x}px,${board.pan.y}px) scale(${board.zoom})`;
     $(".atlasweave-percent").textContent = `${Math.round(board.zoom * 100)}%`;
     const layers = gridLayers(board.zoom, board.pan),

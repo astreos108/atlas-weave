@@ -256,6 +256,8 @@ try {
     'flowchart LR\n  x["Start"]\n  y["End"]\n  %% board-layout: {"version":1,"nodes":{"x":{"x":150,"y":150},"y":{"x":500,"y":250}}}',
   );
   await page.getByRole("button", { name: "Fit diagram", exact: true }).click();
+  // The view glides into place; measure the cards once they stand still.
+  await page.waitForTimeout(350);
   await page
     .getByRole("button", { name: "Connect shapes (C)", exact: true })
     .click();

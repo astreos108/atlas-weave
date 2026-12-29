@@ -19,17 +19,25 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 import { applyConnectorColor, shapeInk } from "./appearance.js";
+import { importedSizes, layoutSeed, spreadApart } from "./import-layout.js";
 import { mathLabel } from "./math-text.js";
 import { richLines, inlineRuns } from "./text-format.js";
 import {
-  projectedEdges,
   insetEndpoints,
   tipLength,
-  separateLane,
   connectorPath,
+  planConnectors,
+  stemEnds,
 } from "./connector-projection.js";
-import { pathMidpoint } from "./connector-routing.js";
-import { routeConnection } from "./connector-geometry.js";
+import {
+  labelAnchor,
+  labelBox,
+  labelTether,
+  placeLabel,
+} from "./connector-labels.js";
+/** Wider than this, a line of text is harder to read than a taller card. */
+const FIT_WIDTH = 320;
+const LEADER_DISTANCE = 14;
 const NS = "http://www.w3.org/2000/svg";
 const point = (matrix, x, y) => new DOMPoint(x, y).matrixTransform(matrix);
 const svgElement = (tag, attrs = {}, doc) => {
@@ -63,6 +71,27 @@ export function wrapText(text, width, measure = (s) => s.length * 8) {
     lines.push(line);
   }
   return lines;
+}
+/** Width of a styled run as the board draws it. */
+export function textMeasure(doc) {
+  const context = doc.createElement("canvas").getContext("2d");
+  return (text, run = {}, forceBold = false, size = 16) => {
+    context.font = `${run.italic ? "italic " : ""}${run.bold || forceBold ? "600 " : ""}${size}px ${run.code ? "monospace" : "system-ui"}`;
+    return context.measureText(text).width;
+  };
+}
+/**
+ * Give unplaced cards the size their text needs, and describe those boxes to
+ * the layout engine. Returns null when only the source can say how it is
+ * arranged (a group with its own direction).
+ */
+export function sizeForImport(model, source, doc, resolveTitle) {
+  const measure = textMeasure(doc);
+  const sizes = importedSizes(model.nodes, measure, resolveTitle);
+  for (const n of model.nodes) if (sizes.has(n.id)) n.size ??= sizes.get(n.id);
+  return model.nodes.some((n) => n.card) || /^\s*direction\s/m.test(source)
+    ? null
+    : layoutSeed(model, sizes, measure);
 }
 export function createLayout(svg, model, identify, options = {}) {
   const doc = svg.ownerDocument,
@@ -243,27 +272,26 @@ export function createLayout(svg, model, identify, options = {}) {
     applyConnectorColor(path, edge.color);
     applyConnectorColor(marker.firstElementChild, edge.color);
     g.append(hit, path);
-    let label, labelBox;
+    let label, labelBox, leader;
     if (edge.label) {
       labelBox = element("rect", { class: "atlasweave-edge-label-bg", rx: 5 });
       label = element("text", {
         "text-anchor": "middle",
         class: "atlasweave-wire-label",
       });
+      leader = element("line", { class: "atlasweave-label-leader" });
+      applyConnectorColor(leader, edge.color);
       const labelGroup = element("g", { "data-edge": index });
-      labelGroup.append(labelBox, label);
+      labelGroup.append(leader, labelBox, label);
       labelLayer.append(labelGroup);
     }
     wires.append(g);
-    return { edge, path, hit, label, labelBox, marker, geometry: null };
+    return { edge, path, hit, label, labelBox, leader, marker, geometry: null };
   });
   function position(n) {
     n.el.setAttribute("transform", `translate(${n.x},${n.y})`);
   }
-  function measureRun(text, run = {}, forceBold = false, size = 16) {
-    measureContext.font = `${run.italic ? "italic " : ""}${run.bold || forceBold ? "600 " : ""}${size}px ${run.code ? "monospace" : "system-ui"}`;
-    return measureContext.measureText(text).width;
-  }
+  const measureRun = textMeasure(doc);
   function textLines(n, size, width = n.width) {
     const inset =
       n.shape === "text" ? 0 : n.shape === "diamond" ? width * 0.55 : 32;
@@ -319,7 +347,7 @@ export function createLayout(svg, model, identify, options = {}) {
       120,
     );
     const width =
-      Math.ceil(Math.max(160, Math.min(640, natural + 40)) / 40) * 40;
+      Math.ceil(Math.max(160, Math.min(FIT_WIDTH, natural + 40)) / 40) * 40;
     const lines = richLines(
       n.label,
       width - (n.shape === "diamond" ? width * 0.55 : 32),
@@ -614,29 +642,60 @@ export function createLayout(svg, model, identify, options = {}) {
       position(n);
     }
   }
+  /** A label moved well away keeps a thin thread to the line it names. */
+  function drawLeader(link, geo, size) {
+    if (!link.leader) return;
+    const tether = labelTether(geo.points, geo.label, size);
+    link.leader.style.display = tether.gap > LEADER_DISTANCE ? "" : "none";
+    for (const [key, value] of Object.entries({
+      x1: tether.from.x,
+      y1: tether.from.y,
+      x2: tether.to.x,
+      y2: tether.to.y,
+    }))
+      link.leader.setAttribute(key, value);
+  }
+  /** The board as routed: a line being moved ends where the pointer has it. */
+  function plan(extra = null) {
+    const boxes = new Map(nodes),
+      edges = links.map((link, i) => {
+        const edge = { ...link.edge };
+        for (const [end, box] of [
+          ["from", link.previewFrom],
+          ["to", link.previewTo],
+        ])
+          if (box) {
+            edge[end] = `preview:${i}:${end}`;
+            // A loose end is a point in space, not something to route around.
+            boxes.set(edge[end], { ...box, id: edge[end] });
+          }
+        return edge;
+      });
+    if (!extra) return planConnectors(edges, boxes);
+    if (extra.box)
+      boxes.set(extra.edge.to, { ...extra.box, id: extra.edge.to });
+    return planConnectors([...edges, extra.edge], boxes).at(-1);
+  }
+  /** The route a new connection will get, exactly as it will be drawn. */
+  const previewRoute = (edge, box = null) => plan({ edge, box })?.points || [];
   function redraw() {
-    const projected = projectedEdges(
-        links.map((l) => l.edge),
-        nodes,
-      ),
-      routes = [],
-      stems = new Map(),
-      labelRects = [];
+    const planned = plan(),
+      ends = stemEnds(planned),
+      labelRects = [],
+      cards = [...nodes.values()]
+        .filter((n) => n.shape !== "frame")
+        .map((n) => ({
+          x: n.x - n.width / 2,
+          y: n.y - n.height / 2,
+          width: n.width,
+          height: n.height,
+        }));
     for (const [index, link] of links.entries()) {
-      const { path, hit, label, labelBox } = link,
-        edge = {
-          ...projected[index],
-          ...link.edge,
-          fromSide: link.previewFrom
-            ? link.edge.fromSide
-            : projected[index].fromSide,
-          toSide: link.previewTo ? link.edge.toSide : projected[index].toSide,
-          fromRatio: projected[index].fromRatio,
-          toRatio: projected[index].toRatio,
-        },
-        a = link.previewFrom || nodes.get(edge.from),
-        b = link.previewTo || nodes.get(edge.to);
-      if (!a || !b) continue;
+      const item = planned[index];
+      if (!item) continue;
+      const { path, hit, label, labelBox: background } = link,
+        { edge, geo } = item,
+        { a, b } = item;
       const width =
         edge.labelWidth ||
         Math.max(100, Math.min(240, Math.hypot(b.x - a.x, b.y - a.y) * 0.55));
@@ -653,90 +712,43 @@ export function createLayout(svg, model, identify, options = {}) {
           ? Math.max(...lines.map((s) => measureContext.measureText(s).width))
           : 0;
       measureContext.font = "16px system-ui";
-      const geo = routeConnection(
-        a,
-        b,
-        edge,
-        nodes.values(),
-        edge.from === edge.to,
-      );
       if (geo.points) {
-        // Branches of one stem may overlap each other, nothing else may.
-        const others = edge._stem
-          ? routes.filter((route) => stems.get(route) !== edge._stem)
-          : routes;
-        if (!edge.waypoints?.length)
-          geo.points = separateLane(geo.points, others);
+        const together = (other) =>
+          other && other !== item && item.stem && other.stem === item.stem;
+        const others = planned.flatMap((other) =>
+          other && other !== item && !together(other) && other.points
+            ? [other.points]
+            : [],
+        );
         // Markers scale with the 2px stroke.
-        const arrowSize = tipLength(geo.points, edge.bidirectional) / 2;
+        const shared = ends.get(item.stem);
+        const arrowSize =
+          Math.min(
+            tipLength(geo.points, edge.bidirectional),
+            shared?.tip ?? Infinity,
+          ) / 2;
         link.marker.setAttribute("markerWidth", arrowSize);
         link.marker.setAttribute("markerHeight", arrowSize);
-        geo.d = connectorPath(insetEndpoints(geo.points), others);
-        stems.set(geo.points, edge._stem);
-        routes.push(geo.points);
-        if (!edge.labelOffset && label) {
-          const b = pathMidpoint(geo.points);
-          geo.label = { ...b };
-          const candidates = [geo.label];
-          for (let i = 1; i < geo.points.length; i++) {
-            const a = geo.points[i - 1],
-              b = geo.points[i];
-            for (const t of [0.5, 0.25, 0.75])
-              candidates.push({
-                x: a.x + (b.x - a.x) * t,
-                y: a.y + (b.y - a.y) * t,
-              });
-          }
-          const occupied = [
-            ...labelRects,
-            ...[...nodes.values()]
-              .filter((n) => n.shape !== "frame")
-              .map((n) => ({
-                x: n.x - n.width / 2,
-                y: n.y - n.height / 2,
-                width: n.width,
-                height: n.height,
-              })),
-          ];
-          const fits = (p) => {
-            const r = {
-              x: p.x - textWidth / 2 - 8,
-              y: p.y - lines.length * fontSize * 0.7 - 10,
-              width: textWidth + 16,
-              height: lines.length * fontSize * 1.4 + 10,
-            };
-            return !occupied.some(
-              (b) =>
-                r.x < b.x + b.width + 8 &&
-                r.x + r.width > b.x - 8 &&
-                r.y < b.y + b.height + 8 &&
-                r.y + r.height > b.y - 8,
-            );
-          };
-          const offsetCandidates = candidates.flatMap(({ x, y }) => {
-            const dy = lines.length * fontSize * 1.4 + 20;
-            const dx = textWidth + 24;
-            return [
-              { x, y: y - dy },
-              { x, y: y + dy },
-              { x: x - dx, y },
-              { x: x + dx, y },
-            ];
-          });
-          geo.label = candidates.find(fits) ||
-            offsetCandidates.find(fits) || {
-              x: geo.label.x,
-              y:
-                Math.min(...occupied.map((r) => r.y)) -
-                lines.length * fontSize * 1.4 -
-                20,
-            };
-          labelRects.push({
-            x: geo.label.x - textWidth / 2 - 8,
-            y: geo.label.y - lines.length * fontSize * 0.7 - 10,
+        geo.d = connectorPath(insetEndpoints(geo.points, shared?.gap), others);
+        if (label) {
+          const size = {
             width: textWidth + 16,
-            height: lines.length * fontSize * 1.4 + 10,
-          });
+            height: lines.length * fontSize * 1.4 + 6,
+          };
+          geo.baseLabel = labelAnchor(geo.points, edge);
+          geo.label = edge.labelOffset
+            ? {
+                x: geo.baseLabel.x + edge.labelOffset.x,
+                y: geo.baseLabel.y + edge.labelOffset.y,
+              }
+            : placeLabel(geo.points, size, {
+                cards,
+                labels: labelRects,
+                lines: others,
+                siblings: planned.filter(together).map((other) => other.points),
+              });
+          labelRects.push(labelBox(geo.label, size));
+          drawLeader(link, geo, size);
         }
       }
       link.geometry = geo;
@@ -794,7 +806,7 @@ export function createLayout(svg, model, identify, options = {}) {
           width: box.width + 12,
           height: box.height + 6,
         }))
-          labelBox.setAttribute(key, value);
+          background.setAttribute(key, value);
       }
     }
     // Give Electron a real SVG viewport. A 1px viewport with visible overflow
@@ -856,6 +868,12 @@ export function createLayout(svg, model, identify, options = {}) {
       );
     } else resize(n.id, { width: n.width, height: n.height });
   }
+  const loose = [...nodes.values()].filter(
+    (n) => !n.position && n.shape !== "frame",
+  );
+  const spread = spreadApart(loose);
+  if (spread > 1)
+    for (const n of loose) move(n.id, { x: n.x * spread, y: n.y * spread });
   for (const f of frames)
     if (!f.position) {
       const members = f.members.map((id) => nodes.get(id)).filter(Boolean);
@@ -931,6 +949,7 @@ export function createLayout(svg, model, identify, options = {}) {
     neededHeight,
     alignmentBox,
     redraw,
+    previewRoute,
     bounds,
     positions() {
       return Object.fromEntries(

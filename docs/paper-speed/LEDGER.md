@@ -77,6 +77,13 @@ existing suites plus 2 new), `npm run verify:reproducible` and `npm audit` all
 exited 0. `main.js` is 1,038,910 bytes, under the 5 MB sync limit. The live MCP
 test was not run, because no scratch bridge is configured.
 
+## Corrections from the recordings
+
+Two later recordings showed that some rows above were too narrow. Row 15 missed
+equal gaps in wide rows, row 24 left labelled branches without a stem, row 35
+covered clicking outside but not a card's own padding, and row 37 left a yellow
+line under Highlight. See [RECORDINGS](RECORDINGS.md).
+
 ## Known limits
 
 - Native Obsidian, real IME, trackpad feel and restart behaviour are untested.

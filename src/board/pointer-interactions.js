@@ -49,7 +49,28 @@ export function createPointerInteractions({
   connect,
   child,
   setTool,
+  announce,
 }) {
+  /** Drawn routes of lines a gesture is not about, to report side effects. */
+  const otherRoutes = (ids) =>
+    new Map(
+      board.layout.links.flatMap((link, i) =>
+        ids.includes(link.edge.from) || ids.includes(link.edge.to)
+          ? []
+          : [[i, JSON.stringify(link.geometry?.points)]],
+      ),
+    );
+  function reportReroutes(before) {
+    let count = 0;
+    for (const [i, points] of before || [])
+      if (JSON.stringify(board.layout.links[i]?.geometry?.points) !== points)
+        count++;
+    if (count)
+      announce(
+        `${count === 1 ? "1 other line" : `${count} other lines`} rerouted to stay clear.`,
+      );
+  }
+
   function startResize(e) {
     const corner = e.target.closest("[data-resize]")?.dataset.resize;
     if (e.button !== 0 || !corner || !board.selected) return;
@@ -70,6 +91,7 @@ export function createPointerInteractions({
       width: n.width,
       height: n.height,
       positions: board.layout.positions(),
+      routes: otherRoutes([board.selected]),
       moved: false,
     };
     canvas.dataset.resizeCursor = corner;
@@ -212,6 +234,7 @@ export function createPointerInteractions({
           positions: board.layout.positions(),
           edges: board.layout.links.map((l) => structuredClone(l.edge)),
         };
+        board.drag.routes = otherRoutes(board.drag.ids);
       } else if (!e.target.closest("[data-edge]")) {
         const base = e.shiftKey ? new Set(board.selection) : new Set();
         board.selection = base;
@@ -689,7 +712,10 @@ export function createPointerInteractions({
       return;
     }
     if (done.kind === "marquee") {
-      if (cancel) board.selection = done.base;
+      // Only Escape takes a finished-looking selection back. Losing the
+      // pointer or the window keeps what the box already covered.
+      if (cancel && (e.type === "keydown" || !done.moved))
+        board.selection = done.base;
       syncSelection();
       selectionControls();
       return;
@@ -714,6 +740,7 @@ export function createPointerInteractions({
           if (node.shape === "text") node.textWrap = true;
           node.position = positions[done.id];
         });
+        reportReroutes(done.routes);
       }
       placeControls();
       return;
@@ -774,6 +801,7 @@ export function createPointerInteractions({
           updateFrameMembership(m, roots);
           m.edges = edges;
         });
+        reportReroutes(done.routes);
       }
     }
     if (

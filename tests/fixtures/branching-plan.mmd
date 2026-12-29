@@ -1,0 +1,52 @@
+flowchart TD
+    A["The season starts<br/>What should we plant today?"]
+    A --> B["Is there something we already know we need or want to grow?"]
+    A --> C["Check what the garden needs this week"]
+    A --> D["How is the weather looking for the next few days?"]
+    B --> B1["Something we promised or left unfinished"]
+    B --> B2["Something important to us<br/>that we want to make progress on"]
+    B --> B3["Something new we noticed<br/>that we should write down"]
+    C --> C1["Where does it have to go?<br/>Beds, borders, containers,<br/>greenhouse and shared plots"]
+    C --> C2["What is due soon?<br/>Seedlings, pruning, feeding,<br/>deliveries and repairs"]
+    C --> C3["What were we working on?<br/>Paths, fences, trellises<br/>and the next unfinished step"]
+    D --> D1["How much time and energy do we have?"]
+    D --> D2["Do we need water, shade,<br/>shelter, support or time to wait?"]
+    B1 --> E["What actually deserves our attention today?"]
+    B2 --> E
+    B3 --> E
+    C1 --> E
+    C2 --> E
+    C3 --> E
+    D1 --> E
+    D2 --> E
+    E --> F1["What happens if we wait?"]
+    E --> F2["What would make today worthwhile?"]
+    E --> F3["What needs to happen<br/>before we can do the other things?"]
+    F1 --> G["Choose what matters today"]
+    F2 --> G
+    F3 --> G
+    G --> H["Can we realistically do all of this?<br/>Consider the light left after<br/>watering, travel,<br/>meals, breaks and rain"]
+    H -->|It fits| I["What should we start with?"]
+    H -->|Not sure| J["What are we missing?<br/>A soil test, instructions,<br/>materials or a second opinion"]
+    H -->|Too much| K["What can wait, become smaller,<br/>be shared or be dropped?"]
+    J --> G
+    K --> G
+    I --> L["What can we meaningfully move forward<br/>with the time, tools and<br/>people we have?"]
+    L --> M{"Do we know how to begin?"}
+    M -->|Yes| N["Start the next concrete step"]
+    M -->|No| O["Make it startable<br/>Clear the bed, find materials,<br/>ask for help or choose a smaller step"]
+    O --> N
+    N --> P{"As the day unfolds,<br/>does this plan still make sense?"}
+    P -->|Yes| Q["Keep going, take a break,<br/>or move to the next bed"]
+    P -->|Avoiding it| R["What is making it hard?<br/>Confusion, heat, task size,<br/>tools or competing priorities"]
+    P -->|Something changed| S["What changed?<br/>New weather, a delivery,<br/>a broken tool or new help"]
+    R --> O
+    S --> H
+    Q --> T["Later, ask<br/>Did today move the garden toward what matters?"]
+    T --> U1["What did we actually try or plant?"]
+    T --> U2["What changed as a result?<br/>What will we only know later?"]
+    T --> U3["Was the approach worth the effort?<br/>What should we keep or change?"]
+    U1 --> V["Leave a clear note for next time"]
+    U2 --> V
+    U3 --> V
+    V --> A

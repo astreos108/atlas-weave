@@ -63,6 +63,10 @@ Ordinary typing and replacement events retain native text nodes, allowing macOS 
 
 Connector handles translate pointer gestures into one board change. `thought-placement.js` resolves a collision-free box for both the hover or drop preview and the committed thought. Route previews and committed edges share geometry and obstacle routing in `connector-geometry.js`. A center attachment uses the existing zero ratio with no fixed side, so the facing edge is derived as shapes move. Explicit sides and manual waypoints remain part of the saved route. Preview shapes and routes live only in the canvas overlay.
 
+`planConnectors` in `connector-projection.js` plans the whole board: sides, then ports and shared stems, then routes from short to long, then lanes. Hops are drawn once every route is known. A connection preview asks the same planner through `layout.previewRoute`, so the result matches. None of this is saved. `connector-labels.js` places labels; a moved label saves `labelAt`, a fraction along the route, with `labelOffset` relative to that point. Edges without `labelAt` keep the older midpoint reference.
+
+`import-layout.js` measures imported cards before Mermaid arranges them. It lays out a stand-in flowchart whose labels have those sizes and falls back to the original source if that fails.
+
 Board presentation uses the light and dark token blocks at the top of `styles.css`. `appearance.js` owns saved swatch mappings, shape ink selection, and board paper presets. Frame preview and editor inherit the same frame ink token. Connector lines, markers, and controls resolve the same palette mapping without storing theme colors in Mermaid.
 
 The inline link picker reads an unfinished wikilink at the editor's caret and replaces that source range on selection. The Obsidian adapter searches note metadata and reads paragraph text only for block suggestions in the chosen note. Creating a paragraph anchor uses the Vault API with a full snapshot check before writing. Same-board links store a shape ID in a reserved `@shape:` target and resolve through the board view. A shape's toolbar link remains separate from the links in its text.

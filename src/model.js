@@ -24,6 +24,9 @@ const entities = {
 };
 export const decode = (s) =>
   s.replace(/#(?:quot|91|93|124|59|38|35|10);/g, (x) => entities[x]);
+/** Mermaid's line break tag is a line break here; code spans stay literal. */
+const breakLines = (s) =>
+  s.replace(/(`[^`\n]*`)|\s*<br\s*\/?>[ \t]*/gi, (_, code) => code ?? "\n");
 export const encode = (s) =>
   s.replace(/\r\n?/g, "\n").replace(
     /[&"[\]|;#\n]/g,
@@ -362,6 +365,11 @@ export function parse(source) {
                 Math.abs(e.labelOffset.y) > 1e7)
             )
               return null;
+            if (
+              e.labelAt !== undefined &&
+              (!Number.isFinite(e.labelAt) || e.labelAt < 0 || e.labelAt > 1)
+            )
+              return null;
             for (const r of [e.fromRatio, e.toRatio])
               if (r !== undefined && (!Number.isFinite(r) || r < -1 || r > 1))
                 return null;
@@ -400,7 +408,7 @@ export function parse(source) {
       if (model.nodes.some((n) => n.id === m[1])) return null;
       model.nodes.push({
         id: m[1],
-        label: decode(m[3] ?? m[4] ?? m[5]),
+        label: breakLines(decode(m[3] ?? m[4] ?? m[5])),
         shape:
           m[4] !== undefined
             ? "diamond"
@@ -416,7 +424,7 @@ export function parse(source) {
       model.edges.push({
         from: m[1],
         to: m[4],
-        label: decode((m[3] || "").replace(/^"([^"]*)"$/, "$1")),
+        label: breakLines(decode((m[3] || "").replace(/^"([^"]*)"$/, "$1"))),
         ...(m[2] === "-.->" ? { dotted: true } : {}),
         ...(m[2] === "<-->" ? { bidirectional: true } : {}),
       });
@@ -493,6 +501,7 @@ export function parse(source) {
         "toRatio",
         "waypoints",
         "labelOffset",
+        "labelAt",
         "labelFontSize",
         "link",
       ])
@@ -576,6 +585,7 @@ export function serialize(model) {
             "toRatio",
             "waypoints",
             "labelOffset",
+            "labelAt",
             "labelFontSize",
             "link",
           ]
@@ -593,6 +603,7 @@ export function serialize(model) {
         [
           "waypoints",
           "labelOffset",
+          "labelAt",
           "fromRatio",
           "toRatio",
           "labelFontSize",
