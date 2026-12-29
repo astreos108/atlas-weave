@@ -127,6 +127,40 @@ try {
     `toolbar clear of the map: ${JSON.stringify({ bar, box })}`,
   );
 
+  // The plus buttons of a card beside the map stay underneath it.
+  const near = await node(23).boundingBox();
+  await page.mouse.move(near.x + near.width / 2, near.y + near.height / 2);
+  await page.mouse.wheel(
+    near.x + near.width / 2 - (box.x + box.width / 2),
+    near.y + near.height - (box.y - 20),
+  );
+  await page.waitForTimeout(100);
+  const covered = await page.evaluate(() => {
+    const map = document
+      .querySelector(".atlasweave-minimap")
+      .getBoundingClientRect();
+    return [...document.querySelectorAll(".atlasweave-quick-add")]
+      .map((el) => el.getBoundingClientRect())
+      .map((b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 }))
+      .filter(
+        (p) =>
+          p.x > map.left &&
+          p.x < map.right &&
+          p.y > map.top &&
+          p.y < map.bottom,
+      )
+      .map(
+        (p) =>
+          !!document.elementFromPoint(p.x, p.y).closest(".atlasweave-minimap"),
+      );
+  });
+  assert.deepEqual(covered, [true], "the map is on top of a plus button");
+  await page.mouse.wheel(
+    -(near.x + near.width / 2 - (box.x + box.width / 2)),
+    -(near.y + near.height - (box.y - 20)),
+  );
+  await page.waitForTimeout(100);
+
   // Moving a card moves it on the map.
   const mark = page.locator(".atlasweave-minimap-selected"),
     before = await mark.boundingBox(),
