@@ -1,31 +1,33 @@
 # Changelog
 
-## Unreleased: a first-use guide
+## 0.15.0 — Cleaner boards, a minimap and a first-use guide
+
+### First-use guide
 
 - New users get a short guide on their first board: add a shape, move it, change its text and connect a new idea. Each step is checked off when you do it. Progress is kept between boards, and the guide does not come back after you finish or skip it.
 - Open the guide again from More board options, or with the "Show the board guide" command.
 - The "Drag shapes to move" tip no longer pops up each time the pointer rests on the board.
 
-## Unreleased: fixes from the Obsidian check
+### Overlap fixes
 
 - The handles and toolbar of a selected card go back to the card when you leave a presentation.
 - Opening the color palette closes the menu that was open, so they no longer overlap.
 - The plus buttons of a card no longer show on top of the minimap.
 - The zoom controls sit above the status bar of Obsidian, which covered their corner.
 
-## Unreleased: minimap
+### Minimap
 
 - A map of the board opens above the zoom controls when the board is larger than the view, and folds away when it fits. The part you are looking at is bright and outlined; the rest is dimmed.
 - Click the map to go somewhere, or drag the outline to look around. Selected shapes are outlined on the map too.
 
-## Unreleased: softer toolbars
+### Softer toolbars
 
 - Every toolbar and menu has one look: a soft raised bar, sunken groups and a raised button for what is active or under the pointer. It follows the light, dark and color themes.
 - Resting on a tool shows its name and shortcut right away, with the keys of your computer. The text tools now show theirs too.
 - Related tools sit together, with dividers between groups.
 - Shape type, text sizing, connector direction, routing and label width are symbols instead of words. Their tips say what each one does.
 
-## Unreleased: less manual routing
+### Less manual routing
 
 - Clicking anywhere in a card you are editing keeps you editing and moves the caret.
 - Double-clicking a tight gap or right beside a line no longer adds a card. Neither does letting go of a new line right beside the card it came from.
@@ -38,7 +40,7 @@
 - Same width and Same size in the Arrange menu.
 - Shortcuts are printed on the tools.
 
-## Unreleased: clear toolbars
+## 0.14.1 — Clear toolbars
 
 - Selection, text and color toolbars no longer cover neighboring cards, frame titles or connection labels. They take the closest free spot, and stay put while you pan.
 - Quick zoom steps with a card selected no longer leave its toolbar on top of other cards.
