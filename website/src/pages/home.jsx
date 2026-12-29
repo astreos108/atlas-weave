@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { BoardSource } from "@/components/board-source";
+import { Loop } from "@/components/loop";
 import { Questions } from "@/components/questions";
 import { SiteFrame } from "@/components/site-frame";
 import { Button } from "@/components/ui/button";
@@ -8,11 +9,11 @@ import { boards } from "@/content/boards";
 import { links } from "@/content/links";
 
 const features = [
-  ["add", "Add ideas fast", "Select a box and click a plus sign, or press Tab. The new box is connected for you.", "A selected box with plus signs on its sides and a small toolbar above it."],
-  ["link", "Link to your notes", "Type [[ in a box to find a note, a heading or one paragraph.", "A list of matching notes under a box where the letters Bre were typed."],
-  ["frames", "Group with frames", "Put related boxes in a frame. When you drag the frame, the boxes move with it.", "Two frames named Decided and Still open, each with two boxes."],
+  ["add", "Add ideas fast", "Select a box and click a plus sign, or press Tab. The new box is connected for you.", "A press of Tab adds a connected box, and its name is typed in.", true],
+  ["link", "Link to your notes", "Type [[ in a box to find a note, a heading or one paragraph.", "Two brackets are typed in a box. A list of notes opens, and Brew log becomes a link.", true],
+  ["frames", "Group with frames", "Put related boxes in a frame. When you drag the frame, the boxes move with it.", "A frame named Decided is dragged, and its two boxes move with it.", true],
   ["cards", "Add tables, code and equations", "Keep the numbers and the formula next to the idea they explain.", "A small table, an equation and a code block on one board."],
-  ["present", "Present a board", "Go from box to box with the arrow keys. You do not need slides.", "A board in presentation view, with previous, next and close buttons."],
+  ["present", "Present a board", "Go from box to box with the arrow keys. You do not need slides.", "A presentation goes through four boxes, one at a time.", true],
   ["copy", "Copy as an image", "Copy a full board or one selection as PNG or SVG. Then paste it in another app.", "A menu with Copy as PNG and Copy as SVG."],
 ];
 
@@ -81,12 +82,9 @@ export function Home({ root }) {
         <section className="grid grid-cols-1 items-center gap-8 md:grid-cols-[1.6fr_1fr] md:gap-14">
           <figure>
             <Card>
-              <video className="h-auto w-full" controls muted playsInline preload="metadata" poster={`${media}coffee-demo-poster.webp`} width="1600" height="1012" aria-label="Screen recording, 12 seconds, no sound. It shows a paste, four moves and one click on a link.">
-                <source src={`${media}coffee-demo.mp4`} type="video/mp4" />
-                <a href={`${media}coffee-demo.mp4`}>Download the recording</a>
-              </video>
+              <Loop src={`${media}coffee-demo.mp4`} poster={`${media}coffee-demo-poster.webp`} width="1600" height="1012" label="A flowchart is pasted on an empty board. Then four boxes are moved, and their arrows follow." />
             </Card>
-            <figcaption className="mt-3 text-sm text-muted-foreground">AtlasWeave 0.14.1 in Obsidian. 12 seconds, no sound.</figcaption>
+            <figcaption className="mt-3 text-sm text-muted-foreground">AtlasWeave 0.14.1 in Obsidian.</figcaption>
           </figure>
           <div>
             <h2 className="title">Paste a flowchart. Then move it.</h2>
@@ -97,14 +95,10 @@ export function Home({ root }) {
         <section className="grid grid-cols-1 items-center gap-8 md:grid-cols-[1fr_1.6fr] md:gap-14">
           <div>
             <h2 className="title">Click an idea to open its paragraph.</h2>
-            <p className="mt-4 leading-7 text-muted-foreground">A diagram is short. Your notes have the details. In this board, “Taste again” links to one paragraph in the brew log. Click it, and Obsidian opens the note and highlights that paragraph.</p>
+            <p className="mt-4 leading-7 text-muted-foreground">A diagram is short. Your notes have the details. In this board, “Taste again” links to one paragraph in the brew log. Click it, and Obsidian opens the note and highlights that paragraph. Pin the board first if you want the note to open next to it.</p>
           </div>
-          <Card className="grid grid-cols-1 gap-5 p-5 sm:p-8">
-            <img className="h-auto w-56 max-w-full" src={`${media}linked-idea.webp`} width="460" height="216" loading="lazy" alt="The box Taste again, underlined, with a link icon in its corner." />
-            <picture className="w-full border-t pt-5">
-              <source media="(max-width: 640px)" srcSet={`${media}linked-paragraph-narrow.webp`} width="1070" height="420" />
-              <img className="h-auto w-full" src={`${media}linked-paragraph.webp`} width="1400" height="300" loading="lazy" alt="The brew log in Obsidian. The highlighted paragraph says: Two clicks finer. The brew took three minutes and tasted sweet, with no sour edge. Keep this grind." />
-            </picture>
+          <Card>
+            <Loop src={`${media}link-demo.mp4`} poster={`${media}link-demo-poster.webp`} width="1568" height="960" label="A board and a note are side by side. A click on the box Taste again opens the brew log and highlights one paragraph." />
           </Card>
         </section>
 
@@ -119,9 +113,13 @@ export function Home({ root }) {
         <div className="wrap">
           <Heading title="The tools you need to make a clear map" />
           <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map(([id, name, text, alt]) => (
+            {features.map(([id, name, text, alt, moves]) => (
               <Card as="li" key={id}>
-                <img className="h-auto w-full border-b" src={`${media}feature-${id}.webp`} width="840" height="525" loading="lazy" alt={alt} />
+                {moves ? (
+                  <Loop className="border-b" src={`${media}feature-${id}.mp4`} poster={`${media}feature-${id}.webp`} width="840" height="526" label={alt} />
+                ) : (
+                  <img className="h-auto w-full border-b" src={`${media}feature-${id}.webp`} width="840" height="525" loading="lazy" alt={alt} />
+                )}
                 <div className="p-5">
                   <h3 className="font-semibold tracking-tight">{name}</h3>
                   <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{text}</p>

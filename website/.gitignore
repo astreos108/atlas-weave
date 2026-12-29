@@ -2,3 +2,4 @@
 !public/templates/files/*.board
 !src/content/*.board
 .ssr/
+.vercel/

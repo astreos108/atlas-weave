@@ -28,16 +28,17 @@ npm run dev
 
 ## Publish
 
-The site is not published yet. Pull requests and merges do not publish it.
+The site is not published yet. It will run on Vercel. Pull requests and merges do not publish it, because `vercel.json` turns off automatic Git deployments.
 
-Set up GitHub Pages once:
+Do this once, from the `website` folder on `main`:
 
-1. In the repository, open Settings, then Pages. Set the source to GitHub Actions.
-2. On the same page, set the custom domain to `atlasweave.yinsightful.com`. Do this before you add the DNS record, so that nobody else can claim the name.
-3. At the DNS provider for `yinsightful.com`, add a `CNAME` record. The host is `atlasweave` and the value is `astreos108.github.io`.
-4. When GitHub has made the certificate, select Enforce HTTPS.
+1. Run `npx vercel link` and make a new project named `atlasweave-website`. Do not select an existing project.
+2. Run `npx vercel deploy --prod`. Open the `vercel.app` address and check both pages.
+3. Run `npx vercel domains add atlasweave.yinsightful.com atlasweave-website`.
+4. Run `npx vercel domains verify atlasweave.yinsightful.com --project atlasweave-website`. It shows the DNS record to add.
+5. In Squarespace, open the DNS settings for `yinsightful.com`. Add that one `CNAME` record with the host `atlasweave`. Do not change or remove any other record.
 
-To publish, open Actions, choose Publish website, and run it on `main`.
+To publish again, run `npx vercel deploy --prod` from `main`.
 
 ## Look
 
@@ -47,4 +48,6 @@ The icon comes from the AtlasWeave file in Figma. `public/icon.svg` is the origi
 
 ## Pictures and recording
 
-The screenshots and the recording show AtlasWeave 0.14.1 in Obsidian 1.16.2, with a white board, no dots and example notes in a test vault. The coffee text on the home page comes from the two saved files in `src/content/`. When the interface changes, take new pictures and update the version in the recording's caption.
+The screenshots and the clips show AtlasWeave 0.14.1 in Obsidian 1.16.2, with a white board, no dots and example notes in a test vault. The coffee text on the home page comes from the two saved files in `src/content/`. When the interface changes, take new pictures and clips, and update the version in the caption.
+
+The clips are silent MP4 files that repeat. They are smaller and smoother than GIFs. `src/components/loop.jsx` plays a clip only while it is on screen and gives each one a pause button. If a person asks for less motion, the clip stays on its still picture.
