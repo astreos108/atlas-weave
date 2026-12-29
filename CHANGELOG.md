@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: quieter board
+
+- The "Drag shapes to move" tip no longer pops up each time the pointer rests on the board. An empty board shows how to add, move and edit a shape instead, until it has its first shape.
+
 ## Unreleased: minimap
 
 - A map of the board opens above the zoom controls when the board is larger than the view, and folds away when it fits. The part you are looking at is bright and outlined; the rest is dimmed.

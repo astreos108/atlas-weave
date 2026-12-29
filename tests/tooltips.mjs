@@ -71,6 +71,38 @@ try {
   await page.locator(".atlasweave-text-tools [aria-label=Bold]").hover();
   await tip.waitFor();
   assert.match(await tip.textContent(), /^Bold: (⌘|Ctrl) \+ B$/);
+
+  // Obsidian pops up any aria-label under the pointer. The board has a name
+  // for screen readers, but its how-to shows only while the board is empty.
+  const canvas = page.locator(".atlasweave-canvas"),
+    empty = page.locator(".atlasweave-empty");
+  assert.equal(await canvas.getAttribute("aria-label"), null);
+  assert.equal(
+    await page
+      .locator(".atlasweave-workspace")
+      .evaluate((el) => el.closest("[aria-label],[title]")),
+    null,
+  );
+  assert.match(
+    await canvas.evaluate(
+      (el) =>
+        document.getElementById(el.getAttribute("aria-labelledby")).textContent,
+    ),
+    /^Board\. Drag shapes to move/,
+  );
+  assert.equal(await empty.isVisible(), false);
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "atlasweave-board-v1",
+      JSON.stringify({ source: "flowchart LR\n", title: "Empty" }),
+    ),
+  );
+  await page.reload();
+  await empty.waitFor();
+  assert.match(await empty.textContent(), /Drag a shape to move it/);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await page.mouse.dblclick(600, 600);
+  await empty.waitFor({ state: "hidden" });
   assert.deepEqual(errors, []);
   console.log("PASS: toolbar tips, shortcuts and restored titles.");
 } finally {
