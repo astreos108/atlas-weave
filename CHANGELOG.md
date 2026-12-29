@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: minimap
+
+- A map of the board opens above the zoom controls when the board is larger than the view, and folds away when it fits. The part you are looking at is bright and outlined; the rest is dimmed.
+- Click the map to go somewhere, or drag the outline to look around. Selected shapes are outlined on the map too.
+
 ## Unreleased: softer toolbars
 
 - Every toolbar and menu has one look: a soft raised bar, sunken groups and a raised button for what is active or under the pointer. It follows the light, dark and color themes.

@@ -606,12 +606,68 @@
   position: absolute;
   right: 20px;
   bottom: 18px;
-  display: flex;
-  align-items: center;
-  gap: 2px;
   padding: 4px;
   border-radius: 14px;
   z-index: 5;
+}
+.atlasweave-zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+/* The map takes the width of the controls, so they stay where they are. */
+.atlasweave-minimap {
+  position: relative;
+  height: 118px;
+  margin-bottom: 4px;
+  border-radius: 10px;
+  background: var(--well);
+  box-shadow: var(--well-shadow);
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+}
+.atlasweave-mapped .atlasweave-zoom {
+  animation: atlasweave-unfold 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes atlasweave-unfold {
+  from {
+    clip-path: inset(118px -40px -40px round 14px);
+  }
+  to {
+    clip-path: inset(-40px round 14px);
+  }
+}
+.atlasweave-minimap-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.atlasweave-minimap-card {
+  fill: color-mix(in srgb, var(--map-fill) 45%, var(--map-stroke));
+}
+.atlasweave-minimap-text {
+  fill: color-mix(in srgb, var(--ink) 28%, transparent);
+}
+.atlasweave-minimap-frame {
+  fill: color-mix(in srgb, var(--ink) 5%, transparent);
+  stroke: color-mix(in srgb, var(--ink) 28%, transparent);
+}
+.atlasweave-minimap-line {
+  stroke-width: 1.5;
+}
+.atlasweave-minimap-selected {
+  stroke: var(--purple);
+  stroke-width: 1.5;
+}
+.atlasweave-minimap-veil {
+  fill: color-mix(in srgb, var(--well) 62%, transparent);
+}
+.atlasweave-minimap-view {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 75%, transparent);
+  stroke-width: 1.5;
 }
 .atlasweave-zoom button {
   border: 0;
@@ -1052,6 +1108,9 @@
   z-index: 8;
   padding: 10px 16px;
   box-shadow: 0 4px 20px color-mix(in srgb, var(--shadow) 7%, transparent);
+}
+.atlasweave[data-theme].atlasweave-mapped .atlasweave-recover {
+  bottom: 199px;
 }
 .atlasweave-guides {
   position: absolute;
