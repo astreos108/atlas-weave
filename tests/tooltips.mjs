@@ -67,6 +67,18 @@ try {
     "Text sizing: Resize the text to fit the box",
   );
 
+  // Only one menu of the toolbar is open at a time.
+  const menu = page.locator(".atlasweave-selection-menu"),
+    palette = page.locator(".atlasweave-palette"),
+    color = page.locator('.atlasweave-context [data-selection="color"]');
+  await page.locator(".node").first().click();
+  await sizing.click();
+  await menu.waitFor();
+  await color.click();
+  await palette.waitFor();
+  assert.ok(await menu.isHidden(), "the color palette replaces the menu");
+  await color.click();
+
   await page.locator(".node").first().dblclick();
   await page.locator(".atlasweave-text-tools [aria-label=Bold]").hover();
   await tip.waitFor();

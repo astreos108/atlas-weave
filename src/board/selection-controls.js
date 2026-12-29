@@ -959,6 +959,8 @@ export function createSelectionControls({
           edge.routing = "auto";
         });
       if (action === "color") {
+        // One menu at a time: the palette opens where the others do.
+        closeMenu(false);
         if (palette.hidden) showPalette();
         else palette.hidden = true;
         placeControls();

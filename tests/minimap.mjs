@@ -127,6 +127,40 @@ try {
     `toolbar clear of the map: ${JSON.stringify({ bar, box })}`,
   );
 
+  // The plus buttons of a card beside the map stay underneath it.
+  const near = await node(23).boundingBox();
+  await page.mouse.move(near.x + near.width / 2, near.y + near.height / 2);
+  await page.mouse.wheel(
+    near.x + near.width / 2 - (box.x + box.width / 2),
+    near.y + near.height - (box.y - 20),
+  );
+  await page.waitForTimeout(100);
+  const covered = await page.evaluate(() => {
+    const map = document
+      .querySelector(".atlasweave-minimap")
+      .getBoundingClientRect();
+    return [...document.querySelectorAll(".atlasweave-quick-add")]
+      .map((el) => el.getBoundingClientRect())
+      .map((b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 }))
+      .filter(
+        (p) =>
+          p.x > map.left &&
+          p.x < map.right &&
+          p.y > map.top &&
+          p.y < map.bottom,
+      )
+      .map(
+        (p) =>
+          !!document.elementFromPoint(p.x, p.y).closest(".atlasweave-minimap"),
+      );
+  });
+  assert.deepEqual(covered, [true], "the map is on top of a plus button");
+  await page.mouse.wheel(
+    -(near.x + near.width / 2 - (box.x + box.width / 2)),
+    -(near.y + near.height - (box.y - 20)),
+  );
+  await page.waitForTimeout(100);
+
   // Moving a card moves it on the map.
   const mark = page.locator(".atlasweave-minimap-selected"),
     before = await mark.boundingBox(),
@@ -137,6 +171,28 @@ try {
   await page.waitForTimeout(50);
   assert.ok((await mark.boundingBox()).x < before.x - 5);
   await page.mouse.up();
+
+  // Leaving a presentation puts the handles back on the card at once.
+  await page.locator("[data-action=more]").click();
+  await page.locator("[data-action=present]").click();
+  await map.waitFor({ state: "hidden" });
+  await page.waitForTimeout(300);
+  await page.locator("[data-action=exit-present]").click();
+  await page.waitForTimeout(400);
+  const outline = await page
+      .locator(".atlasweave-selection-bounds")
+      .boundingBox(),
+    presented = await page
+      .locator(".node.atlasweave-selected .atlasweave-shape-body")
+      .first()
+      .boundingBox();
+  assert.ok(
+    Math.abs(outline.x - presented.x) < 4 &&
+      Math.abs(outline.width - presented.width) < 6,
+    `outline on the card: ${JSON.stringify({ outline, presented })}`,
+  );
+  for (let i = 0; i < 12; i++) await zoomIn.click();
+  await map.waitFor();
 
   // Zoom to content sits above the map; narrow panes go without a map.
   await page.mouse.move(600, 400);

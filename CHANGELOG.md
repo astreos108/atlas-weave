@@ -6,6 +6,13 @@
 - Open the guide again from More board options, or with the "Show the board guide" command.
 - The "Drag shapes to move" tip no longer pops up each time the pointer rests on the board.
 
+## Unreleased: fixes from the Obsidian check
+
+- The handles and toolbar of a selected card go back to the card when you leave a presentation.
+- Opening the color palette closes the menu that was open, so they no longer overlap.
+- The plus buttons of a card no longer show on top of the minimap.
+- The zoom controls sit above the status bar of Obsidian, which covered their corner.
+
 ## Unreleased: minimap
 
 - A map of the board opens above the zoom controls when the board is larger than the view, and folds away when it fits. The part you are looking at is bright and outlined; the rest is dimmed.
