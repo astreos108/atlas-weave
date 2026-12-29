@@ -1,15 +1,17 @@
 # Changelog
 
+## Unreleased: a first-use guide
+
+- New users get a short guide on their first board: add a shape, move it, change its text and connect a new idea. Each step is checked off when you do it. Progress is kept between boards, and the guide does not come back after you finish or skip it.
+- Open the guide again from More board options, or with the "Show the board guide" command.
+- The "Drag shapes to move" tip no longer pops up each time the pointer rests on the board.
+
 ## Unreleased: fixes from the Obsidian check
 
 - The handles and toolbar of a selected card go back to the card when you leave a presentation.
 - Opening the color palette closes the menu that was open, so they no longer overlap.
 - The plus buttons of a card no longer show on top of the minimap.
 - The zoom controls sit above the status bar of Obsidian, which covered their corner.
-
-## Unreleased: quieter board
-
-- The "Drag shapes to move" tip no longer pops up each time the pointer rests on the board. An empty board shows how to add, move and edit a shape instead, until it has its first shape.
 
 ## Unreleased: minimap
 

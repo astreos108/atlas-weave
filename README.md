@@ -48,6 +48,8 @@ Existing Markdown notes with a Mermaid block can open through **Open current not
 
 ## Everyday controls
 
+The first board you open after a new install has a short guide. To see it again, use **More board options → Show the guide** or the **Show the board guide** command.
+
 | Action | Control |
 |---|---|
 | Move / select | Drag a shape; Shift-click adds/removes from selection; drag blank canvas for a box selection |
