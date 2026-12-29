@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: fixes from the Obsidian check
+
+- The handles and toolbar of a selected card go back to the card when you leave a presentation.
+
 ## Unreleased: minimap
 
 - A map of the board opens above the zoom controls when the board is larger than the view, and folds away when it fits. The part you are looking at is bright and outlined; the rest is dimmed.

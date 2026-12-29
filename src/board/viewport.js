@@ -26,12 +26,12 @@ export function createViewport({
       diagram.querySelector("svg").getScreenCTM().inverse(),
     );
   }
+  /** Where a board point is headed on screen, even while a zoom is moving. */
   function toLocal(p) {
-    const screen = new DOMPoint(p.x, p.y).matrixTransform(
-        diagram.querySelector("svg").getScreenCTM(),
-      ),
-      r = canvas.getBoundingClientRect();
-    return { x: screen.x - r.left, y: screen.y - r.top };
+    return {
+      x: p.x * board.zoom + board.pan.x,
+      y: p.y * board.zoom + board.pan.y,
+    };
   }
 
   function view() {

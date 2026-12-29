@@ -138,6 +138,28 @@ try {
   assert.ok((await mark.boundingBox()).x < before.x - 5);
   await page.mouse.up();
 
+  // Leaving a presentation puts the handles back on the card at once.
+  await page.locator("[data-action=more]").click();
+  await page.locator("[data-action=present]").click();
+  await map.waitFor({ state: "hidden" });
+  await page.waitForTimeout(300);
+  await page.locator("[data-action=exit-present]").click();
+  await page.waitForTimeout(400);
+  const outline = await page
+      .locator(".atlasweave-selection-bounds")
+      .boundingBox(),
+    presented = await page
+      .locator(".node.atlasweave-selected .atlasweave-shape-body")
+      .first()
+      .boundingBox();
+  assert.ok(
+    Math.abs(outline.x - presented.x) < 4 &&
+      Math.abs(outline.width - presented.width) < 6,
+    `outline on the card: ${JSON.stringify({ outline, presented })}`,
+  );
+  for (let i = 0; i < 12; i++) await zoomIn.click();
+  await map.waitFor();
+
   // Zoom to content sits above the map; narrow panes go without a map.
   await page.mouse.move(600, 400);
   await page.mouse.wheel(9000, 9000);
