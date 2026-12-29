@@ -31,6 +31,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         "board_get_capabilities",
         "board_list",
         "board_read",
+        "board_wait_for_change",
         "board_search_notes",
         "board_note_targets",
         "board_read_note",
@@ -53,6 +54,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       );
     }
     const token = authenticateBridge(config, process.env.ATLASWEAVE_BRIDGE_KEY);
+    const { name, arguments: args = {} } = request.params;
+    // Waiting for the person is the one call that is meant to take long.
+    const wait =
+      name === "board_wait_for_change"
+        ? (Number(args.seconds) || 25) * 1000
+        : 0;
     const response = await fetch(`http://127.0.0.1:${config.port}/rpc`, {
       method: "POST",
       redirect: "error",
@@ -61,10 +68,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        name: request.params.name,
-        arguments: request.params.arguments || {},
+        name,
+        arguments: args,
       }),
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(20000 + wait),
     });
     const data = await response.json();
     if (!response.ok)

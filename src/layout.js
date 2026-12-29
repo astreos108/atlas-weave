@@ -130,12 +130,17 @@ export function createLayout(svg, model, identify, options = {}) {
           : Math.max(80, Math.ceil(b.height / 40) * 40)),
     };
     nodes.set(id, n);
-    svg.append(el);
+    // An open text editor stays exactly where it is, or it would lose focus,
+    // the caret and any unfinished composition.
+    const live = options.keep?.parentElement === el ? options.keep : null;
+    const draw = (...parts) =>
+      live ? live.before(...parts) : el.append(...parts);
+    if (!live) svg.append(el);
     el.classList.toggle("atlasweave-frame-node", n.shape === "frame");
     el.classList.toggle("atlasweave-text-node", n.shape === "text");
     el.classList.toggle("atlasweave-line-node", n.shape === "line");
     // Keep the node identity produced by Mermaid; use fixed-font, wrapping text inside resizable geometry.
-    el.replaceChildren();
+    for (const child of [...el.childNodes]) if (child !== live) child.remove();
     n.shapeEl = element(n.shape === "diamond" ? "polygon" : "rect", {
       fill: n.fill,
       stroke: n.stroke,
@@ -163,12 +168,12 @@ export function createLayout(svg, model, identify, options = {}) {
         d: "M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244",
       }),
     );
-    if (!n.card) el.append(n.shapeEl, n.textMarks, n.textEl, n.linkIndicator);
-    if (n.lineEl) el.append(n.lineEl);
+    if (!n.card) draw(n.shapeEl, n.textMarks, n.textEl, n.linkIndicator);
+    if (n.lineEl) draw(n.lineEl);
     if (n.shape === "frame") {
       // The exterior title is part of the frame: select, drag and edit it.
       n.titleHit = element("rect", { class: "atlasweave-frame-title-hit" });
-      el.append(n.titleHit);
+      draw(n.titleHit);
     }
     if (n.card) {
       n.cardEl = element("foreignObject", { class: "atlasweave-content-card" });
@@ -208,7 +213,7 @@ export function createLayout(svg, model, identify, options = {}) {
   const frames = [...nodes.values()].filter((node) => node.shape === "frame");
   frames.sort((a, b) => depth(b) - depth(a));
   for (const frame of frames) {
-    svg.prepend(frame.el);
+    if (options.keep?.parentElement !== frame.el) svg.prepend(frame.el);
     frame.el.dataset.depth = String(depth(frame));
     frame.shapeEl.classList.add("atlasweave-frame-shape");
   }

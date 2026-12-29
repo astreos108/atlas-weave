@@ -108,12 +108,7 @@ export function createPointerInteractions({
       root,
       "pointerdown",
       (e) => {
-        if (
-          board.externalEditing ||
-          cardEditor.active ||
-          (e.button !== 0 && e.button !== 1)
-        )
-          return;
+        if (cardEditor.active || (e.button !== 0 && e.button !== 1)) return;
         if (e.button !== 1 && !board.spacePan && board.tool !== "hand") return;
         if (
           !e.target.closest(
@@ -140,7 +135,7 @@ export function createPointerInteractions({
       { capture: true },
     );
     on(canvas, "pointerdown", (e) => {
-      if (board.externalEditing || cardEditor.active || e.button !== 0) return;
+      if (cardEditor.active || e.button !== 0) return;
       if (e.target.closest("[data-text-link]")) return;
       finishText();
       canvas.focus({ preventScroll: true });
@@ -325,7 +320,6 @@ export function createPointerInteractions({
       revealEdgeHandle(e);
       if (
         !board.layout ||
-        board.externalEditing ||
         board.editing ||
         e.target.closest(".atlasweave-handles")
       )

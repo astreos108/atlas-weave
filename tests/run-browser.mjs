@@ -38,6 +38,7 @@ try {
     "tooltips",
     "guide",
     "minimap",
+    "live-assistant",
     "paper-speed",
     "paper-speed-task",
     "recording-findings",

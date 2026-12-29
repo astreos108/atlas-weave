@@ -8,6 +8,7 @@ import { createClipboardController } from "./board/clipboard-controller.js";
 import { createSourceDialog } from "./board/source-dialog.js";
 import { createMinimap } from "./board/minimap.js";
 import { createGuide } from "./board/guide.js";
+import { createLiveEdits } from "./board/live-edits.js";
 import { createTooltips } from "./board/tooltips.js";
 import { createCardEditor } from "./board/card-editor.js";
 import { cardNode, cardTypes } from "./content-card.js";
@@ -59,7 +60,6 @@ export function mount(root, options) {
     history = [source],
     cursor = 0,
     saveQueue = null,
-    externalEditing = false,
     drag = null,
     hoveredNode = null,
     editing = null,
@@ -195,6 +195,7 @@ export function mount(root, options) {
     toLocal,
     view,
     fit,
+    isFitted,
     focusIdea,
     present,
     exitPresent,
@@ -452,7 +453,9 @@ export function mount(root, options) {
           layout = createLayout(existing, model, nodeId, {
             resolveLinkTitle: resolveBoardLinkTitle,
             renderMath: options.renderMath,
+            keep: editing?.foreign,
           });
+          reattachText();
           $(".atlasweave-empty").hidden = !!model.nodes.length;
           if (autoFit) fit();
           selectionControls();
@@ -495,17 +498,19 @@ export function mount(root, options) {
   }
   /**
    * `amend` folds the change into the previous history entry, so making an
-   * object and typing its first text is one step to undo.
+   * object and typing its first text is one step to undo. `external`: someone
+   * else made this change, so it teaches the person nothing about the board.
    */
   function commit(
     next,
-    { autoFit = false, editAfter = null, fresh = false, amend = false } = {},
+    {
+      autoFit = false,
+      editAfter = null,
+      fresh = false,
+      amend = false,
+      external = false,
+    } = {},
   ) {
-    if (externalEditing) {
-      status("An external edit is being saved. Try again.", true);
-      render();
-      return;
-    }
     if (next === source) return;
     source = next;
     draft = null;
@@ -520,9 +525,10 @@ export function mount(root, options) {
     }
     const before = model;
     model = parse(source);
-    guide.note(before, model, { fresh: amend });
-    render(autoFit, editAfter, fresh);
+    if (!external) guide.note(before, model, { fresh: amend });
+    const rendered = render(autoFit, editAfter, fresh);
     persist();
+    return rendered;
   }
   function freezePositions(next) {
     if (layout) {
@@ -778,9 +784,6 @@ export function mount(root, options) {
       get suppressClick() {
         return suppressClick;
       },
-      get externalEditing() {
-        return externalEditing;
-      },
     },
     $,
     doc,
@@ -965,6 +968,7 @@ export function mount(root, options) {
   const {
     startText,
     finishText,
+    reattachText,
     getEditorSession,
     restoreEditorSession,
     fitText,
@@ -1102,9 +1106,6 @@ export function mount(root, options) {
       },
       set spacePan(value) {
         spacePan = value;
-      },
-      get externalEditing() {
-        return externalEditing;
       },
       get tool() {
         return tool;
@@ -1758,9 +1759,76 @@ export function mount(root, options) {
   });
   resize.observe(canvas);
   setTool("select");
-  Promise.resolve(render(true)).then(() =>
+  const mounted = Promise.resolve(render(true)).then(() =>
     restoreEditorSession(options.editorSession),
   );
+  const liveEdits = createLiveEdits({
+    board: {
+      parse,
+      get source() {
+        return source;
+      },
+      get model() {
+        return model;
+      },
+      get layout() {
+        return layout;
+      },
+      get editing() {
+        return editing;
+      },
+      get cardEditing() {
+        return cardEditor.active ? selected : null;
+      },
+      get presenting() {
+        return presenting;
+      },
+      get disposed() {
+        return disposed;
+      },
+      get selection() {
+        return selection;
+      },
+      set selection(value) {
+        selection = value;
+      },
+      get selected() {
+        return selected;
+      },
+      set selected(value) {
+        selected = value;
+      },
+      get selectedEdge() {
+        return selectedEdge;
+      },
+      set selectedEdge(value) {
+        selectedEdge = value;
+      },
+      get hoveredNode() {
+        return hoveredNode;
+      },
+      set hoveredNode(value) {
+        hoveredNode = value;
+      },
+      get keyboardConnect() {
+        return keyboardConnect;
+      },
+      set keyboardConnect(value) {
+        keyboardConnect = value;
+      },
+    },
+    win,
+    canvas,
+    // A drag, or source text that would replace the whole board on Apply.
+    isBusy: () => !!drag || !modal.hidden,
+    ready: () => mounted,
+    commit: (next) => commit(next, { external: true }),
+    flush: () => saveQueue.flush(),
+    fit,
+    isFitted,
+    toLocal,
+    announce,
+  });
   return {
     destroy() {
       cardEditor.close();
@@ -1787,8 +1855,14 @@ export function mount(root, options) {
     snapshot: () => ({
       selectedNodes: [...selection],
       selectedEdge,
+      editing: editing
+        ? { node: editing.id || null, edge: editing.edgeIndex ?? null }
+        : cardEditor.active
+          ? { node: selected, edge: null }
+          : null,
       viewport: { zoom, pan },
     }),
+    applyLive: liveEdits.apply,
     getSource: () => source,
     async flush() {
       const session = getEditorSession();
@@ -1797,17 +1871,6 @@ export function mount(root, options) {
       if ((session.id || session.edgeIndex != null) && !disposed) {
         await render(false);
         restoreEditorSession(session);
-      }
-    },
-    async withExternalWrite(expected, action) {
-      await this.flush();
-      if (source !== expected)
-        throw new Error("Revision conflict: unsaved Board edits changed");
-      externalEditing = true;
-      try {
-        return await action();
-      } finally {
-        externalEditing = false;
       }
     },
     setTitle,

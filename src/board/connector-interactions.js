@@ -159,13 +159,7 @@ export function createConnectorInteractions({
     on(handles, "pointerover", (e) => {
       const button = e.target.closest("[data-port],[data-quick-add]");
       const from = button?.dataset.owner;
-      if (
-        !button?.dataset.quickAdd ||
-        !from ||
-        board.drag ||
-        board.externalEditing
-      )
-        return;
+      if (!button?.dataset.quickAdd || !from || board.drag) return;
       const side = button.dataset.port || button.dataset.quickAdd;
       showConnectionPreview(
         from,
@@ -259,7 +253,7 @@ export function createConnectorInteractions({
       if (e.button !== 0) return;
       const port = e.target.closest("[data-port],[data-quick-add]");
       const from = port?.dataset.owner;
-      if (port && from && !board.externalEditing) {
+      if (port && from) {
         e.preventDefault();
         e.stopPropagation();
         startConnect(

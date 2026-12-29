@@ -77,6 +77,7 @@ export function createViewport({
       easing: "cubic-bezier(.2,.8,.2,1)",
     });
   }
+  let fitted = null;
   function fit() {
     const svg = diagram.querySelector("svg");
     if (!svg) return;
@@ -97,8 +98,18 @@ export function createViewport({
         (h - b.height * board.zoom) / 2 -
         (board.layout ? b.y * board.zoom : 0),
     };
+    fitted = { zoom: board.zoom, ...board.pan };
     animateView();
   }
+  // Someone who works on the board must not have it move under their pointer.
+  for (const event of ["pointerdown", "keydown"])
+    on(canvas, event, () => (fitted = null), { capture: true });
+  /** Nobody has used the board or its view since it was last fitted. */
+  const isFitted = () =>
+    !!fitted &&
+    fitted.zoom === board.zoom &&
+    fitted.x === board.pan.x &&
+    fitted.y === board.pan.y;
 
   function focusIdea(id) {
     const n = board.layout?.nodes.get(id);
@@ -234,6 +245,7 @@ export function createViewport({
     view,
     animateView,
     fit,
+    isFitted,
     focusIdea,
     present,
     exitPresent,

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased: draw with an assistant, live
+
+- An assistant connected through the MCP bridge now draws on the open board while you use it. Each step appears at once. Your selection, view, open text editor and undo history stay as they are.
+- You and the assistant can edit at the same time. Changes to different things are merged. The assistant cannot change text you are typing, and an edit to something you just changed is refused.
+- One undo takes back one assistant step.
+- New shapes go to free space beside the shape they connect to, so the assistant does not need to calculate positions.
+- The view follows a new drawing until you use the board, pan or zoom. Select Fit diagram to follow it again.
+- New tool `board_wait_for_change` lets the assistant see what you do next.
+
 ## Unreleased: a first-use guide
 
 - New users get a short guide on their first board: add a shape, move it, change its text and connect a new idea. Each step is checked off when you do it. Progress is kept between boards, and the guide does not come back after you finish or skip it.

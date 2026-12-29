@@ -16,7 +16,7 @@ The Board source is the durable truth. UI selections, viewport, computed connect
 - A layout comment is portable supplemental data. Unsupported syntax remains source-only rather than being flattened destructively. Basic subgraphs are converted to explicit frame membership. Generic Mermaid cannot restore interactive geometry.
 - Snap targets and guides use world coordinates; screen-space tolerance scales with zoom. Resizing moves the dragged edge, holding its opposite fixed. Alignment is deliberate and may supersede grid positions.
 - UI and MCP use the same frame, movement and arrangement domain operations. All persistence uses guarded Vault APIs. A failed save remains a failed flush. Recovery creates a new file rather than overwriting the conflicting original.
-- External writes serialize per path, validate against disk revisions, and acquire in-memory Board session guards before writing. Async validation cannot authorize replacing newer UI edits. Dirty/conflicting views block external edits.
+- External writes serialize per path. On an open board they go through the mount's own document, history and save queue (`live-edits.js`), with no pause between reading and changing it. On a closed board they are checked against the file. An edit made from an older version is restated for the current one or refused (ADR 0004). A failed save blocks external edits.
 - Positions/manual routes belong to source. Automatic ports, lanes, gaps/hops and collision adjustments are derived. Explicit manual ratios and routes are not rewritten for visual convenience.
 - The last viewport of each board is device state in Obsidian's local storage (`viewport-store.js`). It is never written to the board.
 - Domain modules import no DOM, Obsidian, AI, filesystem or network adapters. A CI check enforces that rule. There is no model-provider integration or telemetry.
@@ -36,6 +36,7 @@ The board mount in `canvas.js` composes the UI modules under `src/board/` and ow
 | `pointer-interactions.js` | Pointer capture, queued movement, completion, and cancellation |
 | `toolbar-placement.js` | Where floating toolbars go so they cover no other object |
 | `minimap.js` | Map of the board above the zoom controls, and moving the view from it |
+| `live-edits.js` | Applying an assistant's edits without disturbing the person on the board |
 | `guide.js` | First-use guide: which steps a board change completes, and its card |
 | `tooltips.js` | Name and shortcut tips for every toolbar, replacing native titles |
 | `hit-target.js` | Which object a press or connection is meant for |
