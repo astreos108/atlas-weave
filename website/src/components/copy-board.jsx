@@ -16,10 +16,10 @@ export function CopyBoard({ name, source }) {
   return (
     <>
       <Button type="button" variant="outline" onClick={copy}>
-        {state === "done" ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+        {state === "done" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
         Copy as text<span className="sr-only">: {name}</span>
       </Button>
-      <span className="copy-status" role="status">
+      <span className="min-h-6 basis-full text-sm text-muted-foreground" role="status">
         {state === "done" && "Copied. Paste it on an empty board."}
         {state === "failed" && "Your browser blocked the copy. Download the board instead."}
       </span>

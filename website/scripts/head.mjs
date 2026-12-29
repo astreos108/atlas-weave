@@ -36,7 +36,7 @@ export function headFor(page) {
   const image = `${siteUrl}social.png`;
   const meta = [
     ["name", "description", description],
-    ["name", "theme-color", "#e4defb"],
+    ["name", "theme-color", "#ffffff"],
     ["property", "og:type", "website"],
     ["property", "og:site_name", "AtlasWeave"],
     ["property", "og:title", title],
@@ -45,7 +45,7 @@ export function headFor(page) {
     ["property", "og:image", image],
     ["property", "og:image:width", "1200"],
     ["property", "og:image:height", "630"],
-    ["property", "og:image:alt", "A coffee flowchart in AtlasWeave next to the words: Think on a canvas. Keep it as plain text."],
+    ["property", "og:image:alt", "A coffee board in AtlasWeave under the words: Think on a canvas. Keep it as plain text."],
     ["name", "twitter:card", "summary_large_image"],
   ];
   return [

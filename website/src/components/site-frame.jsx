@@ -3,32 +3,28 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { links } from "@/content/links";
 
-function Brand({ home }) {
+function Brand({ root }) {
   return (
-    <a className="brand" href={home}>
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <defs>
-          <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
-            <stop stopColor="#63d8c7" />
-            <stop offset="1" stopColor="#8580ed" />
-          </linearGradient>
-        </defs>
-        <rect width="32" height="32" rx="9" fill="url(#brand)" />
-        <g fill="none" stroke="#fff" strokeWidth="2.2">
-          <rect x="6" y="6" width="9" height="9" rx="2" />
-          <rect x="17" y="17" width="9" height="9" rx="2" />
-          <path d="M10.5 15v3a3.5 3.5 0 0 0 3.5 3.5H17" />
-        </g>
-      </svg>
+    <a className="flex items-center gap-2 text-base font-semibold tracking-tight" href={root || "./"}>
+      <img src={`${root}favicon.svg`} width="36" height="36" alt="" />
       AtlasWeave
     </a>
   );
 }
 
+const footer = [
+  ["Community plugin page", links.install],
+  ["Documentation", links.docs],
+  ["Latest release", links.release],
+  ["Report a problem", links.issues],
+  ["Security policy", links.security],
+  ["MIT license", links.license],
+  ["Support on Ko-fi", links.support],
+];
+
 export function SiteFrame({ root, children }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef(null);
-  const home = root || "./";
   const nav = [
     ["How it works", `${root}#how`],
     ["Starter boards", `${root}templates/`],
@@ -49,39 +45,32 @@ export function SiteFrame({ root, children }) {
 
   return (
     <>
-      <a className="skip" href="#main">Skip to content</a>
-      <header className="site-header">
-        <div className="wrap header-row">
-          <Brand home={home} />
-          <nav className="header-nav" aria-label="Main">
-            {nav.map(([label, href]) => <a key={label} href={href}>{label}</a>)}
+      <a className="fixed -top-20 left-4 z-50 rounded-md border bg-background px-4 py-2 text-sm font-medium focus:top-3" href="#main">Skip to content</a>
+      <header className="sticky top-0 z-20 border-b bg-background">
+        <div className="wrap flex h-16 items-center gap-8">
+          <Brand root={root} />
+          <nav className="hidden gap-1 text-sm font-medium md:flex" aria-label="Main">
+            {nav.map(([label, href]) => <a key={label} className="rounded-md px-3 py-2 text-muted-foreground hover:bg-secondary hover:text-foreground" href={href}>{label}</a>)}
           </nav>
-          <Button asChild size="small" className="header-cta"><a href={links.install}>Get the plugin</a></Button>
-          <button ref={toggle} type="button" className="menu-toggle" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
+          <Button asChild className="ml-auto max-md:hidden"><a href={links.install}>Get the plugin</a></Button>
+          <Button ref={toggle} type="button" variant="ghost" size="icon" className="-mr-3 ml-auto [&_svg]:size-5 md:hidden" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
             {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
             <span className="sr-only">Menu</span>
-          </button>
+          </Button>
         </div>
-        <nav id="menu" className="menu wrap" aria-label="Menu" hidden={!open}>
-          {nav.map(([label, href]) => <a key={label} href={href} onClick={() => setOpen(false)}>{label}</a>)}
-          <a href={links.install}>Get the plugin</a>
+        <nav id="menu" className="absolute inset-x-0 top-full border-b bg-background px-5 pb-3 shadow-sm md:hidden" aria-label="Menu" hidden={!open}>
+          {[...nav, ["Get the plugin", links.install]].map(([label, href]) => <a key={label} className="block border-t py-3 font-medium first:border-t-0" href={href} onClick={() => setOpen(false)}>{label}</a>)}
         </nav>
       </header>
       <main id="main" tabIndex={-1}>{children}</main>
-      <footer className="site-footer">
-        <div className="wrap footer-row">
+      <footer className="border-t">
+        <div className="wrap grid gap-10 py-12 md:grid-cols-[1.3fr_1fr]">
           <div>
-            <Brand home={home} />
-            <p>Made by Prasanjit Sahoo. AtlasWeave is an independent project. It is not affiliated with Obsidian, Whimsical or Miro.</p>
+            <Brand root={root} />
+            <p className="mt-4 max-w-sm text-sm leading-6 text-muted-foreground">Made by Prasanjit Sahoo. AtlasWeave is an independent project. It is not affiliated with Obsidian, Whimsical or Miro.</p>
           </div>
-          <nav aria-label="Footer">
-            <a href={links.install}>Community plugin page</a>
-            <a href={links.docs}>Documentation</a>
-            <a href={links.release}>Latest release</a>
-            <a href={links.issues}>Report a problem</a>
-            <a href={links.security}>Security policy</a>
-            <a href={links.license}>MIT license</a>
-            <a href={links.support}>Support on Ko-fi</a>
+          <nav className="grid grid-cols-2 gap-x-6 text-sm" aria-label="Footer">
+            {footer.map(([label, href]) => <a key={label} className="py-2 text-muted-foreground hover:text-foreground hover:underline" href={href}>{label}</a>)}
           </nav>
         </div>
       </footer>

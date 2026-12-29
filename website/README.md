@@ -39,6 +39,12 @@ Set up GitHub Pages once:
 
 To publish, open Actions, choose Publish website, and run it on `main`.
 
+## Look
+
+The site uses the shadcn/ui neutral theme and Geist. The colors are in `src/index.css`. The section order follows whimsical.com. The words and pictures are our own.
+
+The icon comes from the AtlasWeave file in Figma. `public/icon.svg` is the original drawing. `public/favicon.svg` has thicker lines, so it stays clear at small sizes.
+
 ## Pictures and recording
 
-The screenshots and the recording show AtlasWeave 0.14.1 in Obsidian 1.16.2, with example notes in a test vault. The coffee text on the home page comes from the two saved files in `src/content/`. When the interface changes, take new pictures and update the version in the recording's caption.
+The screenshots and the recording show AtlasWeave 0.14.1 in Obsidian 1.16.2, with a white board, no dots and example notes in a test vault. The coffee text on the home page comes from the two saved files in `src/content/`. When the interface changes, take new pictures and update the version in the recording's caption.

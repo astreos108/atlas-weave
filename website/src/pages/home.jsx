@@ -1,23 +1,25 @@
+import { ArrowRight } from "lucide-react";
 import { BoardSource } from "@/components/board-source";
+import { Questions } from "@/components/questions";
 import { SiteFrame } from "@/components/site-frame";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { boards } from "@/content/boards";
 import { links } from "@/content/links";
 
-const steps = [
-  ["Paste a flowchart", "Copy Mermaid from a note and paste it on a board. Each box becomes a shape you can edit. You can also start with an empty board."],
-  ["Move the boxes", "Drag a box where it makes sense to you. Its arrows follow. Guides help you line things up."],
-  ["Click a link", "Type [[ in a box to link a note, a heading or one paragraph. Click the link later and Obsidian opens that place."],
+const features = [
+  ["add", "Add ideas fast", "Select a box and click a plus sign, or press Tab. The new box is connected for you.", "A selected box with plus signs on its sides and a small toolbar above it."],
+  ["link", "Link to your notes", "Type [[ in a box to find a note, a heading or one paragraph.", "A list of matching notes under a box where the letters Bre were typed."],
+  ["frames", "Group with frames", "Put related boxes in a frame. When you drag the frame, the boxes move with it.", "Two frames named Decided and Still open, each with two boxes."],
+  ["cards", "Add tables, code and equations", "Keep the numbers and the formula next to the idea they explain.", "A small table, an equation and a code block on one board."],
+  ["present", "Present a board", "Go from box to box with the arrow keys. You do not need slides.", "A board in presentation view, with previous, next and close buttons."],
+  ["copy", "Copy as an image", "Copy a full board or one selection as PNG or SVG. Then paste it in another app.", "A menu with Copy as PNG and Copy as SVG."],
 ];
 
-const keys = [
-  ["Enter", "Start the first idea on an empty board, or edit the selected one"],
-  ["Tab", "Add a connected idea"],
-  ["Shift + Enter", "Add an idea beside the selected one"],
-  ["Arrow keys", "Move between ideas"],
-  ["R  O  D", "Place a card, a pill or a decision"],
-  ["⌘ or Ctrl + D", "Duplicate the selection"],
-  ["⌘ or Ctrl + 0", "Fit the board in the window"],
+const install = [
+  ["Open Community plugins", "In Obsidian on your computer, go to Settings, then Community plugins. If Restricted mode is on, turn it off."],
+  ["Find AtlasWeave", "Select Browse and search for AtlasWeave. Select Install, then Enable."],
+  ["Make a board", "Click the easel icon on the left, or run the command “New Mermaid board”."],
 ];
 
 const portability = [
@@ -28,169 +30,177 @@ const portability = [
 ];
 
 const questions = [
-  ["Does it work on my phone?", <>No. AtlasWeave supports desktop Obsidian 1.13 or later. Mobile has not been tested.</>],
+  ["Does it work on my phone?", <>No. You need Obsidian 1.13 or later on a computer. Mobile is not tested.</>],
   ["Can I edit every Mermaid diagram by hand?", <>You can move the shapes in flowcharts. Sequence, class, state and ER diagrams still display, but you edit those as text. Some flowchart features, such as complex subgraphs, also stay as text.</>],
   ["Can two people edit a board at the same time?", <>No. AtlasWeave has no live collaboration.</>],
-  ["Does it use AI?", <>There is no AI inside AtlasWeave. If you use an assistant, an optional local bridge lets it read and edit boards. The bridge is off until you turn it on, and reading your notes needs a second permission. Your assistant may send what it reads to its own provider. <a href={links.assistants}>Read how the bridge works</a>.</>],
+  ["Does it use AI?", <>There is no AI inside AtlasWeave. If you use an assistant, an optional local bridge lets it read and edit boards. The bridge is off until you turn it on, and reading your notes needs a second permission. Your assistant may send what it reads to its own provider. <a className="link text-foreground" href={links.assistants}>Read how the bridge works</a>.</>],
   ["What happens if I rename a linked note?", <>Links on a board do not update by themselves yet. Open the box and choose the note again.</>],
   ["How large can a board be?", <>Up to 300 shapes and 1,000 connections. For more than that, link several boards together.</>],
 ];
+
+function Heading({ title, children }) {
+  return (
+    <div className="mx-auto mb-10 max-w-2xl text-center">
+      <h2 className="title">{title}</h2>
+      {children && <p className="mt-3 text-lg leading-8 text-muted-foreground">{children}</p>}
+    </div>
+  );
+}
 
 export function Home({ root }) {
   const media = `${root}media/`;
   return (
     <SiteFrame root={root}>
-      <section className="hero">
-        <div className="wrap hero-copy">
-          <h1>Think on a canvas. <span>Keep it as plain text.</span></h1>
-          <div className="hero-side">
-            <p>AtlasWeave is a diagram editor for Obsidian. Move your ideas around by hand, link each one to the paragraph behind it, and keep the whole board as Mermaid text in your vault.</p>
-            <div className="actions">
-              <Button asChild><a href={links.install}>Get it for Obsidian</a></Button>
-              <Button asChild variant="outline"><a href={`${root}templates/`}>See the starter boards</a></Button>
-            </div>
-            <p className="terms">Free and open source. For desktop Obsidian 1.13 or later.</p>
-          </div>
+      <section className="wrap pt-16 text-center md:pt-24">
+        <p className="mb-5 inline-flex rounded-full border px-3 py-1 text-sm font-medium">Free and open source</p>
+        <h1 className="mx-auto max-w-3xl text-[clamp(2.4rem,6vw,3.75rem)] leading-[1.06] font-semibold tracking-[-0.045em]">Think on a canvas. Keep it as plain text.</h1>
+        <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-muted-foreground">AtlasWeave is a diagram editor for Obsidian. Move your ideas by hand. Link each one to a paragraph in your notes. The full board stays in your vault as Mermaid text.</p>
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
+          <Button asChild size="lg"><a href={links.install}>Get it for Obsidian</a></Button>
+          <Button asChild size="lg" variant="outline"><a href={`${root}templates/`}>See the starter boards</a></Button>
         </div>
-        <div className="wrap hero-picture">
+        <p className="mt-4 text-sm text-muted-foreground">For Obsidian 1.13 or later on a computer.</p>
+        <Card className="mt-12 rounded-2xl shadow-lg md:mt-16">
           <picture>
-            <source media="(max-width: 640px)" srcSet={`${media}board-detail.webp`} width="1060" height="560" />
+            <source media="(max-width: 640px)" srcSet={`${media}hero-phone.webp`} width="780" height="600" />
             <img
-              src={`${media}board-in-obsidian.webp`}
-              srcSet={`${media}board-in-obsidian-1280.webp 1280w, ${media}board-in-obsidian.webp 2400w`}
-              sizes="(max-width: 1240px) 92vw, 1160px"
-              width="2400"
-              height="1520"
+              className="h-auto w-full"
+              src={`${media}hero.webp`}
+              srcSet={`${media}hero-1280.webp 1280w, ${media}hero.webp 2560w`}
+              sizes="(max-width: 1200px) 94vw, 1152px"
+              width="2560"
+              height="1440"
               fetchPriority="high"
-              alt="A board called Fix sour coffee, open in Obsidian. Sour coffee leads to two fixes, then to a linked box called Taste again, then to a decision."
+              alt="A board called Better coffee, open in Obsidian. Three tastes lead to three fixes, then to a linked box and a decision. A table of brews and an equation sit below."
             />
           </picture>
-        </div>
+        </Card>
       </section>
 
-      <section className="band">
-        <div className="wrap">
-          <div className="lead">
-            <h2>Move the boxes. The words stay put.</h2>
-            <p>These are two saves of the same file. Moving four boxes changed one line, the layout note that AtlasWeave keeps at the end. Every idea and every arrow above it is the same.</p>
-          </div>
-          <BoardSource root={root} />
-          <p className="footnote">The text comes from the saved file. Colour lines are hidden here, numbers are rounded, and the layout line is shortened to the boxes that moved.</p>
-        </div>
-      </section>
-
-      <section id="how" className="band band-paper">
-        <div className="wrap how">
-          <div className="how-video">
-            <video controls muted playsInline preload="metadata" poster={`${media}coffee-demo-poster.webp`} width="1600" height="1012" aria-label="Screen recording, 12 seconds, no sound. The steps are written next to it.">
-              <source src={`${media}coffee-demo.mp4`} type="video/mp4" />
-              <a href={`${media}coffee-demo.mp4`}>Download the recording</a>
-            </video>
-            <p className="footnote">Recorded in Obsidian with AtlasWeave 0.14.1. 12 seconds, no sound.</p>
-          </div>
+      <div id="how" className="wrap grid grid-cols-1 gap-20 py-24 md:gap-28 md:py-32">
+        <section className="grid grid-cols-1 items-center gap-8 md:grid-cols-[1.6fr_1fr] md:gap-14">
+          <figure>
+            <Card>
+              <video className="h-auto w-full" controls muted playsInline preload="metadata" poster={`${media}coffee-demo-poster.webp`} width="1600" height="1012" aria-label="Screen recording, 12 seconds, no sound. It shows a paste, four moves and one click on a link.">
+                <source src={`${media}coffee-demo.mp4`} type="video/mp4" />
+                <a href={`${media}coffee-demo.mp4`}>Download the recording</a>
+              </video>
+            </Card>
+            <figcaption className="mt-3 text-sm text-muted-foreground">AtlasWeave 0.14.1 in Obsidian. 12 seconds, no sound.</figcaption>
+          </figure>
           <div>
-            <h2>Paste it, move it, find your way back.</h2>
-            <ol className="steps">
-              {steps.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}
-            </ol>
+            <h2 className="title">Paste a flowchart. Then move it.</h2>
+            <p className="mt-4 leading-7 text-muted-foreground">Copy Mermaid from a note and paste it on a board. Each box becomes a shape that you can edit. Drag a box and its arrows follow. You can also start with an empty board.</p>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="band">
-        <div className="wrap trail">
-          <div className="lead">
-            <h2>One click from the idea to its paragraph.</h2>
-            <p>A diagram is short, so it leaves things out. The link in “Taste again” opens the brew log at the note from Tuesday, and Obsidian highlights the paragraph for you.</p>
+        <section className="grid grid-cols-1 items-center gap-8 md:grid-cols-[1fr_1.6fr] md:gap-14">
+          <div>
+            <h2 className="title">Click an idea to open its paragraph.</h2>
+            <p className="mt-4 leading-7 text-muted-foreground">A diagram is short. Your notes have the details. In this board, “Taste again” links to one paragraph in the brew log. Click it, and Obsidian opens the note and highlights that paragraph.</p>
           </div>
-          <div className="trail-pictures">
-            <img className="trail-idea" src={`${media}linked-idea.webp`} width="460" height="216" loading="lazy" alt="The box Taste again, underlined, with a link icon in its corner." />
-            <svg className="trail-arrow" viewBox="0 0 120 60" aria-hidden="true"><path d="M4 30H108M96 18l14 12-14 12" /></svg>
-            <picture className="trail-note">
+          <Card className="grid grid-cols-1 gap-5 p-5 sm:p-8">
+            <img className="h-auto w-56 max-w-full" src={`${media}linked-idea.webp`} width="460" height="216" loading="lazy" alt="The box Taste again, underlined, with a link icon in its corner." />
+            <picture className="w-full border-t pt-5">
               <source media="(max-width: 640px)" srcSet={`${media}linked-paragraph-narrow.webp`} width="1070" height="420" />
-              <img src={`${media}linked-paragraph.webp`} width="1400" height="300" loading="lazy" alt="The brew log in Obsidian. The highlighted paragraph says: Two clicks finer. The brew took three minutes and tasted sweet, with no sour edge. Keep this grind." />
+              <img className="h-auto w-full" src={`${media}linked-paragraph.webp`} width="1400" height="300" loading="lazy" alt="The brew log in Obsidian. The highlighted paragraph says: Two clicks finer. The brew took three minutes and tasted sweet, with no sour edge. Keep this grind." />
             </picture>
-          </div>
-        </div>
-      </section>
+          </Card>
+        </section>
 
-      <section id="boards" className="band band-violet">
+        <section>
+          <Heading title={<>Move the boxes.<br />The words stay the same.</>}>These are two saves of one file. Four boxes moved, and one line changed. That line is the layout note at the end of the file.</Heading>
+          <BoardSource root={root} />
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">This is the text from the saved file. We hide the color lines, round the numbers and show only the boxes that moved.</p>
+        </section>
+      </div>
+
+      <section className="border-y bg-muted/40 py-20 md:py-28">
         <div className="wrap">
-          <div className="lead">
-            <h2>Start from a board that already works.</h2>
-            <p>Three small boards to open, take apart and reuse. They are free, with no email or sign-up.</p>
-          </div>
-          <ul className="board-list">
-            {boards.map(({ id, use, name, text, alt }) => (
-              <li key={id}>
-                <a href={`${root}templates/#${id}`}>
-                  <img src={`${media}${id}.webp`} width="1400" height="875" loading="lazy" alt={alt} />
-                  <h3>{use}</h3>
-                </a>
-                <p>{text}</p>
-                <p className="board-name">{name}</p>
-              </li>
+          <Heading title="The tools you need to make a clear map" />
+          <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {features.map(([id, name, text, alt]) => (
+              <Card as="li" key={id}>
+                <img className="h-auto w-full border-b" src={`${media}feature-${id}.webp`} width="840" height="525" loading="lazy" alt={alt} />
+                <div className="p-5">
+                  <h3 className="font-semibold tracking-tight">{name}</h3>
+                  <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{text}</p>
+                </div>
+              </Card>
             ))}
           </ul>
-          <Button asChild><a href={`${root}templates/`}>Get the starter boards</a></Button>
+          <p className="mt-8 text-center"><a className="link" href={links.controls}>See all the controls and keys</a></p>
         </div>
       </section>
 
-      <section className="band">
-        <div className="wrap keyboard">
+      <section id="boards" className="wrap py-20 md:py-28">
+        <Heading title="Start with a board that is ready">Three small boards that you can open and change. They are free. We do not ask for your email.</Heading>
+        <ul className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          {boards.map(({ id, use, name, text, alt }) => (
+            <Card as="li" key={id} className="relative transition-shadow hover:shadow-md">
+              <img className="h-auto w-full border-b" src={`${media}${id}.webp`} width="1400" height="875" loading="lazy" alt={alt} />
+              <div className="p-5">
+                <p className="text-sm text-muted-foreground">{name}</p>
+                <h3 className="mt-1 font-semibold tracking-tight"><a className="after:absolute after:inset-0" href={`${root}templates/#${id}`}>{use}</a></h3>
+                <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{text}</p>
+              </div>
+            </Card>
+          ))}
+        </ul>
+        <div className="mt-8 text-center"><Button asChild size="lg"><a href={`${root}templates/`}>Get the starter boards<ArrowRight aria-hidden="true" /></a></Button></div>
+      </section>
+
+      <section id="files" className="border-t py-20 md:py-28">
+        <div className="wrap grid grid-cols-1 items-center gap-10 md:grid-cols-[1fr_1.3fr] md:gap-16">
           <div>
-            <h2>Build a map without the mouse.</h2>
-            <p>Type an idea, press Enter to keep it, then Tab for the next one. The new box is connected for you.</p>
-            <p>Boards also hold tables, code and equations. You can present a board from the keyboard, or copy it as PNG or SVG.</p>
-            <p><a href={links.controls}>See all the controls</a></p>
+            <h2 className="title">Your board is a file in your vault.</h2>
+            <p className="mt-4 leading-7 text-muted-foreground">A <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-sm text-foreground">.board</code> file is Mermaid text. AtlasWeave adds one comment at the end for positions, sizes and frames. Other Mermaid tools ignore that comment and use their own layout.</p>
+            <p className="mt-4 leading-7 text-muted-foreground">There is no account and no tracking. <a className="link text-foreground" href={links.privacy}>Read what AtlasWeave can access</a>.</p>
           </div>
-          <dl>
-            {keys.map(([key, action]) => <div key={key}><dt><kbd>{key}</kbd></dt><dd>{action}</dd></div>)}
-          </dl>
+          <Card>
+            <table className="w-full text-left text-sm">
+              <caption className="border-b bg-muted/50 px-4 py-3 text-left font-medium sm:px-5">What other Mermaid tools keep</caption>
+              <thead><tr className="border-b text-muted-foreground">{["Part of the board", "AtlasWeave", "Other tools"].map((name) => <th key={name} scope="col" className="px-4 py-3 font-medium sm:px-5">{name}</th>)}</tr></thead>
+              <tbody>
+                {portability.map(([part, here, there]) => <tr key={part} className="border-b align-top last:border-0"><th scope="row" className="px-4 py-3 font-medium sm:px-5">{part}</th><td className="px-4 py-3 sm:px-5">{here}</td><td className="px-4 py-3 sm:px-5">{there}</td></tr>)}
+              </tbody>
+            </table>
+          </Card>
         </div>
       </section>
 
-      <section id="files" className="band band-dark">
-        <div className="wrap files">
-          <div>
-            <h2>Your board is a file you can open.</h2>
-            <p>A <code>.board</code> file is Mermaid text in your vault. AtlasWeave adds a comment at the end for positions, sizes and frames. Other Mermaid tools skip that comment and draw the same ideas their own way.</p>
-            <p>You edit on your own computer. There is no account and no tracking. <a href={links.privacy}>Read what AtlasWeave can access</a>.</p>
-          </div>
-          <table>
-            <caption>What carries over to other Mermaid tools</caption>
-            <thead><tr><th scope="col">Part of the board</th><th scope="col">AtlasWeave</th><th scope="col">Other tools</th></tr></thead>
-            <tbody>
-              {portability.map(([part, here, there]) => <tr key={part}><th scope="row">{part}</th><td>{here}</td><td>{there}</td></tr>)}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="band story">
-        <figure className="wrap">
-          <blockquote>
-            <p>I built AtlasWeave because I liked making diagrams in Whimsical and Miro, and I wanted to do that where I already kept my notes. I also wanted to be able to read the connections in plain text without having to write Mermaid syntax every time I changed my mind.</p>
+      <section className="border-t py-20 md:py-28">
+        <figure className="wrap max-w-3xl text-center">
+          <blockquote className="text-[clamp(1.25rem,2.4vw,1.6rem)] leading-normal font-medium tracking-tight">
+            <p>“I built AtlasWeave because I liked making diagrams in Whimsical and Miro, and I wanted to do that where I already kept my notes. I also wanted to be able to read the connections in plain text without having to write Mermaid syntax every time I changed my mind.”</p>
           </blockquote>
-          <figcaption>Prasanjit Sahoo, who makes AtlasWeave</figcaption>
+          <figcaption className="mt-5 text-sm text-muted-foreground">Prasanjit Sahoo, who makes AtlasWeave</figcaption>
         </figure>
       </section>
 
-      <section id="install" className="band band-violet">
-        <div className="wrap install">
-          <div>
-            <h2>Install it from inside Obsidian.</h2>
-            <ol className="steps">
-              <li><h3>Open Community plugins</h3><p>In desktop Obsidian, go to Settings, then Community plugins. If Restricted mode is on, Obsidian asks you to turn it off first.</p></li>
-              <li><h3>Find AtlasWeave</h3><p>Choose Browse and search for AtlasWeave. Select Install, then Enable.</p></li>
-              <li><h3>Make a board</h3><p>Click the easel icon in the left ribbon, or run the command “New Mermaid board”.</p></li>
-            </ol>
-            <div className="actions"><Button asChild><a href={links.install}>Get it for Obsidian</a></Button></div>
-            <p className="terms">Do you prefer to copy the files yourself? <a href={links.manual}>Follow the manual install steps</a>.</p>
-          </div>
-          <div className="questions">
-            <h2>Before you install</h2>
-            {questions.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
+      <section className="border-t py-20 md:py-28">
+        <div className="wrap">
+          <Heading title="Questions" />
+          <Questions items={questions} />
+        </div>
+      </section>
+
+      <section id="install" className="border-t bg-muted/40 py-20 md:py-28">
+        <div className="wrap">
+          <div className="text-center"><img className="mx-auto mb-6 rounded-3xl border bg-background p-2 shadow-sm" src={`${root}icon.svg`} width="104" height="104" loading="lazy" alt="The AtlasWeave icon: a figure made of boxes and arrows that carries a crystal." /></div>
+          <Heading title="Install it in Obsidian" />
+          <ol className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            {install.map(([name, text], index) => (
+              <Card as="li" key={name} className="p-5">
+                <span className="grid size-7 place-items-center rounded-md border text-sm font-medium" aria-hidden="true">{index + 1}</span>
+                <h3 className="mt-4 font-semibold tracking-tight">{name}</h3>
+                <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{text}</p>
+              </Card>
+            ))}
+          </ol>
+          <div className="mt-8 text-center">
+            <Button asChild size="lg"><a href={links.install}>Get it for Obsidian</a></Button>
+            <p className="mt-4 text-sm text-muted-foreground">You can also <a className="link text-foreground" href={links.manual}>install the files by hand</a>.</p>
           </div>
         </div>
       </section>

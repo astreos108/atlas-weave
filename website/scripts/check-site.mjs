@@ -25,7 +25,7 @@ for (const [file, text] of Object.entries(html)) {
   assert.equal([...text.matchAll(/<h1/g)].length, 1, `${file} needs one h1`);
   assert.ok(text.includes(`<link rel="canonical" href="${siteUrl}`), `${file} has no canonical link`);
   for (const [, json] of text.matchAll(/ld\+json">(.*?)<\/script>/g)) JSON.parse(json);
-  for (const [tag] of text.matchAll(/<img [^>]+>/g)) assert.match(tag, / alt="[^"]+"/, `Image without text: ${tag}`);
+  for (const [tag] of text.matchAll(/<img [^>]+>/g)) assert.match(tag, / alt="[^"]*"/, `Image without alt: ${tag}`);
 }
 assert.ok(existsSync("dist/social.png"), "The sharing image is missing");
 
