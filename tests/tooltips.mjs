@@ -99,7 +99,10 @@ try {
   );
   await page.reload();
   await empty.waitFor();
-  assert.match(await empty.textContent(), /Drag a shape to move it/);
+  assert.match(
+    await empty.textContent(),
+    /Double-click anywhere to add a shape/,
+  );
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   await page.mouse.dblclick(600, 600);
   await empty.waitFor({ state: "hidden" });

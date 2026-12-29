@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased: quieter board
+## Unreleased: a first-use guide
 
-- The "Drag shapes to move" tip no longer pops up each time the pointer rests on the board. An empty board shows how to add, move and edit a shape instead, until it has its first shape.
+- New users get a short guide on their first board: add a shape, move it, change its text and connect a new idea. Each step is checked off when you do it. Progress is kept between boards, and the guide does not come back after you finish or skip it.
+- Open the guide again from More board options, or with the "Show the board guide" command.
+- The "Drag shapes to move" tip no longer pops up each time the pointer rests on the board.
 
 ## Unreleased: minimap
 

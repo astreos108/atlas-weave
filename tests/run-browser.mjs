@@ -36,6 +36,7 @@ try {
     "keyboard-speed",
     "toolbar-overlap",
     "tooltips",
+    "guide",
     "minimap",
     "paper-speed",
     "paper-speed-task",

@@ -197,7 +197,11 @@ export function createSelectionControls({
       add(b.x, b.y, b.width, b.height);
     }
     // Controls that stay in place, in the same coordinates as the canvas.
-    for (const el of [$(".atlasweave-zoom"), $(".atlasweave-title")])
+    for (const el of [
+      $(".atlasweave-zoom"),
+      $(".atlasweave-title"),
+      $(".atlasweave-guide"),
+    ])
       if (el?.offsetWidth)
         boxes.push({
           x: el.offsetLeft,

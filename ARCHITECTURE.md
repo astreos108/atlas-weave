@@ -36,6 +36,7 @@ The board mount in `canvas.js` composes the UI modules under `src/board/` and ow
 | `pointer-interactions.js` | Pointer capture, queued movement, completion, and cancellation |
 | `toolbar-placement.js` | Where floating toolbars go so they cover no other object |
 | `minimap.js` | Map of the board above the zoom controls, and moving the view from it |
+| `guide.js` | First-use guide: which steps a board change completes, and its card |
 | `tooltips.js` | Name and shortcut tips for every toolbar, replacing native titles |
 | `hit-target.js` | Which object a press or connection is meant for |
 | `keyboard-navigation.js` | Which idea an arrow key leads to |
