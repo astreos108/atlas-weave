@@ -265,7 +265,7 @@ export default class AtlasWeave extends Plugin {
     }
     addIcon(
       "atlasweave-board",
-      '<rect x="13" y="14" width="74" height="57" rx="5" fill="none" stroke="currentColor" stroke-width="7"/><path d="M35 90l15-19 15 19M29 32h17m9 22h16M46 32l9 22" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
+      '<circle cx="54" cy="25" r="19" fill="none" stroke="currentColor" stroke-width="8"/><path d="M23 33C23 47 33 53 45 56C58 60 66 66 66 76C66 83 61 87 57 93H82M65 78C58 78 49 77 42 75V93H34" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="61" r="8" fill="currentColor"/>',
     );
     this.registerView(VIEW, (leaf) => {
       const view = new BoardView(leaf);
