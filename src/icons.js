@@ -66,6 +66,7 @@ const paths = {
   undo: "M9 5L4 10l5 5M4 10h10a6 6 0 010 12",
   redo: "M15 5l5 5-5 5m5-5H10a6 6 0 000 12",
   minus: "M5 12h14",
+  map: "M9 4L3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20",
   plus: "M5 12h14M12 5v14",
   fit: "M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5",
   trash: "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7",

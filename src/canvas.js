@@ -83,7 +83,7 @@ export function mount(root, options) {
     <div class="atlasweave-context atlasweave-popover" hidden role="toolbar" aria-label="Selection options"></div><div class="atlasweave-palette atlasweave-popover" hidden aria-label="Shape colors"></div><div class="atlasweave-selection-menu atlasweave-popover" hidden role="menu"></div><div class="atlasweave-handles" hidden></div><div class="atlasweave-resizers" hidden></div><div class="atlasweave-edge-controls" hidden></div><div class="atlasweave-selection-bounds" hidden></div><div class="atlasweave-marquee" hidden></div>
     <svg class="atlasweave-preview" hidden><defs><marker id="atlasweave-preview-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10" class="atlasweave-preview-arrow"/></marker></defs><rect class="atlasweave-thought-ghost" rx="9" hidden/><path class="atlasweave-preview-line" marker-end="url(#atlasweave-preview-${uid})"/></svg>
     <section class="atlasweave-guide atlasweave-popover" aria-labelledby="atlasweave-guide-title-${uid}" hidden><div class="atlasweave-guide-title" id="atlasweave-guide-title-${uid}" role="heading" aria-level="2"></div><div class="atlasweave-guide-body" aria-live="polite"></div><button type="button" class="atlasweave-guide-close" data-action="close-guide"></button></section>
-    <div class="atlasweave-zoom"><div class="atlasweave-minimap" role="img" aria-label="Map of the board. Click or drag to move the view." hidden></div><div class="atlasweave-zoom-controls">${button("undo", "Undo", 'data-action="undo"')}${button("redo", "Redo", 'data-action="redo"')}<div class="atlasweave-well">${button("minus", "Zoom out", 'data-action="out"')}<button class="atlasweave-percent" data-action="fit" title="Fit diagram" aria-label="Fit diagram">100%</button>${button("plus", "Zoom in", 'data-action="in"')}</div></div></div>
+    <div class="atlasweave-zoom"><div class="atlasweave-minimap" role="img" aria-label="Map of the board. Click or drag to move the view." hidden></div><div class="atlasweave-zoom-controls">${button("map", "Hide minimap", 'data-action="minimap" aria-expanded="true" hidden')}${button("undo", "Undo", 'data-action="undo"')}${button("redo", "Redo", 'data-action="redo"')}<div class="atlasweave-well">${button("minus", "Zoom out", 'data-action="out"')}<button class="atlasweave-percent" data-action="fit" title="Fit diagram" aria-label="Fit diagram">100%</button>${button("plus", "Zoom in", 'data-action="in"')}</div></div></div>
     <div class="atlasweave-presenter atlasweave-popover" hidden>${button("minus", "Previous idea", 'data-action="previous"')}<span class="atlasweave-present-title"></span><select class="atlasweave-presentation-order" aria-label="Presentation order" title="Move this idea in the presentation"></select>${button("plus", "Next idea", 'data-action="next"')}${button("close", "Exit presentation", 'data-action="exit-present"')}</div><span class="atlasweave-status" role="status">All changes saved locally</span><div class="atlasweave-modal-backdrop" hidden><section class="atlasweave-source-dialog atlasweave-popover" role="dialog" aria-modal="true" aria-label="Mermaid source"><div class="atlasweave-dialog-heading"><strong>Mermaid</strong>${button("close", "Close source", 'data-action="close-source"')}</div><textarea class="atlasweave-source" spellcheck="false" aria-label="Mermaid source"></textarea><div class="atlasweave-source-error" role="alert"></div><div class="atlasweave-dialog-footer"><label>Direction <select class="atlasweave-direction"><option value="LR">Left → right</option><option value="TD">Top → bottom</option><option value="RL">Right → left</option><option value="BT">Bottom → top</option></select></label><button data-action="import-file" class="atlasweave-import-file" hidden>Choose file…</button><button class="atlasweave-primary" data-action="apply-source">Apply changes</button></div></section></div>
     <input class="atlasweave-file" type="file" accept=".board,.md,.mmd,.mermaid,.svg,.json,.excalidraw,.tldr,text/plain" hidden></main>`,
   );
@@ -316,6 +316,12 @@ export function mount(root, options) {
       pan = value;
       view();
     },
+    expanded: options.showMinimap !== false,
+    refresh: () => placeControls(),
+    save: (value) =>
+      Promise.resolve(options.setMinimap?.(value)).catch(() =>
+        status("Could not save minimap preference.", true),
+      ),
   });
   const {
     syncSelection,
@@ -1518,6 +1524,7 @@ export function mount(root, options) {
     previous: () => present(-1),
     "exit-present": exitPresent,
     snap: () => setSnap(!preferences.snapping),
+    minimap: minimap.toggle,
     grid: () => setAppearance({ showGrid: root.dataset.grid !== "true" }),
     light: () => setTheme("light"),
     dark: () => setTheme("dark"),
@@ -1780,6 +1787,7 @@ export function mount(root, options) {
       defaultBoxColor = thoughtColor(fill);
     },
     setSnap: (value) => setSnap(value, false),
+    setMinimap: minimap.setExpanded,
     setTheme: (theme) => setTheme(theme, false),
     setGuide: guide.sync,
     showGuide: guide.show,

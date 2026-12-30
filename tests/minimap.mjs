@@ -46,10 +46,12 @@ try {
     document.body.innerHTML = '<div id="app"></div>';
     const { mount } = await import("/src/canvas.js");
     window.saves = 0;
+    window.mapChoices = [];
     window.board = mount(document.querySelector("#app"), {
       source,
       save: async () => window.saves++,
       onViewport: (viewport) => (window.viewport = viewport),
+      setMinimap: (value) => window.mapChoices.push(value),
     });
   }, source);
   await page.locator(".node").first().waitFor();
@@ -66,6 +68,7 @@ try {
     });
   const node = (index) => page.locator(`[id^="flowchart-n${index}-"]`);
   assert.ok(await map.isHidden(), "a board that fits needs no map");
+  assert.ok(await page.locator("[data-action=minimap]").isHidden());
   const resting = await zoomIn.boundingBox();
   for (let i = 0; i < 12; i++) await zoomIn.click();
   await map.waitFor();
@@ -91,6 +94,27 @@ try {
       Math.abs(shown.y + shown.height / 2 - 400) < 12,
     `the clicked card is centered: ${JSON.stringify(shown)}`,
   );
+
+  // The map button folds the map away and keeps the choice.
+  const fold = page.locator("[data-action=minimap]"),
+    beforeFold = await zoomIn.boundingBox();
+  assert.equal(await fold.getAttribute("title"), "Hide minimap");
+  await fold.click();
+  assert.ok(await map.isHidden(), "folded away");
+  assert.equal(await fold.getAttribute("aria-label"), "Show minimap");
+  assert.equal(await fold.getAttribute("aria-expanded"), "false");
+  assert.deepEqual(await zoomIn.boundingBox(), beforeFold);
+  await zoomIn.click();
+  assert.ok(await map.isHidden(), "zooming does not bring it back");
+  await page.locator("[data-action=out]").click();
+  await fold.click();
+  await map.waitFor();
+  assert.deepEqual(await page.evaluate(() => window.mapChoices), [false, true]);
+  await page.evaluate(() => window.board.setMinimap(false));
+  assert.ok(await map.isHidden(), "follows the setting");
+  await page.evaluate(() => window.board.setMinimap(true));
+  assert.equal((await page.evaluate(() => window.mapChoices)).length, 2);
+  await page.waitForTimeout(300);
 
   // The frame is dragged from where it is held, without a jump.
   const from = await view.boundingBox(),
@@ -201,6 +225,23 @@ try {
   assert.ok(recover.y + recover.height <= (await map.boundingBox()).y);
   await page.setViewportSize({ width: 500, height: 800 });
   await map.waitFor({ state: "hidden" });
+
+  // A board opened with the map off offers it.
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.evaluate(async (source) => {
+    window.board.destroy();
+    const { mount } = await import("/src/canvas.js");
+    window.board = mount(document.querySelector("#app"), {
+      source,
+      showMinimap: false,
+    });
+  }, source);
+  await page.locator(".node").first().waitFor();
+  await page.waitForTimeout(300);
+  for (let i = 0; i < 12; i++) await zoomIn.click();
+  await fold.waitFor();
+  assert.ok(await map.isHidden());
+  assert.equal(await fold.getAttribute("title"), "Show minimap");
   assert.deepEqual(errors, []);
   console.log("PASS: minimap visibility, navigation, selection and placement.");
 } finally {

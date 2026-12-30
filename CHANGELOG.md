@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fold the minimap away, or bring it back, with the map button beside Undo. The choice is kept for all boards and is also in the settings.
+- Removed the CSS clipping that the Obsidian plugin review warned about. The minimap now fades in.
+
 ## 0.15.0 — Cleaner boards, a minimap and a first-use guide
 
 ### First-use guide

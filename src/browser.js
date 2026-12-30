@@ -28,6 +28,9 @@ mount(document.querySelector("#app"), {
   },
   snap: localStorage.getItem("atlasweave-snap") !== "false",
   setSnap: (value) => localStorage.setItem("atlasweave-snap", String(value)),
+  showMinimap: localStorage.getItem("atlasweave-minimap") !== "false",
+  setMinimap: (value) =>
+    localStorage.setItem("atlasweave-minimap", String(value)),
   theme: localStorage.getItem("atlasweave-theme") || "light",
   setTheme: (theme) => localStorage.setItem("atlasweave-theme", theme),
   source: saved?.source || INITIAL,

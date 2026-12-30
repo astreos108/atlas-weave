@@ -107,6 +107,11 @@ export class BoardSettings extends PluginSettingTab {
         control: { type: "toggle", key: "showGrid", defaultValue: true },
       },
       {
+        name: "Show minimap",
+        desc: "Show a map above the zoom controls when the board is larger than the view. The map button there does the same.",
+        control: { type: "toggle", key: "showMinimap", defaultValue: true },
+      },
+      {
         name: "External MCP bridge",
         desc: "Off by default. A local authenticated listener lets configured assistants read and edit Board files. No embedded AI or provider keys.",
         control: {
@@ -186,6 +191,7 @@ export class BoardSettings extends PluginSettingTab {
     if (key === "palette") return this.plugin.setAppearance({ palette: value });
     if (key === "theme") return this.plugin.setTheme(value);
     if (key === "snap") return this.plugin.setSnap(value);
+    if (key === "showMinimap") return this.plugin.setMinimap(value);
     if (key === "defaultBoxColor") return this.plugin.setDefaultBoxColor(value);
     if (key === "darkBackground")
       return this.plugin.setAppearance({ darkBackground: value });

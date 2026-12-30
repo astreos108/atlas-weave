@@ -68,7 +68,7 @@ The first board you open after a new install has a short guide. To see it again,
 | Copy SVG | Right-click / More → Copy as SVG; Cmd/Ctrl+Alt+Shift+C also works |
 | Copy editable objects | Cmd/Ctrl+C copies Mermaid; Cmd/Ctrl+V pastes additional shapes |
 | Navigate | Space-drag / Pan tool; wheel pans; Cmd/Ctrl+wheel zooms; Cmd/Ctrl+0 fits |
-| Minimap | Appears above the zoom controls when the board is larger than the view; click or drag in it to move |
+| Minimap | Appears above the zoom controls when the board is larger than the view; click or drag in it to move; the map button beside Undo hides or shows it |
 | Rename | Click the small floating filename at upper left |
 | Recovery | Zoom to content appears when you pan away |
 

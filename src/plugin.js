@@ -102,6 +102,8 @@ class BoardView extends FileView {
         )?.basename,
       setAppearance: (patch) => this.plugin.setAppearance(patch),
       setSnap: (value) => this.plugin.setSnap(value),
+      showMinimap: this.plugin.settings.showMinimap,
+      setMinimap: (value) => this.plugin.setMinimap(value),
       suggestLinks: (query) =>
         suggestNoteLinks(this.app, file.path, query, this.plugin.vaultSearch),
       setTheme: (theme) => this.plugin.setTheme(theme),
@@ -204,6 +206,12 @@ export default class AtlasWeave extends Plugin {
       leaf.view.board?.setSnap(value);
     await this.saveSettings();
   }
+  async setMinimap(value) {
+    this.settings.showMinimap = value;
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW))
+      leaf.view.board?.setMinimap(value);
+    await this.saveSettings();
+  }
   /** One guide for all boards: progress on one shows on the others. */
   async setGuide(state, from) {
     this.settings.guide = state;
@@ -237,6 +245,7 @@ export default class AtlasWeave extends Plugin {
       darkBackground: "#1c1c1e",
       background: "#f4f2eb",
       showGrid: true,
+      showMinimap: true,
       counterEnabled: false,
       characterTarget: 280,
       snap: true,

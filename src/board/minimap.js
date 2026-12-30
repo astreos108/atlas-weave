@@ -39,11 +39,22 @@ export function viewOnMap(map, { zoom, pan, view, size }) {
 
 /**
  * A small map above the zoom controls while the board does not fit the view.
- * It is drawn from the layout and never stored.
+ * It is drawn from the layout and never stored. A button folds it away.
  */
-export function createMinimap({ board, $, root, canvas, on, setPan }) {
+export function createMinimap({
+  board,
+  $,
+  root,
+  canvas,
+  on,
+  setPan,
+  expanded,
+  refresh,
+  save,
+}) {
   const doc = root.ownerDocument,
     host = $(".atlasweave-minimap"),
+    fold = $("[data-action=minimap]"),
     element = (tag, className) => {
       const el = doc.createElementNS(SVG, tag);
       el.setAttribute("class", className);
@@ -141,10 +152,12 @@ export function createMinimap({ board, $, root, canvas, on, setPan }) {
     const view = viewSize(),
       bounds = board.layout?.nodes.size ? board.layout.bounds() : null;
     // A card on the move must not make the map come and go under it.
-    const open =
-      !!bounds &&
-      !board.presenting &&
-      (board.drag ? !host.hidden : needsMinimap(bounds, board.zoom, view));
+    const useful =
+        !!bounds &&
+        !board.presenting &&
+        (board.drag ? !fold.hidden : needsMinimap(bounds, board.zoom, view)),
+      open = useful && expanded;
+    fold.hidden = !useful;
     host.hidden = !open;
     root.classList.toggle("atlasweave-mapped", open);
     if (!open) {
@@ -168,6 +181,22 @@ export function createMinimap({ board, $, root, canvas, on, setPan }) {
       "d",
       `M0 0H${size.width}V${size.height}H0ZM${x} ${y}h${width}v${height}h${-width}Z`,
     );
+  }
+  function label() {
+    const text = expanded ? "Hide minimap" : "Show minimap";
+    fold.title = text;
+    fold.setAttribute("aria-label", text);
+    fold.setAttribute("aria-expanded", String(expanded));
+  }
+  label();
+  function setExpanded(value) {
+    expanded = value;
+    label();
+    refresh();
+  }
+  function toggle() {
+    setExpanded(!expanded);
+    save(expanded);
   }
   const boardPoint = (e) => {
     const box = svg.getBoundingClientRect();
@@ -215,5 +244,5 @@ export function createMinimap({ board, $, root, canvas, on, setPan }) {
     });
   // Keep the keyboard on the board after using the map.
   on(host, "mousedown", (e) => e.preventDefault());
-  return { update };
+  return { update, setExpanded, toggle };
 }

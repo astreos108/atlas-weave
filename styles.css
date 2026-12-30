@@ -674,7 +674,7 @@
   width: 1px;
   height: 1px;
   overflow: hidden;
-  clip-path: inset(50%);
+  opacity: 0;
 }
 .atlasweave button.atlasweave-guide-close {
   display: block;
@@ -716,18 +716,13 @@
   cursor: pointer;
   touch-action: none;
 }
-.atlasweave-mapped .atlasweave-zoom {
-  animation: atlasweave-unfold 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-@keyframes atlasweave-unfold {
+@keyframes atlasweave-map-in {
   from {
-    clip-path: inset(118px -40px -40px round 14px);
-  }
-  to {
-    clip-path: inset(-40px round 14px);
+    opacity: 0;
   }
 }
 .atlasweave-minimap-map {
+  animation: atlasweave-map-in 180ms ease-out;
   position: absolute;
   inset: 0;
   width: 100%;
