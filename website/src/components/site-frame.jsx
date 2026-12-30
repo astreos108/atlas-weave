@@ -19,7 +19,6 @@ const footer = [
   ["Report a problem", links.issues],
   ["Security policy", links.security],
   ["MIT license", links.license],
-  ["Support on Ko-fi", links.support],
 ];
 
 export function SiteFrame({ root, children }) {

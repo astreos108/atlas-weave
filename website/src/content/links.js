@@ -12,5 +12,4 @@ export const links = {
   issues: `${repo}/issues`,
   security: `${repo}/blob/main/SECURITY.md`,
   license: `${repo}/blob/main/LICENSE`,
-  support: "https://ko-fi.com/theprasanjitsahoo",
 };

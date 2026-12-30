@@ -28,17 +28,15 @@ npm run dev
 
 ## Publish
 
-The site is not published yet. It will run on Vercel. Pull requests and merges do not publish it, because `vercel.json` turns off automatic Git deployments.
+The site runs on Vercel, in the project `atlasweave-website`. Pull requests and merges do not publish it, because `vercel.json` turns off automatic Git deployments. To publish a change, run `npx vercel deploy --prod` from the `website` folder on `main`.
 
-Do this once, from the `website` folder on `main`:
+The first setup used these steps:
 
 1. Run `npx vercel link` and make a new project named `atlasweave-website`. Do not select an existing project.
 2. Run `npx vercel deploy --prod`. Open the `vercel.app` address and check both pages.
 3. Run `npx vercel domains add atlasweave.yinsightful.com atlasweave-website`.
 4. Run `npx vercel domains verify atlasweave.yinsightful.com --project atlasweave-website`. It shows the DNS record to add.
 5. In Squarespace, open the DNS settings for `yinsightful.com`. Add that one `CNAME` record with the host `atlasweave`. Do not change or remove any other record.
-
-To publish again, run `npx vercel deploy --prod` from `main`.
 
 ## Look
 
