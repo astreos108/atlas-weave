@@ -266,6 +266,29 @@ export function arrangeNodes(model, ids, mode) {
   }
 }
 
+/**
+ * Give cards one width, or one size, without hiding any text. The middle
+ * width wins, so one very wide card does not stretch the others.
+ */
+export function matchSizes(model, ids, heightAt, { height = false } = {}) {
+  const chosen = new Set(ids),
+    cards = model.nodes.filter(
+      (n) =>
+        chosen.has(n.id) &&
+        n.size &&
+        !n.card &&
+        !["frame", "text", "line"].includes(n.shape),
+    );
+  if (cards.length < 2) throw new Error("Select at least two cards");
+  const widths = cards.map((n) => n.size.width).sort((a, b) => a - b),
+    width = widths[Math.floor((widths.length - 1) / 2)],
+    heights = cards.map((n) => heightAt(n, width)),
+    tallest = Math.max(...heights);
+  cards.forEach((n, i) => {
+    n.size = { width, height: height ? tallest : heights[i] };
+  });
+}
+
 export function reverseConnector(edge) {
   [edge.from, edge.to] = [edge.to, edge.from];
   for (const suffix of ["Side", "Ratio"]) {
@@ -277,4 +300,5 @@ export function reverseConnector(edge) {
     if (from !== undefined) edge["to" + suffix] = from;
   }
   edge.waypoints?.reverse();
+  if (edge.labelAt !== undefined) edge.labelAt = 1 - edge.labelAt;
 }

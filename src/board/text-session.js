@@ -137,6 +137,24 @@ export function createTextSession({
       label: n ? "Shape text" : "Connection text",
       fontSize,
       surfaceHost: host,
+      ownsPress: (e) => {
+        if (foreign.contains(e.target)) return true;
+        if (!n) return false;
+        if (n.shape === "frame") return e.target === n.titleHit;
+        const other = e.target.closest(".node");
+        if (other && other !== n.el) return false;
+        if (!other && !canvas.contains(e.target)) return false;
+        // Geometry, not drawn pixels: a decision's corners belong to it too.
+        const box = toLocal(n),
+          r = canvas.getBoundingClientRect(),
+          slop = 4;
+        return (
+          Math.abs(e.clientX - r.left - box.x) <=
+            (n.width * board.zoom) / 2 + slop &&
+          Math.abs(e.clientY - r.top - box.y) <=
+            (n.height * board.zoom) / 2 + slop
+        );
+      },
       resolveTitle: resolveBoardLinkTitle,
       suggestLinks: suggestBoardLinks,
       onOpenLink: (link, internal) =>

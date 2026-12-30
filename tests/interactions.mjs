@@ -153,9 +153,10 @@ try {
     parse(await stored()).nodes.find((n) => n.id === "b").fill,
     "#d1fae5",
   );
+  await page.getByRole("button", { name: /^Shape type:/ }).click();
   await page
-    .getByRole("combobox", { name: "Shape type", exact: true })
-    .selectOption("diamond");
+    .getByRole("menuitemradio", { name: "Decision", exact: true })
+    .click();
   await page.waitForTimeout(250);
   assert.equal(
     parse(await stored()).nodes.find((n) => n.id === "b").shape,
@@ -256,6 +257,8 @@ try {
     'flowchart LR\n  x["Start"]\n  y["End"]\n  %% board-layout: {"version":1,"nodes":{"x":{"x":150,"y":150},"y":{"x":500,"y":250}}}',
   );
   await page.getByRole("button", { name: "Fit diagram", exact: true }).click();
+  // The view glides into place; measure the cards once they stand still.
+  await page.waitForTimeout(350);
   await page
     .getByRole("button", { name: "Connect shapes (C)", exact: true })
     .click();

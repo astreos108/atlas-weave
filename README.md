@@ -48,6 +48,8 @@ Existing Markdown notes with a Mermaid block can open through **Open current not
 
 ## Everyday controls
 
+The first board you open after a new install has a short guide. To see it again, use **More board options → Show the guide** or the **Show the board guide** command.
+
 | Action | Control |
 |---|---|
 | Move / select | Drag a shape; Shift-click adds/removes from selection; drag blank canvas for a box selection |
@@ -66,6 +68,7 @@ Existing Markdown notes with a Mermaid block can open through **Open current not
 | Copy SVG | Right-click / More → Copy as SVG; Cmd/Ctrl+Alt+Shift+C also works |
 | Copy editable objects | Cmd/Ctrl+C copies Mermaid; Cmd/Ctrl+V pastes additional shapes |
 | Navigate | Space-drag / Pan tool; wheel pans; Cmd/Ctrl+wheel zooms; Cmd/Ctrl+0 fits |
+| Minimap | Appears above the zoom controls when the board is larger than the view; click or drag in it to move |
 | Rename | Click the small floating filename at upper left |
 | Recovery | Zoom to content appears when you pan away |
 

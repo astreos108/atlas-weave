@@ -2,15 +2,17 @@ import { placeConnectedThought, siblingGap } from "../thought-placement.js";
 import { frameOwners, updateFrameMembership } from "../domain/board-actions.js";
 import { convertShape } from "../domain/branches.js";
 import { connectionTarget } from "./hit-target.js";
+import { nearestAlong, pointAlong } from "../connector-labels.js";
 import { connectorPath, insetEndpoints } from "../connector-projection.js";
 import {
   magneticAttachment,
   connectorAlignment,
   attachmentGuides,
 } from "../connector-guides.js";
-import { routeConnection } from "../connector-geometry.js";
 import { dragSegment, dragBend } from "../connector-routing.js";
 import { nextId } from "../model.js";
+/** Screen pixels around a card in which a new line is not yet a new card. */
+const CHANGED_MIND = 40;
 const opposite = { left: "right", right: "left", top: "bottom", bottom: "top" };
 export function createConnectorInteractions({
   board,
@@ -271,35 +273,28 @@ export function createConnectorInteractions({
     bindEdgeHandles();
   }
   function showConnectionPreview(from, side, target, hit, ghost) {
-    const a = board.layout.nodes.get(from);
-    const geo = routeConnection(
-      a,
-      target,
+    // Planned with every other line on the board, exactly as the committed
+    // connection will be, so releasing the pointer changes nothing.
+    const known = target.id && board.layout.nodes.has(target.id);
+    const toSide =
+      ghost && !board.drag ? opposite[side] : hit?.center ? null : hit?.side;
+    const points = board.layout.previewRoute(
       {
         from,
-        to: target.id,
+        to: known ? target.id : "preview",
+        label: "",
         routing: "auto",
-        fromSide: side,
-        fromRatio: 0,
-        toSide:
-          ghost && !board.drag
-            ? opposite[side]
-            : hit?.center
-              ? undefined
-              : hit?.side,
+        ...(side ? { fromSide: side } : {}),
+        ...(toSide ? { toSide } : {}),
         toRatio: hit?.ratio ?? 0,
       },
-      board.layout.nodes.values(),
+      known ? null : target,
     );
     const preview = $(".atlasweave-preview");
     preview.removeAttribute("hidden");
     $(".atlasweave-preview-line").setAttribute(
       "d",
-      connectorPath(
-        insetEndpoints(geo.points).map(toLocal),
-        [],
-        9 * board.zoom,
-      ),
+      connectorPath(insetEndpoints(points).map(toLocal), [], 9 * board.zoom),
     );
     const rect = $(".atlasweave-thought-ghost");
     rect.toggleAttribute("hidden", !ghost);
@@ -323,11 +318,16 @@ export function createConnectorInteractions({
   function previewConnection(e) {
     const at = toWorld(e.clientX, e.clientY);
     const source = board.layout.nodes.get(board.drag.from);
+    const within = (margin) =>
+      source.shape !== "frame" &&
+      Math.abs(at.x - source.x) <= source.width / 2 + margin / board.zoom &&
+      Math.abs(at.y - source.y) <= source.height / 2 + margin / board.zoom;
+    const found = within(8) ? null : dropTarget(at, board.drag.from);
+    // Letting go right beside the card a line came from takes the line back.
+    // The plus button asks for a new card, so there any drag away counts.
     const home =
-      Math.abs(at.x - source.x) <= source.width / 2 + 8 / board.zoom &&
-      Math.abs(at.y - source.y) <= source.height / 2 + 8 / board.zoom &&
-      source.shape !== "frame";
-    const pointed = home ? board.drag.from : dropTarget(at, board.drag.from);
+      within(8) || (!found && !board.drag.quickAdd && within(CHANGED_MIND));
+    const pointed = home ? board.drag.from : found;
     board.drag.target = home ? null : pointed;
     if (home) {
       board.drag.newThought = null;
@@ -379,10 +379,7 @@ export function createConnectorInteractions({
       original: structuredClone(link.edge),
       points: link.geometry.points.map((p) => ({ ...p })),
       // Where the label is drawn now, even if it was placed automatically.
-      label: {
-        x: link.geometry.label.x - link.geometry.baseLabel.x,
-        y: link.geometry.label.y - link.geometry.baseLabel.y,
-      },
+      label: { x: link.geometry.label.x, y: link.geometry.label.y },
       start: toWorld(e.clientX, e.clientY),
       clientX: e.clientX,
       clientY: e.clientY,
@@ -447,13 +444,26 @@ export function createConnectorInteractions({
         delete link.edge[`${prefix}Side`];
       else link.edge[`${prefix}Side`] = attachment.side;
       link.edge[`${prefix}Ratio`] = attachment.ratio;
-      if (prefix === "from") link.previewFrom = n;
-      else link.previewTo = n;
+      // Over a card the line is already connected to it; otherwise its end
+      // follows the pointer.
+      delete link.previewFrom;
+      delete link.previewTo;
+      if (d.target) link.edge[prefix] = d.target;
+      else link[prefix === "from" ? "previewFrom" : "previewTo"] = n;
     } else if (d.action === "label") {
       // Labels go exactly where they are put: no grid and no magnets.
+      // They stay tied to the closest part of the line, so a later reroute
+      // takes the label along instead of leaving it behind.
+      const at = {
+        x: d.label.x + p.x - d.start.x,
+        y: d.label.y + p.y - d.start.y,
+      };
+      const anchor = nearestAlong(link.geometry.points, at);
+      link.edge.labelAt = Math.round(anchor.at * 10000) / 10000;
+      const base = pointAlong(link.geometry.points, link.edge.labelAt);
       link.edge.labelOffset = {
-        x: Math.round((d.label.x + p.x - d.start.x) * 100) / 100,
-        y: Math.round((d.label.y + p.y - d.start.y) * 100) / 100,
+        x: Math.round((at.x - base.x) * 100) / 100,
+        y: Math.round((at.y - base.y) * 100) / 100,
       };
     } else if (d.action === "label-width") {
       link.edge.labelWidth = Math.max(
@@ -553,7 +563,19 @@ export function createConnectorInteractions({
         continue;
       }
       if (g.kind) line.classList.add("atlasweave-connector-guide");
+      if (g.kind === "distance")
+        line.classList.add("atlasweave-distance-guide");
       svg.append(line);
+      if (g.label) {
+        const text = doc.createElementNS("http://www.w3.org/2000/svg", "text"),
+          flat = g.axis === "y";
+        text.textContent = g.label;
+        text.classList.add("atlasweave-guide-distance");
+        text.setAttribute("x", (a.x + b.x) / 2 + (flat ? 0 : 6));
+        text.setAttribute("y", (a.y + b.y) / 2 + (flat ? -6 : 4));
+        text.setAttribute("text-anchor", flat ? "middle" : "start");
+        svg.append(text);
+      }
       if (g.point) {
         const at = toLocal(g.point),
           dot = doc.createElementNS("http://www.w3.org/2000/svg", "circle");

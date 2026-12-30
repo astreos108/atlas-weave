@@ -231,19 +231,19 @@ export function directRoute(a, b, edge) {
   const start = a[axis] + (sign * a[span]) / 2,
     end = b[axis] - (sign * b[span]) / 2;
   if ((end - start) * sign <= 0) return null;
-  const range = (node, ratio, shared) => {
+  const range = (node, ratio, shared, slack = 0) => {
     const half = node[acrossSpan] / 2;
     if (node.shape === "diamond") return [node[across], node[across]];
     if (ratio || shared)
       return [
-        node[across] + (ratio || 0) * half,
-        node[across] + (ratio || 0) * half,
+        node[across] + ((ratio || 0) - slack) * half,
+        node[across] + ((ratio || 0) + slack) * half,
       ];
     const reach = half * (node.shape === "round" ? 0.3 : 0.7);
     return [node[across] - reach, node[across] + reach];
   };
-  const from = range(a, edge.fromRatio, edge._fromShared),
-    to = range(b, edge.toRatio, edge._toShared);
+  const from = range(a, edge.fromRatio, edge._fromShared, edge._fromSlack),
+    to = range(b, edge.toRatio, edge._toShared, edge._toSlack);
   const low = Math.max(from[0], to[0]),
     high = Math.min(from[1], to[1]);
   if (low > high) return null;
@@ -311,7 +311,7 @@ export function wireGeometry(a, b, self = false, edge = {}) {
     };
   return geo;
 }
-export function routeConnection(a, b, edge, nodes, self = false) {
+export function routeConnection(a, b, edge, nodes, self = false, lines = []) {
   let geo = wireGeometry(a, b, self, edge);
   if (edge.waypoints?.length || !["auto", "orthogonal"].includes(edge.routing))
     return geo;
@@ -331,7 +331,7 @@ export function routeConnection(a, b, edge, nodes, self = false) {
     geo = wireGeometry(a, b, self, { ...edge, routing: "orthogonal" });
   if (geo.points.length > 2) {
     const initial = simplify(geo.points);
-    const detour = simplify(avoidObstacles(geo.points, obstacles));
+    const detour = simplify(avoidObstacles(initial, obstacles, [a, b], lines));
     const from = initial[1] && {
       x: initial[1].x - initial[0].x,
       y: initial[1].y - initial[0].y,

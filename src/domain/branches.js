@@ -171,7 +171,7 @@ export function insertOnConnection(model, index, node) {
   updateFrameMembership(model, [node.id]);
   growOwners(model, [node.id]);
   const half = { ...edge };
-  for (const key of ["waypoints", "labelOffset"]) delete half[key];
+  for (const key of ["waypoints", "labelOffset", "labelAt"]) delete half[key];
   if (edge.waypoints?.length) half.routing = "auto";
   const first = { ...half, to: node.id },
     second = { ...half, from: node.id, label: "" };

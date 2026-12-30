@@ -105,6 +105,8 @@ class BoardView extends FileView {
       suggestLinks: (query) =>
         suggestNoteLinks(this.app, file.path, query, this.plugin.vaultSearch),
       setTheme: (theme) => this.plugin.setTheme(theme),
+      guide: this.plugin.settings.guide,
+      setGuide: (state) => this.plugin.setGuide(state, this),
       fixedTitle: true,
       ...this.plugin.clipboard,
       rename: async (name) => {
@@ -202,6 +204,22 @@ export default class AtlasWeave extends Plugin {
       leaf.view.board?.setSnap(value);
     await this.saveSettings();
   }
+  /** One guide for all boards: progress on one shows on the others. */
+  async setGuide(state, from) {
+    this.settings.guide = state;
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW))
+      if (leaf.view !== from) leaf.view.board?.setGuide(state);
+    await this.saveSettings();
+  }
+  async showGuide() {
+    const view = this.app.workspace.getActiveViewOfType(BoardView);
+    if (view?.board) {
+      view.board.showGuide();
+      return;
+    }
+    await this.setGuide({ steps: [], done: false });
+    await this.createBoard();
+  }
   async setTheme(theme) {
     this.settings.theme = theme;
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW))
@@ -211,7 +229,8 @@ export default class AtlasWeave extends Plugin {
   async onload() {
     this.editorSessions = new Map();
     this.viewports = createViewportStore(this.app);
-    const stored = (await this.loadData()) || {};
+    const data = await this.loadData(),
+      stored = data || {};
     this.settings = {
       palette: "studio",
       theme: "system",
@@ -224,6 +243,8 @@ export default class AtlasWeave extends Plugin {
       defaultBoxColor: DEFAULT_THOUGHT_COLOR.fill,
       bridgeEnabled: false,
       bridgeReadNotes: false,
+      // Every saved board writes this data, so whoever has some knows the board.
+      guide: { steps: [], done: !!data },
       ...stored.settings,
       ...(stored.theme
         ? { theme: stored.theme, snap: stored.snap !== false }
@@ -259,6 +280,11 @@ export default class AtlasWeave extends Plugin {
       id: "new-board",
       name: "New Mermaid board",
       callback: () => this.createBoard(),
+    });
+    this.addCommand({
+      id: "show-guide",
+      name: "Show the board guide",
+      callback: () => this.showGuide(),
     });
     this.addCommand({
       id: "open-board",

@@ -35,6 +35,9 @@ The board mount in `canvas.js` composes the UI modules under `src/board/` and ow
 | `connector-interactions.js` | Connector creation, previews, and route edits |
 | `pointer-interactions.js` | Pointer capture, queued movement, completion, and cancellation |
 | `toolbar-placement.js` | Where floating toolbars go so they cover no other object |
+| `minimap.js` | Map of the board above the zoom controls, and moving the view from it |
+| `guide.js` | First-use guide: which steps a board change completes, and its card |
+| `tooltips.js` | Name and shortcut tips for every toolbar, replacing native titles |
 | `hit-target.js` | Which object a press or connection is meant for |
 | `keyboard-navigation.js` | Which idea an arrow key leads to |
 | `popup-menu.js` | Keyboard behaviour shared by icon menus |
@@ -62,6 +65,10 @@ Math labels keep TeX delimiters and source in Mermaid. `math-source.js` owns del
 Ordinary typing and replacement events retain native text nodes, allowing macOS substitutions to complete. Markdown normalization only replaces DOM when the projection changes, and composition owns its keyboard events until completion. We do not read or duplicate the user's system replacement dictionary.
 
 Connector handles translate pointer gestures into one board change. `thought-placement.js` resolves a collision-free box for both the hover or drop preview and the committed thought. Route previews and committed edges share geometry and obstacle routing in `connector-geometry.js`. A center attachment uses the existing zero ratio with no fixed side, so the facing edge is derived as shapes move. Explicit sides and manual waypoints remain part of the saved route. Preview shapes and routes live only in the canvas overlay.
+
+`planConnectors` in `connector-projection.js` plans the whole board: sides, then ports and shared stems, then routes from short to long, then lanes. Hops are drawn once every route is known. A connection preview asks the same planner through `layout.previewRoute`, so the result matches. None of this is saved. `connector-labels.js` places labels; a moved label saves `labelAt`, a fraction along the route, with `labelOffset` relative to that point. Edges without `labelAt` keep the older midpoint reference.
+
+`import-layout.js` measures imported cards before Mermaid arranges them. It lays out a stand-in flowchart whose labels have those sizes and falls back to the original source if that fails.
 
 Board presentation uses the light and dark token blocks at the top of `styles.css`. `appearance.js` owns saved swatch mappings, shape ink selection, and board paper presets. Frame preview and editor inherit the same frame ink token. Connector lines, markers, and controls resolve the same palette mapping without storing theme colors in Mermaid.
 
