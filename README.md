@@ -40,7 +40,7 @@ In desktop Obsidian, open **Settings → Community plugins → Browse**, search 
 
 1. Download `main.js`, `manifest.json` and `styles.css` from a [release](https://github.com/astreos108/atlas-weave/releases).
 2. Create `CONFIG_DIR/plugins/atlasweave/` inside your vault and put the files there. `CONFIG_DIR` is your vault configuration folder, usually `.obsidian`.
-3. Enable **AtlasWeave** under Community plugins. Use the ribbon's easel icon or the **New board** command.
+3. Enable **AtlasWeave** under Community plugins. Use the ribbon's AtlasWeave icon or the **New board** command.
 
 The plugin ID is `atlasweave`. Install it in the matching folder and update MCP bridge paths to that folder. Initial public support is **desktop Obsidian 1.13.0+**. Mobile is not declared supported until tested; desktop-only clipboard and optional transport adapters are guarded separately.
 
