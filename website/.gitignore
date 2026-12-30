@@ -1,0 +1,5 @@
+# The repository root ignores boards. These are published examples.
+!public/templates/files/*.board
+!src/content/*.board
+.ssr/
+.vercel/
