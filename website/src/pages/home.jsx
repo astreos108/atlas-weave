@@ -20,7 +20,7 @@ const features = [
 const install = [
   ["Open Community plugins", "In Obsidian on your computer, go to Settings, then Community plugins. If Restricted mode is on, turn it off."],
   ["Find AtlasWeave", "Select Browse and search for AtlasWeave. Select Install, then Enable."],
-  ["Make a board", "Click the easel icon on the left, or run the command “New Mermaid board”."],
+  ["Make a board", "Click the AtlasWeave icon on the left, or run the command “New Mermaid board”."],
 ];
 
 const portability = [
@@ -185,7 +185,7 @@ export function Home({ root }) {
 
       <section id="install" className="border-t bg-muted/40 py-20 md:py-28">
         <div className="wrap">
-          <div className="text-center"><img className="mx-auto mb-6 rounded-3xl border bg-background p-2 shadow-sm" src={`${root}icon.svg`} width="104" height="104" loading="lazy" alt="The AtlasWeave icon: a figure made of boxes and arrows that carries a crystal." /></div>
+          <div className="text-center"><img className="mx-auto mb-6 rounded-3xl border bg-background p-2 shadow-sm" src={`${root}icon.svg`} width="104" height="104" loading="lazy" alt="The AtlasWeave icon: Atlas kneels and carries a globe of linked ideas." /></div>
           <Heading title="Install it in Obsidian" />
           <ol className="grid grid-cols-1 gap-5 md:grid-cols-3">
             {install.map(([name, text], index) => (
